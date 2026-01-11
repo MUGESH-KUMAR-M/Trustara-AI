@@ -1,0 +1,57 @@
+# TrustAI Platform Configuration
+
+project:
+  name: "TrustAI Platform"
+  version: "1.0.0"
+  description: "Trustworthy AI with Data Quality and Transparency"
+
+data:
+  max_file_size_mb: 200
+  supported_formats:
+    - csv
+    - parquet
+  auto_clean:
+    missing_threshold: 0.5
+    outlier_method: "iqr"
+    outlier_threshold: 3.0
+
+models:
+  default_test_size: 0.2
+  cv_folds: 5
+  random_state: 42
+  classification_models:
+    - logistic_regression
+    - decision_tree
+    - random_forest
+  regression_models:
+    - linear_regression
+    - ridge
+    - decision_tree
+    - random_forest
+
+explainability:
+  shap_sample_size: 100
+  lime_sample_size: 50
+  top_features: 15
+
+audit:
+  enable_logging: true
+  log_directory: "outputs/audit_logs"
+  export_formats:
+    - html
+    - json
+    - markdown
+
+visualization:
+  default_theme: "plotly"
+  color_scheme: "viridis"
+  figure_height: 600
+  figure_width: 800
+
+ai:
+  llm_provider: "ollama"
+  ollama:
+    base_url: "http://localhost:11434"
+    model: "llama3"
+    timeout: 30
+    temperature: 0.1

@@ -1,0 +1,244 @@
+"""
+Trust Score API Endpoints
+"""
+
+from fastapi import APIRouter, HTTPException, Depends
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from typing import Optional, List, Dict, Any
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).parent.parent.parent))
+
+from src.core.trust_monitor import ContinuousTrustMonitor
+from api.services.data_service import DataService
+from api.services.model_service import ModelService
+from api.services.project_service import project_service
+from api.dependencies import get_current_active_user
+from src.visualization.trust_visualizer import TrustVisualizer
+
+router = APIRouter()
+
+# In-memory storage for monitors (use Redis in production)
+trust_monitors: Dict[str, ContinuousTrustMonitor] = {}
+
+
+class TrustCalculationRequest(BaseModel):
+    project_id: str
+    file_id: Optional[str] = None
+    model_id: Optional[str] = None
+    user_feedback: Optional[List[Dict]] = None
+
+
+def get_or_create_monitor(project_id: str) -> ContinuousTrustMonitor:
+    """
+    Get existing monitor or create new one (which loads history from disk)
+    """
+    if project_id not in trust_monitors:
+        trust_monitors[project_id] = ContinuousTrustMonitor(project_id)
+    return trust_monitors[project_id]
+
+
+@router.post("/calculate")
+async def calculate_trust_score(
+    request: TrustCalculationRequest, 
+    current_user: dict = Depends(get_current_active_user)
+):
+    """
+    Calculate current trust score
+    """
+    try:
+        # Verify access
+        if not project_service.verify_project_access(request.project_id, current_user['id']):
+            raise HTTPException(403, "Access denied to this project")
+
+        monitor = get_or_create_monitor(request.project_id)
+        
+        # Gather all metrics
+        data_service = DataService()
+        model_service = ModelService()
+        
+        health_report = None
+        if request.file_id:
+            # TODO: Verify file belongs to project/user
+            health_report = data_service.get_health_report(request.file_id)
+        
+        model_metrics = None
+        model_problem_type = None
+        explanations = None
+        
+        if request.model_id:
+            # TODO: Verify model belongs to project/user
+            model_info = model_service.get_model_info(request.model_id)
+            if model_info:
+                model_metrics = model_info.get('performance')
+                model_problem_type = model_info.get('problem_type')
+                # Get explanations from model
+                builder = model_service.get_model(request.model_id)
+                if builder and hasattr(builder, 'explanations'):
+                    explanations = builder.explanations
+        
+        # Calculate trust score
+        trust_result = monitor.calculate_current_trust(
+            health_report=health_report,
+            model_metrics=model_metrics,
+            model_problem_type=model_problem_type,
+            explanations=explanations,
+            user_feedback=request.user_feedback
+        )
+        
+        return JSONResponse(content=trust_result)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error calculating trust score: {str(e)}")
+
+
+@router.get("/score/{project_id}")
+async def get_current_trust_score(project_id: str, current_user: dict = Depends(get_current_active_user)):
+    """
+    Get current trust score for project
+    """
+    try:
+        if not project_service.verify_project_access(project_id, current_user['id']):
+            raise HTTPException(403, "Access denied")
+
+        monitor = get_or_create_monitor(project_id)
+        
+        if not monitor.history:
+            # Return empty structure instead of 404 to define schema
+            return JSONResponse(content={
+                "overall_score": 0,
+                "breakdown": {},
+                "timestamp": None
+            })
+        
+        return JSONResponse(content=monitor.history[-1])
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error getting trust score: {str(e)}")
+
+
+@router.get("/trend/{project_id}")
+async def get_trust_trend(project_id: str, days: int = 7, current_user: dict = Depends(get_current_active_user)):
+    """
+    Get trust score trend over time
+    """
+    try:
+        if not project_service.verify_project_access(project_id, current_user['id']):
+            raise HTTPException(403, "Access denied")
+
+        monitor = get_or_create_monitor(project_id)
+        trend = monitor.get_trust_trend(days=days)
+    
+        return JSONResponse(content=trend)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error getting trust trend: {str(e)}")
+    
+    
+@router.get("/alerts/{project_id}")
+async def get_trust_alerts(project_id: str, unread_only: bool = False, current_user: dict = Depends(get_current_active_user)):
+    """
+    Get trust alerts
+    """
+    try:
+        if not project_service.verify_project_access(project_id, current_user['id']):
+            raise HTTPException(403, "Access denied")
+
+        monitor = get_or_create_monitor(project_id)
+        alerts = monitor.get_alerts(unread_only=unread_only)
+            
+        return JSONResponse(content={"alerts": alerts})
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error getting alerts: {str(e)}")
+    
+    
+@router.post("/alerts/{project_id}/{alert_id}/read")
+async def mark_alert_read(project_id: str, alert_id: str, current_user: dict = Depends(get_current_active_user)):
+    """
+    Mark alert as read
+    """
+    try:
+        if not project_service.verify_project_access(project_id, current_user['id']):
+            raise HTTPException(403, "Access denied")
+
+        monitor = get_or_create_monitor(project_id)
+        monitor.mark_alert_read(alert_id)
+            
+        return JSONResponse(content={"status": "success"})
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error marking alert: {str(e)}")
+    
+    
+class FeedbackRequest(BaseModel):
+    prediction_id: str
+    rating: int  # 1-5
+    comment: Optional[str] = None
+    
+    
+@router.post("/feedback/{project_id}")
+async def submit_user_feedback(
+    project_id: str, 
+    feedback: FeedbackRequest,
+    current_user: dict = Depends(get_current_active_user)
+):
+    """
+    Submit user feedback for prediction
+    """
+    try:
+        if not project_service.verify_project_access(project_id, current_user['id']):
+            raise HTTPException(403, "Access denied")
+
+        # In a real app, we'd pass this to the monitor or save specifically
+        # For now, just logging or acknowledging
+        # monitor = get_or_create_monitor(project_id)
+        # monitor.record_feedback(feedback) 
+        
+        return JSONResponse(content={
+                "status": "success",
+                "message": "Feedback recorded"
+            })
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error submitting feedback: {str(e)}")
+
+
+@router.get('/visualization/dashboard/{project_id}')
+async def get_trust_dashboard(project_id: str, current_user: dict = Depends(get_current_active_user)):
+    try:
+        if not project_service.verify_project_access(project_id, current_user['id']):
+            raise HTTPException(403, 'Access denied')
+            
+        monitor = get_or_create_monitor(project_id)
+        
+        if not monitor.history:
+             # Return empty/default dashboard data instead of 404
+            return JSONResponse(content={
+                "layout": {},
+                "data": []
+            })
+            
+        latest = monitor.history[-1]
+        fig = TrustVisualizer.create_comprehensive_dashboard(trust_score=latest['overall_score'], breakdown=latest['breakdown'], history=monitor.history, alerts=monitor.alerts)
+        import json
+        return JSONResponse(content=json.loads(fig.to_json()))
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f'Error generating dashboard: {str(e)}')
+

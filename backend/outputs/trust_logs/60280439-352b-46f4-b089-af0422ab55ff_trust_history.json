@@ -1,0 +1,57 @@
+{
+  "history": [
+    {
+      "overall_score": 69.94,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 51.74252856618759,
+          "weight": 0.25,
+          "contribution": 12.935632141546897
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-01-11T16:38:45.400719",
+      "recommendations": [
+        "\u26a0\ufe0f Model performance can be improved with hyperparameter tuning"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.4243754761031264,
+          "accuracy": 0.532,
+          "precision": 0.38637164449033695,
+          "recall": 0.532
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {
+          "status": "no_ratings",
+          "count": 0
+        }
+      }
+    }
+  ],
+  "alerts": [],
+  "shap_history": []
+}

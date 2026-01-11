@@ -1,0 +1,342 @@
+{
+  "project_name": "001d9add-66ca-4fc8-8aa4-84f9c1a64822",
+  "session_id": "d9a8c2a055e8",
+  "audit_log": [
+    {
+      "timestamp": "2026-01-11T22:27:37.620000",
+      "session_id": "d9a8c2a055e8",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\148d1b1b.parquet",
+      "data_hash": "062acaa0e0e84e68",
+      "shape": [
+        2000,
+        20
+      ],
+      "columns": [
+        "Fasting Blood Sugar Level",
+        "BMI",
+        "HbA1c Level",
+        "Age",
+        "Family History of Diabetes",
+        "Physical Activity Level",
+        "Dietary Habits",
+        "BP_Upper value",
+        "BP_Lower value",
+        "Cholesterol Levels",
+        "Medications Used",
+        "Number of Doctor Visits",
+        "Stress Level",
+        "Hours of Sleep",
+        "Comorbidities",
+        "Geographical Location",
+        "Insurance Coverage",
+        "Lab Test Frequency",
+        "Recent Hospitalization",
+        "target"
+      ],
+      "dtypes": {
+        "Fasting Blood Sugar Level": "float64",
+        "BMI": "float64",
+        "HbA1c Level": "float64",
+        "Age": "float64",
+        "Family History of Diabetes": "float64",
+        "Physical Activity Level": "float64",
+        "Dietary Habits": "float64",
+        "BP_Upper value": "float64",
+        "BP_Lower value": "float64",
+        "Cholesterol Levels": "float64",
+        "Medications Used": "float64",
+        "Number of Doctor Visits": "float64",
+        "Stress Level": "float64",
+        "Hours of Sleep": "float64",
+        "Comorbidities": "float64",
+        "Geographical Location": "float64",
+        "Insurance Coverage": "float64",
+        "Lab Test Frequency": "float64",
+        "Recent Hospitalization": "float64",
+        "target": "int64"
+      },
+      "memory_mb": 0.3053016662597656
+    },
+    {
+      "timestamp": "2026-01-11T22:27:37.842584",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:28:21.217224",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:28:21.782622",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:28:44.172522",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:28:45.255115",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:30:41.762575",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:30:41.956786",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:30:47.880652",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:30:48.119694",
+      "session_id": "d9a8c2a055e8",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 148d1b1b",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-01-11T22:33:45.090821",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:33:45.467541",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:34:52.840084",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:34:53.014204",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "148d1b1b",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:43:43.200400",
+      "session_id": "d9a8c2a055e8",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\d90a5205.parquet",
+      "data_hash": "062acaa0e0e84e68",
+      "shape": [
+        2000,
+        20
+      ],
+      "columns": [
+        "Fasting Blood Sugar Level",
+        "BMI",
+        "HbA1c Level",
+        "Age",
+        "Family History of Diabetes",
+        "Physical Activity Level",
+        "Dietary Habits",
+        "BP_Upper value",
+        "BP_Lower value",
+        "Cholesterol Levels",
+        "Medications Used",
+        "Number of Doctor Visits",
+        "Stress Level",
+        "Hours of Sleep",
+        "Comorbidities",
+        "Geographical Location",
+        "Insurance Coverage",
+        "Lab Test Frequency",
+        "Recent Hospitalization",
+        "target"
+      ],
+      "dtypes": {
+        "Fasting Blood Sugar Level": "float64",
+        "BMI": "float64",
+        "HbA1c Level": "float64",
+        "Age": "float64",
+        "Family History of Diabetes": "float64",
+        "Physical Activity Level": "float64",
+        "Dietary Habits": "float64",
+        "BP_Upper value": "float64",
+        "BP_Lower value": "float64",
+        "Cholesterol Levels": "float64",
+        "Medications Used": "float64",
+        "Number of Doctor Visits": "float64",
+        "Stress Level": "float64",
+        "Hours of Sleep": "float64",
+        "Comorbidities": "float64",
+        "Geographical Location": "float64",
+        "Insurance Coverage": "float64",
+        "Lab Test Frequency": "float64",
+        "Recent Hospitalization": "float64",
+        "target": "int64"
+      },
+      "memory_mb": 0.3053016662597656
+    },
+    {
+      "timestamp": "2026-01-11T22:43:43.374376",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "d90a5205",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:43:47.172707",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "d90a5205",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:43:52.583418",
+      "session_id": "d9a8c2a055e8",
+      "action": "BIAS_CHECK",
+      "data_hash": "d90a5205",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-01-11T22:43:52.732304",
+      "session_id": "d9a8c2a055e8",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset d90a5205",
+      "rationale": "Automated insight generation"
+    }
+  ],
+  "data_lineage": {
+    "original": {
+      "hash": "062acaa0e0e84e68",
+      "timestamp": "2026-01-11T22:43:43.200400",
+      "shape": [
+        2000,
+        20
+      ]
+    }
+  },
+  "model_lineage": {},
+  "decision_log": [],
+  "version_history": []
+}

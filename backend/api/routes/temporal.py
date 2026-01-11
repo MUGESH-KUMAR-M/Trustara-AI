@@ -1,0 +1,202 @@
+"""
+API routes for Temporal Explainer
+"""
+
+from fastapi import APIRouter, HTTPException, Depends
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from typing import Optional, List
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).parent.parent.parent))
+
+from src.core.temporal_explainer import TemporalExplainer
+from src.visualization.temporal_viz import create_evolution_chart, create_stability_heatmap
+from api.services.model_service import ModelService
+from api.services.data_service import DataService
+from api.dependencies import get_current_active_user
+
+router = APIRouter()
+
+# Store temporal explainers by model_id
+# Note: In production, this state should be externalized (e.g. Redis/DB)
+temporal_explainers = {}
+
+
+class TemporalTrackingRequest(BaseModel):
+    model_id: str
+    file_id: str
+    sample_size: int = 100
+
+
+@router.post("/track/{model_id}/{epoch}")
+async def track_epoch(
+    model_id: str, 
+    epoch: int, 
+    request: TemporalTrackingRequest,
+    current_user: dict = Depends(get_current_active_user)
+):
+    """
+    Track SHAP values for a specific epoch
+    """
+    try:
+        # Get model (verifies access)
+        model_service = ModelService()
+        builder = model_service.get_model(model_id, user_id=current_user['id'])
+        
+        if not builder:
+            raise HTTPException(404, "Model not found or access denied")
+        
+        # Get data (verify access)
+        data_service = DataService()
+        # Verify file access via metadata first
+        metadata = data_service.get_file_metadata(request.file_id, current_user['id'])
+        if not metadata:
+             raise HTTPException(404, "Data file not found or access denied")
+             
+        df = data_service.get_data(request.file_id, user_id=current_user['id'])
+        
+        if df is None:
+            raise HTTPException(404, "Data not found")
+        
+        # Sample data
+        X_sample = df.sample(n=min(request.sample_size, len(df)), random_state=42)
+        
+        # Get or create temporal explainer
+        if model_id not in temporal_explainers:
+            temporal_explainers[model_id] = TemporalExplainer()
+        
+        explainer = temporal_explainers[model_id]
+        
+        # Track this epoch
+        epoch_data = explainer.track_epoch(
+            builder.model,
+            X_sample,
+            epoch,
+            explainer_type='tree'
+        )
+        
+        # Store in database (optional - implement if needed)
+        # _store_shap_history(model_id, epoch_data)
+        
+        return JSONResponse(content=epoch_data)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error tracking epoch: {str(e)}")
+
+
+@router.get("/evolution/{model_id}")
+async def get_evolution_summary(model_id: str, current_user: dict = Depends(get_current_active_user)):
+    """
+    Get summary of model evolution
+    """
+    try:
+        # Verify model access
+        model_service = ModelService()
+        if not model_service.get_model(model_id, user_id=current_user['id']):
+             raise HTTPException(404, "Model not found or access denied")
+
+        # Get or load explainer
+        explainer = _get_explainer(model_id)
+        if not explainer:
+            raise HTTPException(404, "No temporal tracking data for this model")
+        
+        summary = explainer.get_evolution_summary()
+        
+        # Add Visualization
+        if 'history' in summary:
+            summary['visualization'] = create_evolution_chart(summary['history'])
+
+        return JSONResponse(content=summary)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error getting evolution summary: {str(e)}")
+
+
+@router.get("/critical-moments/{model_id}")
+async def get_critical_moments(model_id: str, current_user: dict = Depends(get_current_active_user)):
+    """
+    Get critical moments when model changed behavior
+    """
+    try:
+        model_service = ModelService()
+        if not model_service.get_model(model_id, user_id=current_user['id']):
+             raise HTTPException(404, "Model not found or access denied")
+
+        # Get or load explainer
+        explainer = _get_explainer(model_id)
+        if not explainer:
+            raise HTTPException(404, "No temporal tracking data for this model")
+        
+        return JSONResponse(content={
+            'critical_moments': explainer.critical_moments,
+            'count': len(explainer.critical_moments)
+        })
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error getting critical moments: {str(e)}")
+
+
+@router.get("/consistency/{model_id}")
+async def get_explanation_consistency(model_id: str, current_user: dict = Depends(get_current_active_user)):
+    """
+    Get explanation consistency score
+    """
+    try:
+        model_service = ModelService()
+        if not model_service.get_model(model_id, user_id=current_user['id']):
+             raise HTTPException(404, "Model not found or access denied")
+
+        # Get or load explainer
+        explainer = _get_explainer(model_id)
+        if not explainer:
+            raise HTTPException(404, "No temporal tracking data for this model")
+        
+        consistency = explainer.get_consistency_score()
+        
+        # Interpret score
+        if consistency >= 0.8:
+            interpretation = "Excellent - Very consistent explanations"
+        elif consistency >= 0.6:
+            interpretation = "Good - Reasonably consistent"
+        elif consistency >= 0.4:
+            interpretation = "Fair - Some inconsistency"
+        else:
+            interpretation = "Poor - Highly inconsistent explanations"
+        
+        return JSONResponse(content={
+            'consistency_score': consistency,
+            'interpretation': interpretation,
+            'total_epochs': len(explainer.shap_history)
+        })
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Error getting consistency: {str(e)}")
+
+
+def _get_explainer(model_id: str) -> Optional[TemporalExplainer]:
+    """Helper to get explainer from cache or disk"""
+    if model_id in temporal_explainers:
+        return temporal_explainers[model_id]
+    
+    # Try loading from disk
+    import joblib
+    storage_path = Path("models/temporal") / f"{model_id}.joblib"
+    if storage_path.exists():
+        try:
+            explainer = joblib.load(storage_path)
+            temporal_explainers[model_id] = explainer
+            return explainer
+        except Exception as e:
+            print(f"Error loading temporal explainer {model_id}: {e}")
+    
+    return None
