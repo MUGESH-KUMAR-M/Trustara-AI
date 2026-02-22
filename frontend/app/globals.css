@@ -165,24 +165,157 @@
   /* Forms */
   .input-custom {
     width: 100%;
-    padding: 0.75rem 1rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.5rem;
-    transition: all 0.2s;
+    padding: 0.625rem 1rem;
+    background-color: #f9fafb;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #111827;
+    transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .input-custom:hover {
+    border-color: #9ca3af;
+    background-color: #fff;
   }
   
   .input-custom:focus {
     outline: none;
-    border-color: black;
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+    border-color: #111827;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+  }
+
+  /* ── Modern Select Dropdown ─────────────────────────── */
+  select.input-custom {
+    /* custom chevron — bolder stroke, darker colour */
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+      linear-gradient(to bottom, #ffffff 0%, #f9fafb 100%);
+    background-repeat: no-repeat, no-repeat;
+    background-position: right 0.875rem center, 0 0;
+    background-size: 18px, 100%;
+    padding-right: 2.75rem;
+    cursor: pointer;
+    /* subtle inset shadow to give depth */
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  select.input-custom:hover {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+      linear-gradient(to bottom, #ffffff 0%, #f3f4f6 100%);
+    border-color: #6b7280;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08), inset 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  select.input-custom:focus {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+      linear-gradient(to bottom, #ffffff 0%, #ffffff 100%);
+    border-color: #111827;
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.10), inset 0 1px 2px rgba(0,0,0,0.02);
+  }
+
+  /* Option items */
+  select.input-custom option {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #111827;
+    background-color: #ffffff;
+    padding: 0.5rem 1rem;
+  }
+
+  select.input-custom option:disabled {
+    color: #9ca3af;
+  }
+
+  select.input-custom option:checked {
+    background-color: #f3f4f6;
+    font-weight: 700;
+  }
+
+  /* Range slider */
+  .range-custom {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    border-radius: 9999px;
+    outline: none;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+  }
+
+  .range-custom::-webkit-slider-container {
+    border-radius: 9999px;
+  }
+
+  .range-custom::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+  }
+
+  .range-custom::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2.5px solid #111827;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.20), 0 0 0 0 rgba(0,0,0,0);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    margin-top: -8px;
+  }
+
+  .range-custom::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.22), 0 0 0 5px rgba(0,0,0,0.07);
+  }
+
+  .range-custom:focus::-webkit-slider-thumb {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18), 0 0 0 6px rgba(0,0,0,0.10);
+    transform: scale(1.12);
+  }
+
+  .range-custom::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: transparent;
+    border: none;
+  }
+
+  .range-custom::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2.5px solid #111827;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.20);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .range-custom:active::-webkit-slider-thumb {
+    transform: scale(0.95);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18), 0 0 0 8px rgba(0,0,0,0.08);
   }
   
   .label-custom {
     display: block;
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-size: 0.8125rem;
+    font-weight: 700;
     color: #374151;
-    margin-bottom: 0.5rem;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.375rem;
   }
   
   /* Alerts */

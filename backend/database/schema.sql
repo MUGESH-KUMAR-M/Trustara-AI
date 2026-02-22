@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 
 -- Create index for projects user lookup
-CREATE INDEX idx_projects_user_id ON projects(user_id);
+CREATE INDEX IF NOT EXISTS idx_projects_user_id ON projects(user_id);
 
 -- Datasets table
 CREATE TABLE IF NOT EXISTS datasets (
@@ -152,16 +152,16 @@ CREATE TABLE IF NOT EXISTS alerts (
 );
 
 -- Create indexes for better performance
-CREATE INDEX idx_datasets_project_id ON datasets(project_id);
-CREATE INDEX idx_datasets_file_id ON datasets(file_id);
-CREATE INDEX idx_models_project_id ON models(project_id);
-CREATE INDEX idx_models_model_id ON models(model_id);
-CREATE INDEX idx_predictions_model_id ON predictions(model_id);
-CREATE INDEX idx_trust_scores_project_id ON trust_scores(project_id);
-CREATE INDEX idx_audit_logs_project_id ON audit_logs(project_id);
-CREATE INDEX idx_shap_history_model_id ON shap_history(model_id);
-CREATE INDEX idx_alerts_project_id ON alerts(project_id);
-CREATE INDEX idx_alerts_unread ON alerts(project_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_datasets_project_id ON datasets(project_id);
+CREATE INDEX IF NOT EXISTS idx_datasets_file_id ON datasets(file_id);
+CREATE INDEX IF NOT EXISTS idx_models_project_id ON models(project_id);
+CREATE INDEX IF NOT EXISTS idx_models_model_id ON models(model_id);
+CREATE INDEX IF NOT EXISTS idx_predictions_model_id ON predictions(model_id);
+CREATE INDEX IF NOT EXISTS idx_trust_scores_project_id ON trust_scores(project_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_project_id ON audit_logs(project_id);
+CREATE INDEX IF NOT EXISTS idx_shap_history_model_id ON shap_history(model_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_project_id ON alerts(project_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_unread ON alerts(project_id, is_read);
 
 -- Create updated_at trigger function (if not exists)
 CREATE OR REPLACE FUNCTION update_updated_at_column()

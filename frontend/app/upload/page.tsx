@@ -51,7 +51,7 @@ export default function UploadPage() {
         <p className="text-gray-500">Upload your CSV or Excel file for analysis</p>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Upload Card */}
         <div className="card-custom p-8 h-fit">
           <div className="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:border-black transition-all group">

@@ -179,6 +179,11 @@ export const edaAPI = {
     const response = await api.get(`/api/eda/visualizations/${fileId}`)
     return response.data
   },
+
+  getPatterns: async (fileId: string) => {
+    const response = await api.get(`/api/eda/patterns/${fileId}`)
+    return response.data
+  },
 }
 
 // Model endpoints
@@ -206,6 +211,11 @@ export const modelAPI = {
   listModels: async () => {
     const response = await api.get('/api/models/models')
     return response.data.models
+  },
+
+  getModelInfo: async (modelId: string) => {
+    const response = await api.get(`/api/models/model/${modelId}`)
+    return response.data
   },
 }
 
@@ -310,10 +320,11 @@ export const fairnessAPI = {
 
 // Temporal endpoints
 export const temporalAPI = {
-  trackEpoch: async (modelId: string, epoch: number, requestId: string) => {
+  trackEpoch: async (modelId: string, epoch: number, fileId: string, sampleSize: number = 100) => {
     const response = await api.post(`/api/temporal/track/${modelId}/${epoch}`, {
       model_id: modelId,
-      file_id: requestId
+      file_id: fileId,
+      sample_size: sampleSize,
     })
     return response.data
   },

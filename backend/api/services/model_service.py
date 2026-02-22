@@ -112,19 +112,26 @@ class ModelService:
         """Get model information from DB"""
         try:
             query = """
-            SELECT model_id, project_id, model_type, problem_type, performance_metrics, created_at 
+            SELECT model_id, project_id, model_type, problem_type, performance_metrics,
+                   created_at, feature_columns, target_column
             FROM models WHERE model_id = :model_id
             """
             result = self.db.fetch_one(query, {"model_id": model_id})
-            
+
             if result:
+                feature_columns = result[6]
+                if isinstance(feature_columns, str):
+                    import json as _json
+                    feature_columns = _json.loads(feature_columns)
                 return {
                     'model_id': result[0],
                     'project_id': result[1],
                     'model_type': result[2],
                     'problem_type': result[3],
-                    'performance':  result[4], # JSONB is auto-converted by SQLAlchemy/psycopg2 usually, or need parsing
-                    'created_at': str(result[5])
+                    'performance': result[4],
+                    'created_at': str(result[5]),
+                    'feature_columns': feature_columns or [],
+                    'target_column': result[7] or '',
                 }
         except Exception as e:
             print(f"Error getting model info: {e}")

@@ -61,7 +61,7 @@ export default function RegisterPage() {
             <div className="relative z-20 max-w-md w-full">
                 <div className="text-center mb-8">
                     <h1 className="text-3xl font-bold text-white mb-2 drop-shadow-md">Create Account</h1>
-                    <p className="text-gray-200 drop-shadow-sm">Join TrustAI Platform today</p>
+                    <p className="text-gray-200 drop-shadow-sm">Join Trustara AI Platform today</p>
                 </div>
 
                 <div className="bg-white/10 backdrop-blur-2xl border border-white/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] rounded-3xl p-10">

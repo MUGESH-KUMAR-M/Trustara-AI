@@ -1,0 +1,14 @@
+---
+# PostgreSQL PVC — Azure Managed Disk (replaces hostpath version)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: trustai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: managed-csi   # Azure Disk (default AKS storage class)

@@ -1,4 +1,4 @@
-# Python
+# Python cache
 __pycache__/
 *.py[cod]
 *$py.class
@@ -7,26 +7,50 @@ __pycache__/
 env/
 venv/
 ENV/
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Data
+# Data volumes (mounted at runtime)
 data/raw/*
 data/processed/*
+outputs/audit_logs/*
+outputs/trust_logs/*
+models/saved/*
+models/temporal/*
 *.csv
 *.parquet
+*.xlsx
 
-# Outputs
-outputs/features/*
-outputs/models/*
-outputs/reports/*
+# Docs
+docs/
+*.md
 
 # IDE
 .vscode/
 .idea/
 *.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
 
 # Git
 .git/
 .gitignore
+
+# Docker
+Dockerfile
+docker-compose.yml
+k8s/
+
+# Tests
+tests/
+htmlcov/
+.coverage
 
 # Documentation
 docs/

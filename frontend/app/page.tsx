@@ -35,7 +35,7 @@ export default function HomePage() {
         </h1>
 
         <p className="text-xl text-gray-500 mb-12 max-w-3xl mx-auto leading-relaxed">
-          The TrustAI Platform is an end-to-end ecosystem engineered for total transparency,
+          The Trustara AI Platform is an end-to-end ecosystem engineered for total transparency,
           rigorous data auditing, and explainable neural architectures.
           Move from black-box uncertainty to enterprise-grade trust.
         </p>
@@ -158,7 +158,7 @@ export default function HomePage() {
             <h1 className="text-5xl font-black text-black leading-tight">Innovation at Work.</h1>
           </div>
           <p className="text-gray-500 text-lg max-w-md">
-            Discover how global organizations are using the TrustAI Platform to scale responsible AI.
+            Discover how global organizations are using the Trustara AI Platform to scale responsible AI.
           </p>
         </div>
 

@@ -4,7 +4,6 @@ FastAPI Backend for TrustAI Platform
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from fastapi.middleware.cors import CORSMiddleware
 import sys
 from pathlib import Path
 
@@ -12,6 +11,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 
 from api.routes import data, eda, models, audit, trust, temporal, fairness, auth, projects
+from api.middleware.cors import setup_cors
 from database.db_manager import db_manager
 
 # Initialize FastAPI app
@@ -23,14 +23,8 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# Configure CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Configure CORS (reads origins from cors.py + ALLOWED_ORIGINS env var)
+setup_cors(app)
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
@@ -47,12 +41,12 @@ app.include_router(fairness.router, prefix="/api/fairness", tags=["Fairness Engi
 @app.on_event("startup")
 async def startup_event():
     """
-    Initialize database on startup
+    Initialize database on startup and purge stale dataset records.
     """
     print("=" * 60)
     print("🚀 Starting TrustAI Platform Backend")
     print("=" * 60)
-    
+
     # Check database connection
     if db_manager.check_connection():
         print("✓ Database connection successful")
@@ -61,10 +55,32 @@ async def startup_event():
             print("✓ Database schema initialized")
         else:
             print("⚠️  Database schema initialization skipped (may already exist)")
+
+        # ── Purge stale dataset records whose files no longer exist on disk ──
+        # Repairs state after pod restarts / emptyDir → PVC migrations.
+        # ON DELETE CASCADE removes related EDA/model rows automatically.
+        try:
+            rows = db_manager.fetch_all("SELECT file_id, file_path FROM datasets")
+            removed = 0
+            for row in rows:
+                file_id, file_path = row[0], row[1]
+                if file_path and not Path(file_path).exists():
+                    db_manager.execute_query(
+                        "DELETE FROM datasets WHERE file_id = :fid",
+                        {"fid": file_id},
+                    )
+                    print(f"  🗑  Removed stale dataset record: {file_id} ({file_path})")
+                    removed += 1
+            if removed:
+                print(f"✓ Purged {removed} stale dataset record(s)")
+            else:
+                print("✓ No stale datasets found")
+        except Exception as e:
+            print(f"⚠️  Stale-dataset cleanup failed (non-fatal): {e}")
     else:
         print("⚠️  WARNING: Database not accessible. Some features may not work.")
         print("   Please ensure PostgreSQL is running and DATABASE_URL is configured.")
-    
+
     print("=" * 60)
 
 

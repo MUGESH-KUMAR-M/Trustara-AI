@@ -1,0 +1,17 @@
+---
+# Persistent storage for backend uploaded files + models + outputs.
+# hostpath (Docker Desktop default) is ReadWriteOnce — only 1 pod can mount it,
+# which is why backend replicas must stay at 1 for local laptop K8s.
+# In production (cloud) swap storageClass for a ReadWriteMany NFS/AzureFile/EFS volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-data-pvc
+  namespace: trustai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: hostpath

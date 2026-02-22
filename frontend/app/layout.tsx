@@ -3,7 +3,7 @@ import './globals.css'
 import LayoutShell from '@/components/LayoutShell'
 
 export const metadata: Metadata = {
-  title: 'TrustAI Platform | Trustworthy AI with Data Quality',
+  title: 'Trustara AI | Trustworthy AI with Data Quality',
   description: 'End-to-end trustworthy AI platform with automated data quality checks, explainable models, and complete audit trails',
   keywords: ['AI', 'Machine Learning', 'Data Quality', 'Explainable AI', 'Audit Trail', 'MLOps'],
 }
@@ -15,7 +15,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-white text-black antialiased">
+      <body className="bg-white text-black antialiased" suppressHydrationWarning>
         <LayoutShell>
           {children}
         </LayoutShell>

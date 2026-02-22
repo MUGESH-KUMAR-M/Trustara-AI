@@ -1,0 +1,14 @@
+---
+# Backend data PVC — Azure Managed Disk (replaces hostpath version)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-data-pvc
+  namespace: trustai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: managed-csi   # Azure Disk (default AKS storage class)

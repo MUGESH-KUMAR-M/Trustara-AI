@@ -1,0 +1,200 @@
+{
+  "history": [
+    {
+      "overall_score": 66.79,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 39.151276144895824,
+          "weight": 0.25,
+          "contribution": 9.787819036223956
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-02-21T20:25:47.356369",
+      "recommendations": [
+        "\ud83d\udea8 URGENT: Model performance is poor - retrain or try different models"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "r2_score",
+          "r2_score": 0.34151276144895826,
+          "rmse": 0.13785272512790067,
+          "mae": 0.11126111887706938
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    },
+    {
+      "overall_score": 78.96,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 87.85172699485635,
+          "weight": 0.25,
+          "contribution": 21.962931748714087
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-02-22T13:20:00.793701",
+      "recommendations": [
+        "\u2705 All dimensions are performing well!"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.8225359486245046,
+          "accuracy": 0.8374892519346517,
+          "precision": 0.8098676962521477,
+          "recall": 0.8374892519346517
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    },
+    {
+      "overall_score": 78.96,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 87.85172699485635,
+          "weight": 0.25,
+          "contribution": 21.962931748714087
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-02-22T13:29:32.814433",
+      "recommendations": [
+        "\u2705 All dimensions are performing well!"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.8225359486245046,
+          "accuracy": 0.8374892519346517,
+          "precision": 0.8098676962521477,
+          "recall": 0.8374892519346517
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {
+          "status": "no_ratings",
+          "count": 0
+        }
+      }
+    },
+    {
+      "overall_score": 78.96,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 87.85172699485635,
+          "weight": 0.25,
+          "contribution": 21.962931748714087
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-02-22T13:29:51.738203",
+      "recommendations": [
+        "\u2705 All dimensions are performing well!"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.8225359486245046,
+          "accuracy": 0.8374892519346517,
+          "precision": 0.8098676962521477,
+          "recall": 0.8374892519346517
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    }
+  ],
+  "alerts": [],
+  "shap_history": []
+}

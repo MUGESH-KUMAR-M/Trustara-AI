@@ -649,11 +649,17 @@ class ExplainableModelBuilder:
         
         # Ensure we have the same features in same order
         if self.feature_names:
-            # Check for missing columns
+            # Fill missing columns with 0 (numeric default) rather than hard-failing
             missing_cols = set(self.feature_names) - set(X_new.columns)
             if missing_cols:
-                raise ValueError(f"Missing features: {missing_cols}")
-            
+                for col in missing_cols:
+                    X_new[col] = 0
+
+            # Drop extra columns the model doesn't know about
+            extra_cols = set(X_new.columns) - set(self.feature_names)
+            if extra_cols:
+                X_new = X_new.drop(columns=list(extra_cols))
+
             # Reorder to match training data
             X_processed = X_new[self.feature_names].copy()
         else:

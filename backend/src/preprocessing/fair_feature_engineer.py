@@ -8,10 +8,19 @@ import pandas as pd
 from typing import Dict, List, Tuple, Optional
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
 import logging
 from src.utils.pareto_optimizer import ParetoOptimizer
 
 logger = logging.getLogger(__name__)
+
+
+def _safe_scalar(val):
+    """Convert a value to a JSON-serialisable scalar (float or str)."""
+    try:
+        return float(val)
+    except (ValueError, TypeError):
+        return str(val)
 
 
 class FairFeatureEngineer:
@@ -56,9 +65,24 @@ class FairFeatureEngineer:
             }
         """
         try:
-            # Calculate correlations
-            corr_target = abs(df[feature].corr(df[target]))
-            corr_sensitive = abs(df[feature].corr(df[sensitive_attribute]))
+            # Encode any categorical columns to numeric before computing correlations
+            def _to_numeric(series: pd.Series) -> pd.Series:
+                if pd.api.types.is_numeric_dtype(series):
+                    return series
+                return pd.Series(
+                    LabelEncoder().fit_transform(series.astype(str)),
+                    index=series.index
+                )
+
+            feat_series = _to_numeric(df[feature])
+            target_series = _to_numeric(df[target])
+            sensitive_series = _to_numeric(df[sensitive_attribute])
+
+            # Calculate correlations (NaN → 0 for constant/degenerate columns)
+            corr_target = abs(feat_series.corr(target_series))
+            corr_sensitive = abs(feat_series.corr(sensitive_series))
+            corr_target = 0.0 if (corr_target != corr_target) else corr_target      # isnan check
+            corr_sensitive = 0.0 if (corr_sensitive != corr_sensitive) else corr_sensitive
             
             # Bias amplification = correlation with sensitive attribute
             bias_amp = corr_sensitive
@@ -129,11 +153,10 @@ class FairFeatureEngineer:
                 'summary': {...}
             }
         """
-        # Analyze all features
+        # Analyze all features (numeric AND categorical — encoding handled inside analyze_feature_fairness)
         feature_cols = [
             col for col in df.columns
             if col not in [target, sensitive_attribute]
-            and pd.api.types.is_numeric_dtype(df[col])
         ]
         
         logger.info(f"Analyzing {len(feature_cols)} features for fairness...")
@@ -306,40 +329,57 @@ class FairFeatureEngineer:
         try:
             # Sample data
             X_sample = X.sample(n=min(sample_size, len(X)), random_state=42)
-            
-            # Get original predictions
-            original_preds = model.predict(X_sample)
-            
-            # Create counterfactual data (flip sensitive attribute)
+
+            # Create counterfactual data by flipping the sensitive attribute
+            # while keeping everything else identical (raw, before encoding)
             X_counterfactual = X_sample.copy()
-            
-            # Flip binary attribute
             if X_sample[sensitive_attribute].nunique() == 2:
                 unique_vals = X_sample[sensitive_attribute].unique()
                 flip_map = {unique_vals[0]: unique_vals[1], unique_vals[1]: unique_vals[0]}
                 X_counterfactual[sensitive_attribute] = X_counterfactual[sensitive_attribute].map(flip_map)
             else:
-                # For multi-class, flip to most common other value
                 mode_val = X_sample[sensitive_attribute].mode()[0]
                 X_counterfactual[sensitive_attribute] = mode_val
-            
-            # Get counterfactual predictions
-            counterfactual_preds = model.predict(X_counterfactual)
+
+            # Encode all categorical columns so model.predict() receives numeric input
+            def _encode_df(df_in: pd.DataFrame) -> pd.DataFrame:
+                df_out = df_in.copy()
+                for col in df_out.columns:
+                    if not pd.api.types.is_numeric_dtype(df_out[col]):
+                        df_out[col] = LabelEncoder().fit_transform(df_out[col].astype(str))
+                return df_out
+
+            # If the model has a transform method (ExplainableModelBuilder), prefer it
+            if hasattr(model, 'transform') and hasattr(model, 'feature_names') and model.feature_names:
+                # Filter to only the columns the model was trained on
+                available = [f for f in model.feature_names if f in X_sample.columns]
+                X_orig_numeric = model.transform(X_sample[available])
+                X_cf_numeric = model.transform(X_counterfactual[available])
+                original_preds = model.model.predict(X_orig_numeric)
+                counterfactual_preds = model.model.predict(X_cf_numeric)
+            else:
+                # model is a bare sklearn estimator — encode manually
+                X_orig_encoded = _encode_df(X_sample)
+                X_cf_encoded = _encode_df(X_counterfactual)
+                original_preds = model.predict(X_orig_encoded)
+                counterfactual_preds = model.predict(X_cf_encoded)
             
             # Count violations (predictions changed)
             violations = (original_preds != counterfactual_preds).sum()
             violation_rate = violations / len(X_sample)
             
-            # Get examples
+            # Get examples of violations
             examples = []
             for idx, (orig, counter) in enumerate(zip(original_preds, counterfactual_preds)):
                 if orig != counter and len(examples) < 5:
+                    raw_orig = X_sample.iloc[idx][sensitive_attribute]
+                    raw_cf = X_counterfactual.iloc[idx][sensitive_attribute]
                     examples.append({
                         'index': int(idx),
-                        'original_prediction': int(orig),
-                        'counterfactual_prediction': int(counter),
-                        'original_sensitive_value': float(X_sample.iloc[idx][sensitive_attribute]),
-                        'counterfactual_sensitive_value': float(X_counterfactual.iloc[idx][sensitive_attribute])
+                        'original_prediction': _safe_scalar(orig),
+                        'counterfactual_prediction': _safe_scalar(counter),
+                        'original_sensitive_value': _safe_scalar(raw_orig),
+                        'counterfactual_sensitive_value': _safe_scalar(raw_cf),
                     })
             
             result = {

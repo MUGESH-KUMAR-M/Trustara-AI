@@ -2857,22 +2857,169 @@
         "total_issues": 0
       },
       "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:52:37.335809",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\98b58823.parquet",
+      "data_hash": "86150e899c6db8dc",
+      "shape": [
+        32537,
+        13
+      ],
+      "columns": [
+        "Age",
+        "WorkClass",
+        "Fnlwgt",
+        "Education",
+        "Marital_Status",
+        "Occupation",
+        "Relationship",
+        "Gender",
+        "Capital_Gain",
+        "Capital_Loss",
+        "Hours_Per_Week",
+        "Native_Country",
+        "Income_Bracket"
+      ],
+      "dtypes": {
+        "Age": "int64",
+        "WorkClass": "object",
+        "Fnlwgt": "int64",
+        "Education": "object",
+        "Marital_Status": "object",
+        "Occupation": "object",
+        "Relationship": "object",
+        "Gender": "object",
+        "Capital_Gain": "int64",
+        "Capital_Loss": "int64",
+        "Hours_Per_Week": "int64",
+        "Native_Country": "object",
+        "Income_Bracket": "object"
+      },
+      "memory_mb": 16.18966007232666
+    },
+    {
+      "timestamp": "2026-02-22T14:52:37.814987",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_CLEANING",
+      "before_hash": "86150e899c6db8dc",
+      "after_hash": "86150e899c6db8dc",
+      "before_shape": [
+        32561,
+        13
+      ],
+      "after_shape": [
+        32537,
+        13
+      ],
+      "changes": {
+        "rows_removed": 24,
+        "columns_removed": 0,
+        "missing_values_before": 0,
+        "missing_values_after": 0,
+        "operations_applied": [
+          "Removed 24 duplicate rows"
+        ]
+      }
+    },
+    {
+      "timestamp": "2026-02-22T14:56:47.016627",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\95878104.parquet",
+      "data_hash": "86150e899c6db8dc",
+      "shape": [
+        32537,
+        13
+      ],
+      "columns": [
+        "Age",
+        "WorkClass",
+        "Fnlwgt",
+        "Education",
+        "Marital_Status",
+        "Occupation",
+        "Relationship",
+        "Gender",
+        "Capital_Gain",
+        "Capital_Loss",
+        "Hours_Per_Week",
+        "Native_Country",
+        "Income_Bracket"
+      ],
+      "dtypes": {
+        "Age": "int64",
+        "WorkClass": "object",
+        "Fnlwgt": "int64",
+        "Education": "object",
+        "Marital_Status": "object",
+        "Occupation": "object",
+        "Relationship": "object",
+        "Gender": "object",
+        "Capital_Gain": "int64",
+        "Capital_Loss": "int64",
+        "Hours_Per_Week": "int64",
+        "Native_Country": "object",
+        "Income_Bracket": "object"
+      },
+      "memory_mb": 16.18966007232666
+    },
+    {
+      "timestamp": "2026-02-22T14:56:47.328770",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_CLEANING",
+      "before_hash": "86150e899c6db8dc",
+      "after_hash": "86150e899c6db8dc",
+      "before_shape": [
+        32561,
+        13
+      ],
+      "after_shape": [
+        32537,
+        13
+      ],
+      "changes": {
+        "rows_removed": 24,
+        "columns_removed": 0,
+        "missing_values_before": 0,
+        "missing_values_after": 0,
+        "operations_applied": [
+          "Removed 24 duplicate rows"
+        ]
+      }
+    },
+    {
+      "timestamp": "2026-02-22T14:56:50.224314",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "95878104",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
     }
   ],
   "data_lineage": {
     "original": {
-      "hash": "062acaa0e0e84e68",
-      "timestamp": "2026-01-11T19:16:22.290848",
+      "hash": "86150e899c6db8dc",
+      "timestamp": "2026-02-22T14:56:47.016627",
       "shape": [
-        2000,
-        20
+        32537,
+        13
       ]
     },
     "cleaned": {
-      "hash": "062acaa0e0e84e68",
-      "parent_hash": "062acaa0e0e84e68",
-      "timestamp": "2026-01-11T19:16:22.310789",
-      "operations": []
+      "hash": "86150e899c6db8dc",
+      "parent_hash": "86150e899c6db8dc",
+      "timestamp": "2026-02-22T14:56:47.328770",
+      "operations": [
+        "Removed 24 duplicate rows"
+      ]
     }
   },
   "model_lineage": {

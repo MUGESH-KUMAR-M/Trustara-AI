@@ -73,7 +73,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
             </div>
             {isOpen && (
               <div className="fade-in">
-                <h1 className="text-xl font-bold text-black whitespace-nowrap">TrustAI</h1>
+                <h1 className="text-xl font-bold text-black whitespace-nowrap">Trustara AI</h1>
                 <p className="text-xs text-gray-600">Platform</p>
               </div>
             )}

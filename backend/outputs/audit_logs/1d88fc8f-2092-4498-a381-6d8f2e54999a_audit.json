@@ -1,0 +1,1723 @@
+{
+  "project_name": "1d88fc8f-2092-4498-a381-6d8f2e54999a",
+  "session_id": "620f04df58c3",
+  "audit_log": [
+    {
+      "timestamp": "2026-02-21T20:23:26.111327",
+      "session_id": "620f04df58c3",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\03af2e48.parquet",
+      "data_hash": "86150e899c6db8dc",
+      "shape": [
+        32561,
+        13
+      ],
+      "columns": [
+        "Age",
+        "WorkClass",
+        "Fnlwgt",
+        "Education",
+        "Marital_Status",
+        "Occupation",
+        "Relationship",
+        "Gender",
+        "Capital_Gain",
+        "Capital_Loss",
+        "Hours_Per_Week",
+        "Native_Country",
+        "Income_Bracket"
+      ],
+      "dtypes": {
+        "Age": "int64",
+        "WorkClass": "str",
+        "Fnlwgt": "int64",
+        "Education": "str",
+        "Marital_Status": "str",
+        "Occupation": "str",
+        "Relationship": "str",
+        "Gender": "str",
+        "Capital_Gain": "int64",
+        "Capital_Loss": "int64",
+        "Hours_Per_Week": "int64",
+        "Native_Country": "str",
+        "Income_Bracket": "str"
+      },
+      "memory_mb": 15.95334529876709
+    },
+    {
+      "timestamp": "2026-02-21T20:23:26.984400",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "03af2e48",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:17.292916",
+      "session_id": "620f04df58c3",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\73cc414c.parquet",
+      "data_hash": "86150e899c6db8dc",
+      "shape": [
+        32561,
+        13
+      ],
+      "columns": [
+        "Age",
+        "WorkClass",
+        "Fnlwgt",
+        "Education",
+        "Marital_Status",
+        "Occupation",
+        "Relationship",
+        "Gender",
+        "Capital_Gain",
+        "Capital_Loss",
+        "Hours_Per_Week",
+        "Native_Country",
+        "Income_Bracket"
+      ],
+      "dtypes": {
+        "Age": "int64",
+        "WorkClass": "str",
+        "Fnlwgt": "int64",
+        "Education": "str",
+        "Marital_Status": "str",
+        "Occupation": "str",
+        "Relationship": "str",
+        "Gender": "str",
+        "Capital_Gain": "int64",
+        "Capital_Loss": "int64",
+        "Hours_Per_Week": "int64",
+        "Native_Country": "str",
+        "Income_Bracket": "str"
+      },
+      "memory_mb": 15.95334529876709
+    },
+    {
+      "timestamp": "2026-02-21T20:24:18.013516",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:21.542090",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:21.866013",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:26.514613",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:28.554609",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:53.584156",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:24:53.933725",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:25:06.519732",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "03af2e48",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:25:07.649917",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 03af2e48",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-21T20:27:07.350549",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:27:07.736870",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:27:24.321182",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-21T20:27:25.273136",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:29:07.883693",
+      "session_id": "620f04df58c3",
+      "action": "MODEL_TRAINING",
+      "model_hash": "6b28f6fb121959a3",
+      "model_type": "Random Forest",
+      "hyperparameters": {},
+      "training_data_hash": "73cc414c",
+      "performance_metrics": {
+        "r2": 0.4534712747456071,
+        "rmse": 10.076717789753808,
+        "mae": 7.760553875178982,
+        "cv_mean": 0.4604938533769952,
+        "cv_std": 0.0015117128960396937
+      },
+      "feature_names": [
+        "Marital_Status",
+        "Relationship",
+        "Hours_Per_Week",
+        "Fnlwgt",
+        "WorkClass",
+        "Education",
+        "Occupation",
+        "Income_Bracket",
+        "Capital_Gain",
+        "Native_Country",
+        "Capital_Loss",
+        "Gender"
+      ],
+      "feature_count": 12
+    },
+    {
+      "timestamp": "2026-02-21T20:29:43.265707",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:29:43.609101",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:51:21.254458",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T20:51:22.381053",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T21:03:34.376677",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-21T21:03:35.953722",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:03:35.766850",
+      "session_id": "620f04df58c3",
+      "action": "MODEL_TRAINING",
+      "model_hash": "6b28f6fb121959a3",
+      "model_type": "Random Forest",
+      "hyperparameters": {},
+      "training_data_hash": "73cc414c",
+      "performance_metrics": {
+        "accuracy": 0.8667280822969445,
+        "precision": 0.8624009669128894,
+        "recall": 0.8667280822969445,
+        "f1": 0.8582350687073976,
+        "cv_mean": 0.8614481211280196,
+        "cv_std": 0.004606476578697271
+      },
+      "feature_names": [
+        "Capital_Gain",
+        "Relationship",
+        "Marital_Status",
+        "Age",
+        "Education",
+        "Capital_Loss",
+        "Hours_Per_Week",
+        "Occupation",
+        "Gender",
+        "WorkClass",
+        "Native_Country"
+      ],
+      "feature_count": 11
+    },
+    {
+      "timestamp": "2026-02-22T13:13:16.110784",
+      "session_id": "620f04df58c3",
+      "action": "MODEL_TRAINING",
+      "model_hash": "6b28f6fb121959a3",
+      "model_type": "Random Forest",
+      "hyperparameters": {},
+      "training_data_hash": "73cc414c",
+      "performance_metrics": {
+        "accuracy": 0.8369415016121603,
+        "precision": 0.8362262176301934,
+        "recall": 0.8369415016121603,
+        "f1": 0.836549768373025,
+        "cv_mean": 0.837530775945516,
+        "cv_std": 0.0032467630522140804
+      },
+      "feature_names": [
+        "Relationship",
+        "Occupation",
+        "Marital_Status",
+        "Hours_Per_Week",
+        "Age",
+        "Fnlwgt",
+        "Income_Bracket",
+        "WorkClass",
+        "Education",
+        "Native_Country",
+        "Capital_Gain",
+        "Capital_Loss"
+      ],
+      "feature_count": 12
+    },
+    {
+      "timestamp": "2026-02-22T13:14:56.365028",
+      "session_id": "620f04df58c3",
+      "action": "MODEL_TRAINING",
+      "model_hash": "6b28f6fb121959a3",
+      "model_type": "Random Forest",
+      "hyperparameters": {},
+      "training_data_hash": "73cc414c",
+      "performance_metrics": {
+        "r2": 0.4534712747456071,
+        "rmse": 10.076717789753808,
+        "mae": 7.760553875178982,
+        "cv_mean": 0.4604938533769952,
+        "cv_std": 0.0015117128960396937
+      },
+      "feature_names": [
+        "Marital_Status",
+        "Relationship",
+        "Hours_Per_Week",
+        "Fnlwgt",
+        "WorkClass",
+        "Education",
+        "Occupation",
+        "Income_Bracket",
+        "Capital_Gain",
+        "Native_Country",
+        "Capital_Loss",
+        "Gender"
+      ],
+      "feature_count": 12
+    },
+    {
+      "timestamp": "2026-02-22T13:16:30.358002",
+      "session_id": "620f04df58c3",
+      "action": "MODEL_TRAINING",
+      "model_hash": "08de949b3e956b9f",
+      "model_type": "Decision Tree",
+      "hyperparameters": {},
+      "training_data_hash": "73cc414c",
+      "performance_metrics": {
+        "accuracy": 0.8374892519346517,
+        "precision": 0.8098676962521477,
+        "recall": 0.8374892519346517,
+        "f1": 0.8225359486245046,
+        "cv_mean": 0.8287059787059785,
+        "cv_std": 0.011779526806258583
+      },
+      "feature_names": [
+        "Relationship",
+        "Age",
+        "Fnlwgt",
+        "Hours_Per_Week",
+        "Capital_Gain",
+        "WorkClass",
+        "Occupation",
+        "Education",
+        "Gender",
+        "Capital_Loss",
+        "Native_Country",
+        "Income_Bracket"
+      ],
+      "feature_count": 12
+    },
+    {
+      "timestamp": "2026-02-22T13:35:12.998837",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:35:14.141153",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:38:58.503668",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T13:40:47.842907",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:40:48.482669",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T13:41:38.806066",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:41:39.850656",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:58:04.168491",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T13:58:05.939722",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:17:43.581801",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:22:28.059686",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:23:34.408719",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:37:34.341486",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:39:30.144033",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:39:31.407205",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:45:53.982161",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:45:57.243153",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:52:43.054177",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:55:54.465419",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:55:56.971021",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:55:59.557017",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:56:01.660504",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:57:57.540796",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:57:59.538920",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 73cc414c",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T14:58:39.427288",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:58:41.549491",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:58:43.565433",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:58:45.890787",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "73cc414c",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T14:59:31.756258",
+      "session_id": "620f04df58c3",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\ab9af58f.parquet",
+      "data_hash": "86150e899c6db8dc",
+      "shape": [
+        32561,
+        13
+      ],
+      "columns": [
+        "Age",
+        "WorkClass",
+        "Fnlwgt",
+        "Education",
+        "Marital_Status",
+        "Occupation",
+        "Relationship",
+        "Gender",
+        "Capital_Gain",
+        "Capital_Loss",
+        "Hours_Per_Week",
+        "Native_Country",
+        "Income_Bracket"
+      ],
+      "dtypes": {
+        "Age": "int64",
+        "WorkClass": "str",
+        "Fnlwgt": "int64",
+        "Education": "str",
+        "Marital_Status": "str",
+        "Occupation": "str",
+        "Relationship": "str",
+        "Gender": "str",
+        "Capital_Gain": "int64",
+        "Capital_Loss": "int64",
+        "Hours_Per_Week": "int64",
+        "Native_Country": "str",
+        "Income_Bracket": "str"
+      },
+      "memory_mb": 15.95334529876709
+    },
+    {
+      "timestamp": "2026-02-22T14:59:32.929885",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:03:23.138966",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:03:23.881436",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:03:24.646723",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:03:25.403497",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:07:01.406217",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:07:02.623992",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:07:03.799837",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:07:05.271993",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:10:52.992923",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:10:53.754448",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:10:54.498073",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:10:55.302957",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:20:41.716414",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:20:42.431229",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:20:43.329623",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:20:44.186492",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "ab9af58f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 5,
+        "duplicate_rows": 24,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:20:54.151577",
+      "session_id": "620f04df58c3",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\8283fd0e.parquet",
+      "data_hash": "bc8ece361748675b",
+      "shape": [
+        1500,
+        3
+      ],
+      "columns": [
+        "Gender",
+        "Height_cm",
+        "Weight_kg"
+      ],
+      "dtypes": {
+        "Gender": "str",
+        "Height_cm": "float64",
+        "Weight_kg": "float64"
+      },
+      "memory_mb": 0.10027503967285156
+    },
+    {
+      "timestamp": "2026-02-22T15:20:54.391662",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:21:02.930355",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:21:03.045807",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:21:33.878387",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:21:34.066179",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 8283fd0e",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-02-22T15:22:13.041182",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:22:13.165729",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:22:13.251063",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-02-22T15:22:13.346149",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "8283fd0e",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 10,
+        "total_issues": 1
+      },
+      "fairness_status": "OK"
+    }
+  ],
+  "data_lineage": {
+    "original": {
+      "hash": "bc8ece361748675b",
+      "timestamp": "2026-02-22T15:20:54.151577",
+      "shape": [
+        1500,
+        3
+      ]
+    }
+  },
+  "model_lineage": {
+    "6b28f6fb121959a3": {
+      "timestamp": "2026-02-22T13:14:56.365028",
+      "model_type": "Random Forest",
+      "training_data": "73cc414c",
+      "performance": {
+        "r2": 0.4534712747456071,
+        "rmse": 10.076717789753808,
+        "mae": 7.760553875178982,
+        "cv_mean": 0.4604938533769952,
+        "cv_std": 0.0015117128960396937
+      }
+    },
+    "08de949b3e956b9f": {
+      "timestamp": "2026-02-22T13:16:30.358002",
+      "model_type": "Decision Tree",
+      "training_data": "73cc414c",
+      "performance": {
+        "accuracy": 0.8374892519346517,
+        "precision": 0.8098676962521477,
+        "recall": 0.8374892519346517,
+        "f1": 0.8225359486245046,
+        "cv_mean": 0.8287059787059785,
+        "cv_std": 0.011779526806258583
+      }
+    }
+  },
+  "decision_log": [
+    {
+      "timestamp": "2026-02-22T13:07:40.196945",
+      "session_id": "620f04df58c3",
+      "action": "PREDICTION",
+      "prediction_id": "ca69542faee7",
+      "model_hash": "1fc6d140",
+      "input_data": {
+        "Age": 39,
+        "WorkClass": "Private",
+        "Education": "Bachelors",
+        "Marital_Status": "Never-married",
+        "Occupation": "Adm-clerical",
+        "Hours_Per_Week": 40,
+        "Gender": "Male",
+        "Native_Country": "United-States"
+      },
+      "prediction": "[59.47218652418042]",
+      "confidence": null,
+      "explanation": {
+        "prediction": [
+          59.47218652418042
+        ],
+        "confidence": null,
+        "feature_contributions": {
+          "WorkClass": {
+            "value": -2.6573204483565847,
+            "importance": 0.041991258309440865
+          },
+          "Fnlwgt": {
+            "value": -1.7980229358401671,
+            "importance": 0.04821697308515256
+          },
+          "Education": {
+            "value": -2.6608954290414215,
+            "importance": 0.036380286113961054
+          },
+          "Marital_Status": {
+            "value": -1.7340583483780214,
+            "importance": 0.6032014155887125
+          },
+          "Occupation": {
+            "value": -1.5542832572528202,
+            "importance": 0.023981174610220486
+          },
+          "Relationship": {
+            "value": -0.9001808394899837,
+            "importance": 0.11032600586639765
+          },
+          "Gender": {
+            "value": -1.4223307592767231,
+            "importance": 0.006612527285701374
+          },
+          "Capital_Gain": {
+            "value": -0.14592048355885348,
+            "importance": 0.0158330394924334
+          },
+          "Capital_Loss": {
+            "value": -0.2166595270325902,
+            "importance": 0.006828115540856241
+          },
+          "Hours_Per_Week": {
+            "value": -0.03542944697277692,
+            "importance": 0.07958733150502824
+          },
+          "Native_Country": {
+            "value": -4.693309506602046,
+            "importance": 0.01034563469415728
+          },
+          "Income_Bracket": {
+            "value": -0.5631985055327332,
+            "importance": 0.016696237907938272
+          }
+        },
+        "shap_values": {
+          "WorkClass": 6.888836476037977,
+          "Fnlwgt": 1.8907357162015979,
+          "Education": 1.1664729293738492,
+          "Marital_Status": 5.29035597959999,
+          "Occupation": 1.7628993678686675,
+          "Relationship": 4.462881171088665,
+          "Gender": -0.2132210999482777,
+          "Capital_Gain": -0.05267421156167984,
+          "Capital_Loss": 0.003365493109449744,
+          "Hours_Per_Week": -0.0810230104974471,
+          "Native_Country": -0.08399815667886287,
+          "Income_Bracket": -0.4722861963964533
+        },
+        "natural_language": "Predicted: 59.47 (Actual: 59.47)\nKey factors:\n  \u2022 Marital_Status = -1.73 (importance: 0.603)\n  \u2022 Relationship = -0.90 (importance: 0.110)\n  \u2022 Hours_Per_Week = -0.04 (importance: 0.080)\n"
+      }
+    },
+    {
+      "timestamp": "2026-02-22T13:18:46.130748",
+      "session_id": "620f04df58c3",
+      "action": "PREDICTION",
+      "prediction_id": "d1637cd179c6",
+      "model_hash": "d1ab9746",
+      "input_data": {
+        "Age": 39,
+        "WorkClass": "Private",
+        "Fnlwgt": 77516,
+        "Education": "Bachelors",
+        "Occupation": "Adm-clerical",
+        "Relationship": "Not-in-family",
+        "Gender": "Male",
+        "Capital_Gain": 2174,
+        "Capital_Loss": 0,
+        "Hours_Per_Week": 40,
+        "Native_Country": "United-States",
+        "Income_Bracket": ""
+      },
+      "prediction": "[2]",
+      "confidence": [
+        1.0
+      ],
+      "explanation": {
+        "prediction": [
+          2
+        ],
+        "confidence": [
+          1.0
+        ],
+        "feature_contributions": {
+          "Age": {
+            "value": 0.030670557354391753,
+            "importance": 0.18023650624531484
+          },
+          "WorkClass": {
+            "value": -2.6573204483565847,
+            "importance": 7.09517925218391e-05
+          },
+          "Fnlwgt": {
+            "value": -1.0636107451560883,
+            "importance": 0.0002926461846646935
+          },
+          "Education": {
+            "value": -2.6608954290414215,
+            "importance": 5.07822353403067e-06
+          },
+          "Occupation": {
+            "value": -1.5542832572528202,
+            "importance": 2.0210510597129862e-05
+          },
+          "Relationship": {
+            "value": -0.9001808394899837,
+            "importance": 0.8189792869444502
+          },
+          "Gender": {
+            "value": -1.4223307592767231,
+            "importance": 0.0
+          },
+          "Capital_Gain": {
+            "value": 0.1484528952174794,
+            "importance": 0.00015136382404659006
+          },
+          "Capital_Loss": {
+            "value": -0.2166595270325902,
+            "importance": 0.0
+          },
+          "Hours_Per_Week": {
+            "value": -0.03542944697277692,
+            "importance": 0.0002439562748707956
+          },
+          "Native_Country": {
+            "value": -4.693309506602046,
+            "importance": 0.0
+          },
+          "Income_Bracket": {
+            "value": -0.5631985055327332,
+            "importance": 0.0
+          }
+        },
+        "natural_language": "Predicted class: 2 (Actual: 2)\nKey factors:\n  \u2022 Relationship = -0.90 (importance: 0.819)\n  \u2022 Age = 0.03 (importance: 0.180)\n  \u2022 Fnlwgt = -1.06 (importance: 0.000)\n"
+      }
+    },
+    {
+      "timestamp": "2026-02-22T13:41:13.140149",
+      "session_id": "620f04df58c3",
+      "action": "PREDICTION",
+      "prediction_id": "a66e3f2ab0ea",
+      "model_hash": "d1ab9746",
+      "input_data": {
+        "Age": 0,
+        "WorkClass": "",
+        "Fnlwgt": 0,
+        "Education": "",
+        "Marital_Status": "",
+        "Occupation": "",
+        "Relationship": "",
+        "Gender": "",
+        "Capital_Gain": 0,
+        "Capital_Loss": 0,
+        "Hours_Per_Week": 0,
+        "Native_Country": "",
+        "Income_Bracket": ""
+      },
+      "prediction": "[2]",
+      "confidence": [
+        0.9872340425531915
+      ],
+      "explanation": {
+        "prediction": [
+          2
+        ],
+        "confidence": [
+          0.9872340425531915
+        ],
+        "feature_contributions": {
+          "Age": {
+            "value": -2.828520215119377,
+            "importance": 0.18023650624531484
+          },
+          "WorkClass": {
+            "value": -2.6573204483565847,
+            "importance": 7.09517925218391e-05
+          },
+          "Fnlwgt": {
+            "value": -1.7980229358401671,
+            "importance": 0.0002926461846646935
+          },
+          "Education": {
+            "value": -2.6608954290414215,
+            "importance": 5.07822353403067e-06
+          },
+          "Occupation": {
+            "value": -1.5542832572528202,
+            "importance": 2.0210510597129862e-05
+          },
+          "Relationship": {
+            "value": -0.9001808394899837,
+            "importance": 0.8189792869444502
+          },
+          "Gender": {
+            "value": -1.4223307592767231,
+            "importance": 0.0
+          },
+          "Capital_Gain": {
+            "value": -0.14592048355885348,
+            "importance": 0.00015136382404659006
+          },
+          "Capital_Loss": {
+            "value": -0.2166595270325902,
+            "importance": 0.0
+          },
+          "Hours_Per_Week": {
+            "value": -3.275020075674231,
+            "importance": 0.0002439562748707956
+          },
+          "Native_Country": {
+            "value": -4.693309506602046,
+            "importance": 0.0
+          },
+          "Income_Bracket": {
+            "value": -0.5631985055327332,
+            "importance": 0.0
+          }
+        },
+        "natural_language": "Predicted class: 2 (Actual: 2)\nKey factors:\n  \u2022 Relationship = -0.90 (importance: 0.819)\n  \u2022 Age = -2.83 (importance: 0.180)\n  \u2022 Fnlwgt = -1.80 (importance: 0.000)\n"
+      }
+    },
+    {
+      "timestamp": "2026-02-22T15:05:40.083352",
+      "session_id": "620f04df58c3",
+      "action": "PREDICTION",
+      "prediction_id": "e304e1ebb27a",
+      "model_hash": "8050611b",
+      "input_data": {
+        "Age": 4,
+        "WorkClass": "",
+        "Fnlwgt": -4,
+        "Education": "",
+        "Marital_Status": "",
+        "Occupation": "",
+        "Relationship": "",
+        "Gender": "",
+        "Capital_Gain": 0,
+        "Capital_Loss": 0,
+        "Hours_Per_Week": 0,
+        "Native_Country": "",
+        "Income_Bracket": ""
+      },
+      "prediction": "[0]",
+      "confidence": [
+        0.9633083375646863
+      ],
+      "explanation": {
+        "prediction": [
+          0
+        ],
+        "confidence": [
+          0.9633083375646863
+        ],
+        "feature_contributions": {
+          "Age": {
+            "value": -2.5352698794810418,
+            "importance": 0.09360916276222482
+          },
+          "WorkClass": {
+            "value": -2.6573204483565847,
+            "importance": 0.013773612243318087
+          },
+          "Education": {
+            "value": -2.6608954290414215,
+            "importance": 0.08527596764848412
+          },
+          "Marital_Status": {
+            "value": -1.7340583483780214,
+            "importance": 0.16565122304614216
+          },
+          "Occupation": {
+            "value": -1.5542832572528202,
+            "importance": 0.05740773141926594
+          },
+          "Relationship": {
+            "value": -0.9001808394899837,
+            "importance": 0.1774248533861892
+          },
+          "Gender": {
+            "value": -1.4223307592767231,
+            "importance": 0.018348814644216217
+          },
+          "Capital_Gain": {
+            "value": -0.14592048355885348,
+            "importance": 0.24718364668403672
+          },
+          "Capital_Loss": {
+            "value": -0.2166595270325902,
+            "importance": 0.07436249824151472
+          },
+          "Hours_Per_Week": {
+            "value": -3.275020075674231,
+            "importance": 0.06099347214446663
+          },
+          "Native_Country": {
+            "value": -4.693309506602046,
+            "importance": 0.0059690177801414645
+          }
+        },
+        "natural_language": "Predicted class: 0 (Actual: 0)\nKey factors:\n  \u2022 Capital_Gain = -0.15 (importance: 0.247)\n  \u2022 Relationship = -0.90 (importance: 0.177)\n  \u2022 Marital_Status = -1.73 (importance: 0.166)\n"
+      }
+    },
+    {
+      "timestamp": "2026-02-22T15:22:35.136876",
+      "session_id": "620f04df58c3",
+      "action": "PREDICTION",
+      "prediction_id": "8d5c451dab9f",
+      "model_hash": "8050611b",
+      "input_data": {
+        "Gender": "AS",
+        "Height_cm": 3.04,
+        "Weight_kg": 0.04
+      },
+      "prediction": "[0]",
+      "confidence": [
+        0.9633083375646863
+      ],
+      "explanation": {
+        "prediction": [
+          0
+        ],
+        "confidence": [
+          0.9633083375646863
+        ],
+        "feature_contributions": {
+          "Age": {
+            "value": -2.828520215119377,
+            "importance": 0.09360916276222482
+          },
+          "WorkClass": {
+            "value": -2.6573204483565847,
+            "importance": 0.013773612243318087
+          },
+          "Education": {
+            "value": -2.6608954290414215,
+            "importance": 0.08527596764848412
+          },
+          "Marital_Status": {
+            "value": -1.7340583483780214,
+            "importance": 0.16565122304614216
+          },
+          "Occupation": {
+            "value": -1.5542832572528202,
+            "importance": 0.05740773141926594
+          },
+          "Relationship": {
+            "value": -0.9001808394899837,
+            "importance": 0.1774248533861892
+          },
+          "Gender": {
+            "value": -1.4223307592767231,
+            "importance": 0.018348814644216217
+          },
+          "Capital_Gain": {
+            "value": -0.14592048355885348,
+            "importance": 0.24718364668403672
+          },
+          "Capital_Loss": {
+            "value": -0.2166595270325902,
+            "importance": 0.07436249824151472
+          },
+          "Hours_Per_Week": {
+            "value": -3.275020075674231,
+            "importance": 0.06099347214446663
+          },
+          "Native_Country": {
+            "value": -4.693309506602046,
+            "importance": 0.0059690177801414645
+          }
+        },
+        "natural_language": "Predicted class: 0 (Actual: 0)\nKey factors:\n  \u2022 Capital_Gain = -0.15 (importance: 0.247)\n  \u2022 Relationship = -0.90 (importance: 0.177)\n  \u2022 Marital_Status = -1.73 (importance: 0.166)\n"
+      }
+    }
+  ],
+  "version_history": [
+    {
+      "version": 1,
+      "model_hash": "6b28f6fb121959a3",
+      "timestamp": "2026-02-21T20:29:07.883693",
+      "performance": {
+        "r2": 0.4534712747456071,
+        "rmse": 10.076717789753808,
+        "mae": 7.760553875178982,
+        "cv_mean": 0.4604938533769952,
+        "cv_std": 0.0015117128960396937
+      }
+    },
+    {
+      "version": 2,
+      "model_hash": "6b28f6fb121959a3",
+      "timestamp": "2026-02-22T13:03:35.766850",
+      "performance": {
+        "accuracy": 0.8667280822969445,
+        "precision": 0.8624009669128894,
+        "recall": 0.8667280822969445,
+        "f1": 0.8582350687073976,
+        "cv_mean": 0.8614481211280196,
+        "cv_std": 0.004606476578697271
+      }
+    },
+    {
+      "version": 3,
+      "model_hash": "6b28f6fb121959a3",
+      "timestamp": "2026-02-22T13:13:16.110784",
+      "performance": {
+        "accuracy": 0.8369415016121603,
+        "precision": 0.8362262176301934,
+        "recall": 0.8369415016121603,
+        "f1": 0.836549768373025,
+        "cv_mean": 0.837530775945516,
+        "cv_std": 0.0032467630522140804
+      }
+    },
+    {
+      "version": 4,
+      "model_hash": "6b28f6fb121959a3",
+      "timestamp": "2026-02-22T13:14:56.365028",
+      "performance": {
+        "r2": 0.4534712747456071,
+        "rmse": 10.076717789753808,
+        "mae": 7.760553875178982,
+        "cv_mean": 0.4604938533769952,
+        "cv_std": 0.0015117128960396937
+      }
+    },
+    {
+      "version": 5,
+      "model_hash": "08de949b3e956b9f",
+      "timestamp": "2026-02-22T13:16:30.358002",
+      "performance": {
+        "accuracy": 0.8374892519346517,
+        "precision": 0.8098676962521477,
+        "recall": 0.8374892519346517,
+        "f1": 0.8225359486245046,
+        "cv_mean": 0.8287059787059785,
+        "cv_std": 0.011779526806258583
+      }
+    }
+  ]
+}

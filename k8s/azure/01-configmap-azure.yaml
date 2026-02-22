@@ -1,0 +1,18 @@
+---
+# Trustara AI — Azure ConfigMap
+# Replace BACKEND_PUBLIC_IP after Step 6 (az aks get-credentials)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trustai-config
+  namespace: trustai
+data:
+  POSTGRES_DB: "trustai_db"
+  POSTGRES_USER: "trustai"
+  ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "1440"
+  ENVIRONMENT: "production"
+  # Set this to the backend LoadBalancer public IP after first deploy
+  NEXT_PUBLIC_API_URL: "http://20.62.184.96:8000"
+  # Comma-separated list of allowed CORS origins (add frontend public IP here)
+  ALLOWED_ORIGINS: "http://57.152.49.7"

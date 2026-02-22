@@ -163,8 +163,22 @@ async def train_model(
             "problem_type": results["problem_type"],
             "performance": to_json_serializable(results["performance"]),
             "feature_importance": to_json_serializable(feat_importance_dict),
+            "feature_columns": builder.feature_names or [],
+            "target_column": request.target_column,
             "summary": results["summary"]
         }
+
+        # Also persist feature_columns into DB via a direct update so get_model_info returns them
+        try:
+            import json as _json
+            from sqlalchemy import text as _text
+            with model_service.db.get_session() as _sess:
+                _sess.execute(_text(
+                    "UPDATE models SET feature_columns = :fc, target_column = :tc WHERE model_id = :mid"
+                ), {"fc": _json.dumps(builder.feature_names or []), "tc": request.target_column, "mid": model_id})
+                _sess.commit()
+        except Exception as _e:
+            print(f"Warning: could not update feature_columns in DB: {_e}")
         
         return JSONResponse(content=response)
     
@@ -239,12 +253,18 @@ async def get_model_info(model_id: str, current_user: dict = Depends(get_current
     """
     try:
         model_info = model_service.get_model_info(model_id)
-        
+
         if model_info is None:
             raise HTTPException(404, "Model not found")
-        
+
+        # Augment with live feature_names from builder (most accurate)
+        builder = model_service.get_model(model_id, user_id=current_user['id'])
+        if builder and builder.feature_names:
+            model_info['feature_columns'] = builder.feature_names
+            model_info['target_column'] = builder.target_name or model_info.get('target_column', '')
+
         return JSONResponse(content=model_info)
-    
+
     except Exception as e:
         raise HTTPException(500, f"Error getting model info: {str(e)}")
 

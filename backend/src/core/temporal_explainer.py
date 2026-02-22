@@ -173,9 +173,15 @@ class TemporalExplainer:
             for feat_idx, feature in enumerate(self.feature_names):
                 contribution = shap_values[idx][feat_idx]
                 
+                raw_val = row[feature]
+                try:
+                    display_val = float(raw_val)
+                except (ValueError, TypeError):
+                    display_val = str(raw_val)
+
                 feature_contributions.append({
                     'feature': feature,
-                    'value': float(row[feature]),
+                    'value': display_val,
                     'shap_value': float(contribution),
                     'impact': 'increases' if contribution > 0 else 'decreases'
                 })

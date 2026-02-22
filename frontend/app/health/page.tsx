@@ -1,167 +1,382 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { dataAPI } from '@/lib/api'
 import DataHealthCard from '@/components/DataHealthCard'
-import { Loader2, Activity } from 'lucide-react'
-
 import DatasetSelector from '@/components/DatasetSelector'
+import {
+  Loader2, Activity, AlertTriangle, CheckCircle2, Zap,
+  BarChart2, Shield, ChevronRight, RefreshCw, Download,
+  Eye, TrendingUp, Copy, AlertCircle
+} from 'lucide-react'
 
 export default function HealthPage() {
-    const router = useRouter()
-    const [loading, setLoading] = useState(false)
-    const [healthReport, setHealthReport] = useState<any>(null)
-    const [cleaning, setCleaning] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const [fileId, setFileId] = useState<string | null>(null)
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [healthReport, setHealthReport] = useState<any>(null)
+  const [cleaning, setCleaning] = useState(false)
+  const [cleanResult, setCleanResult] = useState<any>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [fileId, setFileId] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState(false)
 
-    useEffect(() => {
-        const storedFileId = localStorage.getItem('currentFileId')
-        if (storedFileId) {
-            setFileId(storedFileId)
-            runHealthCheck(storedFileId)
-        }
-    }, [])
-
-    const handleDatasetSelect = (id: string) => {
-        setFileId(id)
-        runHealthCheck(id)
+  useEffect(() => {
+    const storedFileId = localStorage.getItem('currentFileId')
+    if (storedFileId) {
+      setFileId(storedFileId)
+      runHealthCheck(storedFileId)
     }
+  }, [])
 
-    const runHealthCheck = async (id: string) => {
-        setLoading(true)
-        setError(null)
+  const handleDatasetSelect = (id: string) => {
+    setFileId(id)
+    setCleanResult(null)
+    runHealthCheck(id)
+  }
 
-        try {
-            const report = await dataAPI.checkHealth(id)
-            setHealthReport(report)
-        } catch (err: any) {
-            setError(err.response?.data?.detail || 'Failed to check data health')
-        } finally {
-            setLoading(false)
-        }
+  const runHealthCheck = async (id: string) => {
+    setLoading(true)
+    setError(null)
+    setHealthReport(null)
+    try {
+      const report = await dataAPI.checkHealth(id)
+      setHealthReport(report)
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to run health check')
+    } finally {
+      setLoading(false)
     }
+  }
 
-    const handleClean = async (aggressive: boolean) => {
-        const fileId = localStorage.getItem('currentFileId')
-        if (!fileId) return
-
-        setCleaning(true)
-        setError(null)
-
-        try {
-            const result = await dataAPI.cleanData(fileId, aggressive)
-
-            // Update file ID to cleaned version
-            localStorage.setItem('currentFileId', result.cleaned_id)
-
-            // Re-run health check
-            await runHealthCheck(result.cleaned_id)
-
-            alert(`Data cleaned!\n\nChanges made:\n${result.changes.join('\n')}`)
-        } catch (err: any) {
-            setError(err.response?.data?.detail || 'Failed to clean data')
-        } finally {
-            setCleaning(false)
-        }
+  const handleClean = async (aggressive: boolean) => {
+    const id = fileId || localStorage.getItem('currentFileId')
+    if (!id) return
+    setCleaning(true)
+    setError(null)
+    try {
+      const result = await dataAPI.cleanData(id, aggressive)
+      setCleanResult(result)
+      localStorage.setItem('currentFileId', result.cleaned_id)
+      setFileId(result.cleaned_id)
+      await runHealthCheck(result.cleaned_id)
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to clean data')
+    } finally {
+      setCleaning(false)
     }
+  }
 
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center h-96">
-                <Loader2 className="w-12 h-12 animate-spin" />
-                <span className="ml-3 text-lg">Running health check...</span>
-            </div>
-        )
+  const handleDownloadReport = async () => {
+    const id = fileId || localStorage.getItem('currentFileId')
+    if (!id) return
+    setDownloading(true)
+    try {
+      const blob = await dataAPI.downloadReport(id, 'markdown')
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `health_report_${id}.md`
+      a.click()
+      window.URL.revokeObjectURL(url)
+    } catch (_) {} finally {
+      setDownloading(false)
     }
+  }
 
-    if (error) {
-        return (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-red-800">
-                <strong>Error:</strong> {error}
-            </div>
-        )
-    } return (
-        <div className="max-w-6xl mx-auto space-y-8">
-            <div>
-                <h1 className="text-3xl font-black text-black italic">
-                    <Activity className="w-10 h-10 text-emerald-500" />
-                    Data Health Check
-                </h1>
-                <p className="text-lg text-gray-600">
-                    Comprehensive analysis of your data quality with actionable recommendations
-                </p>
-            </div>{healthReport && (
-                <>
-                    <DataHealthCard healthReport={healthReport} />
+  const actionColor = (action: string) => {
+    if (action === 'CAP/REMOVE') return 'bg-red-100 text-red-700 border-red-200'
+    if (action === 'REVIEW') return 'bg-orange-100 text-orange-700 border-orange-200'
+    return 'bg-green-100 text-green-700 border-green-200'
+  }
 
-                    {/* Missing Values */}
-                    {healthReport?.missing_values?.recommendations?.length > 0 && (
-                        <div className="card-custom p-6">
-                            <h2 className="text-2xl font-bold mb-4">Missing Values Analysis</h2>
-                            <div className="space-y-3">
-                                {healthReport?.missing_values?.recommendations?.map((rec: any, i: number) => (
-                                    <div
-                                        key={i}
-                                        className={`p-4 border rounded-lg ${rec.severity === 'CRITICAL' ? 'border-red-300 bg-red-50' :
-                                            rec.severity === 'HIGH' ? 'border-orange-300 bg-orange-50' :
-                                                'border-yellow-300 bg-yellow-50'
-                                            }`}
-                                    >
-                                        <div className="font-bold">{rec.column} - {rec.missing_pct}</div>
-                                        <div className="text-sm mt-1">
-                                            <strong>Action:</strong> {rec.recommended_action}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+  const severityColor = (s: string) => {
+    if (s === 'HIGH') return 'bg-red-100 text-red-700'
+    if (s === 'MODERATE') return 'bg-orange-100 text-orange-700'
+    return 'bg-yellow-100 text-yellow-700'
+  }
 
-                    {/* Cleaning Options */}
-                    <div className="card-custom p-6">
-                        <h2 className="text-2xl font-bold mb-4">Auto-Clean Options</h2>
-                        <div className="grid md:grid-cols-2 gap-4">
-                            <button
-                                onClick={() => handleClean(false)}
-                                disabled={cleaning}
-                                className="btn-secondary p-6 disabled:opacity-50"
-                            >
-                                <div className="font-bold text-lg mb-2">Conservative Clean</div>
-                                <div className="text-sm text-gray-600">
-                                    Safe cleaning: removes duplicates, simple imputation
-                                </div>
-                            </button>
-
-                            <button
-                                onClick={() => handleClean(true)}
-                                disabled={cleaning}
-                                className="btn-secondary p-6 disabled:opacity-50"
-                            >
-                                <div className="font-bold text-lg mb-2">Aggressive Clean</div>
-                                <div className="text-sm text-gray-600">
-                                    Thorough: drops problematic columns, caps outliers
-                                </div>
-                            </button>
-                        </div>
-
-                        {cleaning && (
-                            <div className="mt-4 flex items-center justify-center gap-2 text-gray-600">
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                                <span>Cleaning data...</span>
-                            </div>
-                        )}
-                    </div>
-
-                    <button
-                        onClick={() => router.push('/explore')}
-                        className="btn-primary w-full py-4 text-lg"
-                    >
-                        Next: Explore Data →
-                    </button>
-                </>
-            )}
+  return (
+    <div className="max-w-7xl mx-auto space-y-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-black italic flex items-center gap-3">
+            <Activity className="w-9 h-9 text-emerald-500" />
+            Data Health Centre
+          </h1>
+          <p className="text-gray-500 mt-1">Comprehensive quality diagnostics &amp; auto-remediation</p>
         </div>
-    )
+        {healthReport && (
+          <div className="flex gap-3">
+            <button
+              onClick={handleDownloadReport}
+              disabled={downloading}
+              className="btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
+            >
+              {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Export Report
+            </button>
+            <button
+              onClick={() => fileId && runHealthCheck(fileId)}
+              disabled={loading}
+              className="btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              Re-scan
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Dataset Selector */}
+      <div className="card-custom p-5">
+        <DatasetSelector onSelect={handleDatasetSelect} />
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3 text-red-700 text-sm font-medium">
+          <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+          {error}
+        </div>
+      )}
+
+      {/* Loading */}
+      {loading && (
+        <div className="flex items-center justify-center h-64 gap-3 text-gray-500">
+          <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+          <span className="text-lg font-medium">Running diagnostics...</span>
+        </div>
+      )}
+
+      {/* Clean Result Banner */}
+      {cleanResult && (
+        <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
+          <div className="flex items-center gap-3 font-black text-emerald-800 mb-3">
+            <CheckCircle2 className="w-5 h-5" />
+            Dataset Cleaned — New ID: <span className="font-mono text-sm">{cleanResult.cleaned_id}</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+            <Stat label="Rows Before" value={cleanResult.rows_before?.toLocaleString()} />
+            <Stat label="Rows After" value={cleanResult.rows_after?.toLocaleString()} green />
+            <Stat label="Cols Before" value={cleanResult.columns_before} />
+            <Stat label="Cols After" value={cleanResult.columns_after} />
+          </div>
+          {cleanResult.changes?.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {cleanResult.changes.map((c: string, i: number) => (
+                <li key={i} className="text-xs text-emerald-700 flex items-center gap-2">
+                  <ChevronRight className="w-3 h-3" />{c}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {healthReport && !loading && (
+        <>
+          {/* Primary Score Cards */}
+          <DataHealthCard healthReport={healthReport} />
+
+          {/* Quality Metrics Summary */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <QualityTile label="Missing Values" value={healthReport.quality_metrics?.missing_total ?? 0} icon={<Eye className="w-5 h-5" />} bad={healthReport.quality_metrics?.missing_total > 0} />
+            <QualityTile label="Outlier Columns" value={healthReport.quality_metrics?.outlier_columns ?? 0} icon={<TrendingUp className="w-5 h-5" />} bad={healthReport.quality_metrics?.outlier_columns > 0} />
+            <QualityTile label="Duplicate Rows" value={healthReport.quality_metrics?.duplicate_rows ?? 0} icon={<Copy className="w-5 h-5" />} bad={healthReport.quality_metrics?.duplicate_rows > 0} />
+            <QualityTile label="Total Issues" value={healthReport.quality_metrics?.total_issues ?? 0} icon={<AlertCircle className="w-5 h-5" />} bad={healthReport.quality_metrics?.total_issues > 0} />
+          </div>
+
+          {/* Outlier Intelligence */}
+          {healthReport.outliers?.columns_with_outliers > 0 && (
+            <div className="card-custom overflow-hidden">
+              <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+                <AlertTriangle className="text-orange-500 w-5 h-5" />
+                <h2 className="font-black uppercase tracking-widest text-sm">Outlier Intelligence</h2>
+                <span className="ml-auto text-xs bg-orange-100 text-orange-700 px-3 py-0.5 rounded-full font-bold">
+                  {healthReport.outliers.columns_with_outliers} columns affected
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-[10px] uppercase tracking-widest text-gray-400">
+                      <th className="px-6 py-3 text-left font-black">Column</th>
+                      <th className="px-6 py-3 text-right font-black">IQR Outliers</th>
+                      <th className="px-6 py-3 text-right font-black">Z-Score</th>
+                      <th className="px-6 py-3 text-right font-black">% Affected</th>
+                      <th className="px-6 py-3 text-left font-black">Value Range</th>
+                      <th className="px-6 py-3 text-left font-black">Safe Bounds</th>
+                      <th className="px-6 py-3 text-left font-black">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {Object.entries(healthReport.outliers.details ?? {}).map(([col, d]: [string, any]) => (
+                      <tr key={col} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="px-6 py-4 font-bold">{col}</td>
+                        <td className="px-6 py-4 text-right font-mono text-gray-600">{d.count_iqr}</td>
+                        <td className="px-6 py-4 text-right font-mono text-gray-600">{d.count_zscore}</td>
+                        <td className="px-6 py-4 text-right font-mono text-gray-600">{d.percentage}</td>
+                        <td className="px-6 py-4 font-mono text-xs text-gray-500">{d.range}</td>
+                        <td className="px-6 py-4 font-mono text-xs text-gray-500">{d.recommended_bounds}</td>
+                        <td className="px-6 py-4">
+                          <span className={`text-[10px] font-black px-2 py-1 rounded-md border ${actionColor(d.action)}`}>
+                            {d.action}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Label Imbalance */}
+          {healthReport.label_imbalance && (
+            <div className="card-custom p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <BarChart2 className="text-purple-500 w-5 h-5" />
+                  <h2 className="font-black uppercase tracking-widest text-sm">Label Distribution</h2>
+                  <span className="font-mono text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
+                    {healthReport.label_imbalance.target_column}
+                  </span>
+                </div>
+                {healthReport.label_imbalance.is_imbalanced && (
+                  <span className={`text-[10px] font-black px-3 py-1 rounded-full ${severityColor(healthReport.label_imbalance.severity)}`}>
+                    {healthReport.label_imbalance.severity} IMBALANCE
+                  </span>
+                )}
+              </div>
+              <div className="space-y-3">
+                {Object.entries(healthReport.label_imbalance.class_distribution ?? {})
+                  .sort(([, a]: any, [, b]: any) => b - a)
+                  .map(([cls, pct]: [string, any]) => (
+                    <div key={cls} className="flex items-center gap-4">
+                      <div className="w-36 text-xs font-medium text-gray-600 truncate text-right">{cls.trim()}</div>
+                      <div className="flex-1 h-6 bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-full transition-all duration-700"
+                          style={{ width: `${Math.min(pct, 100).toFixed(1)}%` }}
+                        />
+                      </div>
+                      <div className="w-14 text-xs font-mono text-gray-500 text-right">{pct.toFixed(1)}%</div>
+                    </div>
+                  ))}
+              </div>
+              {healthReport.label_imbalance.recommendation && (
+                <div className="mt-5 p-4 bg-purple-50 border border-purple-100 rounded-xl text-sm text-purple-800">
+                  <strong>Recommendation:</strong> {healthReport.label_imbalance.recommendation}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Type Issues */}
+          {healthReport.type_issues?.issues_found > 0 && (
+            <div className="card-custom p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <Shield className="text-blue-500 w-5 h-5" />
+                <h2 className="font-black uppercase tracking-widest text-sm">Type Integrity Issues</h2>
+              </div>
+              <div className="space-y-2">
+                {healthReport.type_issues.details.map((issue: any, i: number) => (
+                  <div key={i} className="flex items-center gap-3 p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800">
+                    <ChevronRight className="w-4 h-4 text-blue-400" />
+                    {typeof issue === 'string' ? issue : JSON.stringify(issue)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Recommendations */}
+          {healthReport.recommendations?.length > 0 && (
+            <div className="card-custom p-6">
+              <div className="flex items-center gap-3 mb-5">
+                <Zap className="text-yellow-500 w-5 h-5" />
+                <h2 className="font-black uppercase tracking-widest text-sm">Remediation Roadmap</h2>
+              </div>
+              <div className="space-y-2">
+                {healthReport.recommendations
+                  .filter((r: string) => r.length > 5 && !r.includes('📋'))
+                  .map((rec: string, i: number) => (
+                    <div key={i} className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl hover:bg-gray-100/60 transition-colors">
+                      <span className="text-[10px] font-black text-gray-300 mt-0.5 w-5 flex-shrink-0">{String(i + 1).padStart(2, '0')}</span>
+                      <span className="text-sm text-gray-700 font-medium leading-relaxed">{rec.replace(/^\d+\.\s*/, '')}</span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* Auto-Clean */}
+          <div className="card-custom p-6">
+            <div className="flex items-center gap-3 mb-5">
+              <RefreshCw className="text-emerald-500 w-5 h-5" />
+              <h2 className="font-black uppercase tracking-widest text-sm">Auto-Remediation Engine</h2>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              <button
+                onClick={() => handleClean(false)}
+                disabled={cleaning}
+                className="group relative btn-secondary p-6 text-left disabled:opacity-50 hover:border-emerald-500 transition-all"
+              >
+                <div className="font-black text-base mb-1">Conservative Clean</div>
+                <div className="text-sm text-gray-500">Removes duplicates &amp; applies simple imputation — safe for production pipelines</div>
+              </button>
+              <button
+                onClick={() => handleClean(true)}
+                disabled={cleaning}
+                className="group btn-secondary p-6 text-left disabled:opacity-50 hover:border-orange-500 transition-all"
+              >
+                <div className="font-black text-base mb-1">Aggressive Clean</div>
+                <div className="text-sm text-gray-500">Drops high-missing columns, caps outliers &amp; performs deeper remediation</div>
+              </button>
+            </div>
+            {cleaning && (
+              <div className="mt-4 flex items-center justify-center gap-2 text-gray-500">
+                <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />
+                <span className="text-sm font-medium">Applying remediation...</span>
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={() => router.push('/explore')}
+            className="btn-primary w-full py-4 text-lg font-black flex items-center justify-center gap-2"
+          >
+            Next: Explore Architecture
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value, green }: { label: string; value: string | number; green?: boolean }) {
+  return (
+    <div className={`p-3 rounded-lg border ${green ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-gray-100'}`}>
+      <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-0.5">{label}</div>
+      <div className={`text-xl font-black ${green ? 'text-emerald-700' : 'text-gray-800'}`}>{value}</div>
+    </div>
+  )
+}
+
+function QualityTile({ label, value, icon, bad }: { label: string; value: number; icon: React.ReactNode; bad: boolean }) {
+  return (
+    <div className={`card-custom p-5 border-l-4 ${bad ? 'border-l-orange-400' : 'border-l-emerald-400'}`}>
+      <div className="flex items-center justify-between mb-2">
+        <div className={bad ? 'text-orange-500' : 'text-emerald-500'}>{icon}</div>
+        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${bad ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600'}`}>
+          {bad ? 'ATTENTION' : 'OK'}
+        </span>
+      </div>
+      <div className="text-2xl font-black mb-1">{value.toLocaleString()}</div>
+      <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{label}</div>
+    </div>
+  )
 }

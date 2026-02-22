@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import Optional, List
 import sys
+import pandas as pd
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent.parent))
@@ -62,7 +63,24 @@ async def track_epoch(
         
         # Sample data
         X_sample = df.sample(n=min(request.sample_size, len(df)), random_state=42)
-        
+
+        # Preprocess: select only the training feature columns and apply
+        # label-encoding + scaling that was fitted during model training.
+        # This resolves "could not convert string to float" errors caused by
+        # categorical columns (e.g. ' Private') being passed raw to SHAP.
+        if builder.feature_names:
+            # Keep only the columns the model was trained on
+            available_features = [f for f in builder.feature_names if f in X_sample.columns]
+            X_sample = X_sample[available_features].copy()
+
+        # Apply fitted encoders & scaler – returns a numeric numpy array
+        X_numeric = builder.transform(X_sample)
+
+        # Wrap back into a DataFrame so feature names survive into SHAP output
+        feature_cols = (builder.feature_names or X_sample.columns.tolist())
+        feature_cols = [f for f in feature_cols if f in X_sample.columns]
+        X_sample_processed = pd.DataFrame(X_numeric, columns=feature_cols[:X_numeric.shape[1]])
+
         # Get or create temporal explainer
         if model_id not in temporal_explainers:
             temporal_explainers[model_id] = TemporalExplainer()
@@ -72,14 +90,20 @@ async def track_epoch(
         # Track this epoch
         epoch_data = explainer.track_epoch(
             builder.model,
-            X_sample,
+            X_sample_processed,
             epoch,
             explainer_type='tree'
         )
         
         # Store in database (optional - implement if needed)
         # _store_shap_history(model_id, epoch_data)
-        
+
+        # Persist explainer to disk so GET endpoints can read it
+        import joblib
+        temporal_dir = Path("models/temporal")
+        temporal_dir.mkdir(parents=True, exist_ok=True)
+        joblib.dump(explainer, temporal_dir / f"{model_id}.joblib")
+
         return JSONResponse(content=epoch_data)
     
     except HTTPException:

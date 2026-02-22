@@ -207,12 +207,12 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
             {/* Main Content */}
             <main
                 className={`
-          flex-1 transition-all duration-300 ease-in-out
+          flex-1 min-w-0 overflow-x-hidden transition-all duration-300 ease-in-out
           ${isSidebarOpen ? 'lg:ml-64' : 'lg:ml-20'}
-          pt-16 p-8
+          pt-16 px-6 pb-8 lg:px-8
         `}
             >
-                <div className="container-custom mx-auto">
+                <div className="w-full max-w-7xl mx-auto">
                     {children}
                 </div>
             </main>

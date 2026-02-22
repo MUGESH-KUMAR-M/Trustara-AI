@@ -1,0 +1,167 @@
+---
+# TrustAI Backend Deployment (FastAPI)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: trustai
+  labels:
+    app: backend
+spec:
+  # hostpath PVC is ReadWriteOnce → only 1 pod can mount it at a time.
+  # Must use Recreate strategy so the old pod is terminated before the new one starts.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      # ── Init containers ──
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /mnt/data/data/raw /mnt/data/data/processed /mnt/data/data/sample
+              mkdir -p /mnt/data/models
+              mkdir -p /mnt/data/outputs/audit_logs /mnt/data/outputs/trust_logs
+              chown -R 1000:1000 /mnt/data
+              chmod -R 755 /mnt/data
+              echo "Permissions fixed."
+          volumeMounts:
+            - name: backend-storage
+              mountPath: /mnt/data
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for PostgreSQL at postgres-service:5432..."
+              until pg_isready -h postgres-service -p 5432 -U $(POSTGRES_USER); do
+                echo "  postgres not ready — retrying in 3s"
+                sleep 3
+              done
+              echo "PostgreSQL is ready!"
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: POSTGRES_USER
+      containers:
+        - name: backend
+          # ↓ Change to your Docker Hub image after: docker push <user>/trustai-backend:latest
+          image: trustai-backend:latest
+          imagePullPolicy: Never       # Use local image built by Docker Desktop
+          ports:
+            - containerPort: 8000
+          env:
+            # ── IMPORTANT: POSTGRES_USER / DB / PASSWORD must be defined BEFORE
+            #    DATABASE_URL so Kubernetes $(VAR) substitution works correctly. ──
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: POSTGRES_DB
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: trustai-secret
+                  key: POSTGRES_PASSWORD
+            # Now $(POSTGRES_USER), $(POSTGRES_PASSWORD), $(POSTGRES_DB) resolve correctly
+            - name: DATABASE_URL
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/$(POSTGRES_DB)"
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trustai-secret
+                  key: SECRET_KEY
+            - name: ALGORITHM
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: ALGORITHM
+            - name: ACCESS_TOKEN_EXPIRE_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: ACCESS_TOKEN_EXPIRE_MINUTES
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: ENVIRONMENT
+            - name: ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: ALLOWED_ORIGINS
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 40
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          volumeMounts:
+            # All three dirs share one PVC via subPath.
+            # This keeps uploaded files, models, and outputs alive across pod restarts.
+            - name: backend-storage
+              mountPath: /app/data
+              subPath: data
+            - name: backend-storage
+              mountPath: /app/models/saved
+              subPath: models
+            - name: backend-storage
+              mountPath: /app/outputs
+              subPath: outputs
+      volumes:
+        - name: backend-storage
+          persistentVolumeClaim:
+            claimName: backend-data-pvc
+
+---
+# Backend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: trustai
+  labels:
+    app: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP

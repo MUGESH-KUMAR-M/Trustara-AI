@@ -1,0 +1,76 @@
+---
+# TrustAI Frontend Deployment (Next.js)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: trustai
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          # ↓ Change to your Docker Hub image after: docker push <user>/trustai-frontend:latest
+          image: trustai-frontend:latest
+          imagePullPolicy: Never        # Use local image built by Docker Desktop
+          ports:
+            - containerPort: 3000
+          env:
+            # NEXT_PUBLIC_API_URL is baked into the image at build time (Next.js webpack).
+            # This env var is kept for documentation / future SSR use only.
+            # The browser calls localhost:30800 which is the backend NodePort.
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://localhost:30800"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+---
+# Frontend Service (NodePort so browser can access on laptop)
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: trustai
+  labels:
+    app: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      nodePort: 30300          # Access at http://localhost:30300
+      protocol: TCP
+  type: NodePort

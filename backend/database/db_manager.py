@@ -49,29 +49,69 @@ class DatabaseManager:
         try:
             # Read schema file
             schema_path = os.path.join(os.path.dirname(__file__), 'schema.sql')
-            
+
             with open(schema_path, 'r') as f:
                 schema_sql = f.read()
-            
-            # Execute schema
+
+            # Split SQL into individual statements, respecting dollar-quoted blocks ($$...$$)
+            # which are used by PostgreSQL for function bodies and must NOT be split on ';'
+            statements = self._split_sql_statements(schema_sql)
+
             with self.engine.connect() as conn:
-                # Split by semicolon and execute each statement
-                statements = [s.strip() for s in schema_sql.split(';') if s.strip()]
-                
                 for statement in statements:
+                    if not statement.strip():
+                        continue
                     try:
                         conn.execute(text(statement))
                         conn.commit()
                     except Exception as e:
-                        logger.warning(f"Statement execution warning: {e}")
-                        continue
-            
-            logger.info("✓ Database initialized successfully")
+                        conn.rollback()  # clear the aborted-transaction state
+                        logger.warning(f"Statement execution warning: {e}\n\n[SQL: {statement}]")
+
+            logger.info("✓ Database schema initialized")
             return True
-        
+
         except Exception as e:
             logger.error(f"Error initializing database: {e}")
             return False
+
+    @staticmethod
+    def _split_sql_statements(sql: str) -> list:
+        """
+        Split a SQL script into individual statements, correctly handling
+        PostgreSQL dollar-quoted strings ($$...$$) so that semicolons inside
+        function bodies are not treated as statement terminators.
+        """
+        statements = []
+        current = []
+        in_dollar_quote = False
+
+        i = 0
+        while i < len(sql):
+            # Detect start/end of $$ dollar-quote block
+            if sql[i:i+2] == '$$':
+                in_dollar_quote = not in_dollar_quote
+                current.append('$$')
+                i += 2
+                continue
+
+            if sql[i] == ';' and not in_dollar_quote:
+                stmt = ''.join(current).strip()
+                if stmt:
+                    statements.append(stmt)
+                current = []
+                i += 1
+                continue
+
+            current.append(sql[i])
+            i += 1
+
+        # Catch any trailing statement without a final semicolon
+        stmt = ''.join(current).strip()
+        if stmt:
+            statements.append(stmt)
+
+        return statements
     
     @contextmanager
     def get_session(self):

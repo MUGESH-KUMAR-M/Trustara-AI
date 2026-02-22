@@ -1,0 +1,37 @@
+---
+# Backend LoadBalancer — Azure Public IP (replaces NodePort)
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-lb
+  namespace: trustai
+  labels:
+    app: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: LoadBalancer
+
+---
+# Frontend LoadBalancer — Azure Public IP
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-lb
+  namespace: trustai
+  labels:
+    app: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      protocol: TCP
+  type: LoadBalancer

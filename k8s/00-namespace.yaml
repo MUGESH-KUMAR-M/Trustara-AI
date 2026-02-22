@@ -1,0 +1,8 @@
+---
+# TrustAI Kubernetes Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trustai
+  labels:
+    app: trustai-platform

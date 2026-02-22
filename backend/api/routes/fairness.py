@@ -78,7 +78,7 @@ async def analyze_feature_fairness(
         # Analyze features
         features_to_analyze = request.features_to_analyze or [
             c for c in df.columns
-            if c not in required_cols and pd.api.types.is_numeric_dtype(df[c])
+            if c not in required_cols
         ]
         
         results = []
@@ -187,12 +187,12 @@ async def check_counterfactual_fairness(
         if request.sensitive_attribute not in df.columns:
             raise HTTPException(400, f"Sensitive attribute not found: {request.sensitive_attribute}")
         
-        # Create engineer
+        # Create engineer and check counterfactual fairness
+        # Pass the full builder (not builder.model) so preprocessing is available
         engineer = FairFeatureEngineer()
         
-        # Check counterfactual fairness
         result = engineer.check_counterfactual_fairness(
-            builder.model,
+            builder,   # full builder — has .transform() + .model
             df,
             request.sensitive_attribute,
             request.sample_size
@@ -233,11 +233,10 @@ async def get_fairness_report(
         # Create engineer and run analysis
         engineer = FairFeatureEngineer()
         
-        # Analyze all numeric features
+        # Analyze all features (both numeric and categorical)
         numeric_features = [
             c for c in df.columns
             if c not in [target, sensitive_attr]
-            and pd.api.types.is_numeric_dtype(df[c])
         ]
         
         for feature in numeric_features:
@@ -267,6 +266,11 @@ async def detect_bias(
     """
     try:
         data_service = DataService()
+
+        metadata = data_service.get_file_metadata(file_id, current_user['id'])
+        if not metadata:
+            raise HTTPException(404, "Data file not found or access denied")
+
         df = data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
@@ -279,6 +283,8 @@ async def detect_bias(
         imbalance = detector.check_class_imbalance(df, target_column)
         
         return JSONResponse(content=imbalance)
-    
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error detecting bias: {str(e)}")

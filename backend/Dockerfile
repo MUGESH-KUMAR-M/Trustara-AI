@@ -1,39 +1,55 @@
-# TrustAI Platform - Docker Configuration
+# TrustAI Platform - Backend Dockerfile (FastAPI)
+# Multi-stage build for smaller final image
 
-FROM python:3.9-slim
+# ── Stage 1: Build / dependency install ──────────────────────────
+FROM python:3.11-slim AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# System build deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    libpq-dev \
     curl \
-    software-properties-common \
-    git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements
+# Install Python deps into a prefix so we can copy cleanly
 COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-# Install Python dependencies
-RUN pip3 install --no-cache-dir -r requirements.txt
+# ── Stage 2: Runtime image ────────────────────────────────────────
+FROM python:3.11-slim AS runtime
 
-# Copy application code
+WORKDIR /app
+
+# Only runtime system deps (libgomp1 required by LightGBM for OpenMP)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    curl \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy installed packages from builder
+COPY --from=builder /install /usr/local
+
+# Copy application source
 COPY . .
 
-# Create necessary directories
+# Create required runtime directories
 RUN mkdir -p data/raw data/processed data/sample \
-    outputs/features outputs/models outputs/reports outputs/audit_logs
+    outputs/audit_logs outputs/trust_logs \
+    models/saved models/temporal
 
-# Generate sample data
-RUN python data/sample/generate_samples.py
+# Non-root user for security
+RUN useradd -m -u 1000 trustai && chown -R trustai:trustai /app
+USER trustai
 
-# Expose Streamlit port
-EXPOSE 8501
+# FastAPI port
+EXPOSE 8000
 
-# Health check
-HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health
+# Health check against FastAPI root endpoint
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/ || exit 1
 
-# Run application
-ENTRYPOINT ["streamlit", "run", "web/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# Start FastAPI with uvicorn
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
