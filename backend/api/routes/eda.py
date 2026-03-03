@@ -101,36 +101,47 @@ async def get_visualizations(file_id: str, current_user: dict = Depends(get_curr
         # Get numeric columns for distributions
         numeric_cols = df.select_dtypes(include=['number']).columns.tolist()
         
-        # Correlation matrix
+        # Correlation matrix — replace NaN (zero-variance cols) with None
         correlation_data = None
         if len(numeric_cols) >= 2:
             corr_matrix = df[numeric_cols].corr()
+            corr_values = [
+                [None if (v != v) else float(v) for v in row]   # nan != nan is True
+                for row in corr_matrix.values.tolist()
+            ]
             correlation_data = {
                 "columns": corr_matrix.columns.tolist(),
-                "values": corr_matrix.values.tolist()
+                "values": corr_values
             }
-        
+
         # Distributions (sample for performance)
         distributions = {}
-        for col in numeric_cols[:5]:  # Limit to first 5 columns
-            # Sample if dataset is large
-            if len(df) > 10000:
-                sample_data = df[col].dropna().sample(n=10000, random_state=42).tolist()
-            else:
-                sample_data = df[col].dropna().tolist()
-            distributions[col] = sample_data
-        
+        for col in numeric_cols[:5]:
+            try:
+                series = df[col].dropna()
+                if len(df) > 10000:
+                    series = series.sample(n=10000, random_state=42)
+                # Cast to plain Python float; drop any remaining NaN/inf
+                distributions[col] = [
+                    float(v) for v in series.tolist()
+                    if v == v and v not in (float('inf'), float('-inf'))
+                ]
+            except Exception:
+                distributions[col] = []
+
         # Categorical distributions
-        cat_cols = df.select_dtypes(include=['object']).columns.tolist()
+        cat_cols = df.select_dtypes(include=['object', 'category']).columns.tolist()
         categorical_distributions = {}
-        
-        for col in cat_cols[:3]:  # Limit to first 3
-            value_counts = df[col].value_counts().head(10)
-            categorical_distributions[col] = {
-                "labels": value_counts.index.tolist(),
-                "values": value_counts.values.tolist()
-            }
-        
+        for col in cat_cols[:3]:
+            try:
+                value_counts = df[col].value_counts().head(10)
+                categorical_distributions[col] = {
+                    "labels": [str(x) for x in value_counts.index.tolist()],
+                    "values": [int(x) for x in value_counts.values.tolist()]
+                }
+            except Exception:
+                categorical_distributions[col] = {"labels": [], "values": []}
+
         return JSONResponse(content={
             "correlation": correlation_data,
             "distributions": distributions,

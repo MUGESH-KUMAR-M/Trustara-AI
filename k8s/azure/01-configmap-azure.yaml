@@ -16,3 +16,7 @@ data:
   NEXT_PUBLIC_API_URL: "http://20.62.184.96:8000"
   # Comma-separated list of allowed CORS origins (add frontend public IP here)
   ALLOWED_ORIGINS: "http://57.152.49.7"
+  # Ollama LLM service — resolves to the ollama-service ClusterIP inside the cluster
+  OLLAMA_BASE_URL: "http://ollama-service:11434"
+  # llama3.2 (3B) fits in ~2 GiB RAM; llama3 (8B) needs 4.6 GiB which exceeds node headroom
+  OLLAMA_MODEL: "llama3.2"

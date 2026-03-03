@@ -23,10 +23,31 @@ class DataHealthChecker:
         self.auto_fixes_applied = []
         self.critical_issues = []
     
+    # Strings commonly used as sentinel / placeholder for missing data
+    SENTINEL_VALUES = [
+        '?', 'N/A', 'n/a', 'NA', 'na', 'NaN', 'nan',
+        'null', 'NULL', 'Null', 'none', 'None', 'NONE',
+        '-', '--', '---', '', ' ',
+    ]
+
+    def _normalize_sentinels(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Replace string sentinel values (e.g. '?') with real NaN so that
+        all downstream missing-value logic works correctly.
+        """
+        obj_cols = df.select_dtypes(include='object').columns
+        if len(obj_cols) == 0:
+            return df
+        df = df.copy()
+        df[obj_cols] = df[obj_cols].replace(self.SENTINEL_VALUES, pd.NA)
+        return df
+
     def analyze_full_health(self, df: pd.DataFrame) -> Dict:
         """
         Complete health check with actionable recommendations
         """
+        # Normalise sentinel strings → NaN before any analysis
+        df = self._normalize_sentinels(df)
         
         print("🏥 Running Comprehensive Data Health Check...")
         print("=" * 60)
@@ -470,6 +491,18 @@ class DataHealthChecker:
         
         cleaned_df = df.copy()
         cleaning_log = []
+
+        # 0. Normalise string sentinel values → NaN first so all
+        #    subsequent steps correctly see and handle missing data
+        obj_cols = cleaned_df.select_dtypes(include='object').columns
+        if len(obj_cols) > 0:
+            before_sentinel = cleaned_df[obj_cols].isin(self.SENTINEL_VALUES).sum().sum()
+            cleaned_df[obj_cols] = cleaned_df[obj_cols].replace(self.SENTINEL_VALUES, pd.NA)
+            if before_sentinel > 0:
+                cleaning_log.append(
+                    f"Replaced {int(before_sentinel)} sentinel placeholder values "
+                    f"(e.g. '?', 'N/A') with NaN across {len(obj_cols)} text columns"
+                )
         
         # 1. Remove unnamed columns
         unnamed_cols = [col for col in cleaned_df.columns if 'Unnamed' in str(col)]

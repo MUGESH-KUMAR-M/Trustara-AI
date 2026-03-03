@@ -105,8 +105,8 @@ export const dataAPI = {
     return response.data
   },
 
-  checkHealth: async (fileId: string) => {
-    const response = await api.get(`/api/data/health/${fileId}`)
+  checkHealth: async (fileId: string, force: boolean = false) => {
+    const response = await api.get(`/api/data/health/${fileId}`, { params: force ? { force: true } : {} })
     return response.data
   },
 
@@ -157,6 +157,14 @@ export const dataAPI = {
 
   validateSchema: async (fileId: string, schemaId: string) => {
     const response = await api.post(`/api/data/validate/${fileId}/${schemaId}`)
+    return response.data
+  },
+
+  downloadDataset: async (fileId: string, fmt: 'csv' | 'xlsx' = 'csv') => {
+    const response = await api.get(`/api/data/download/${fileId}`, {
+      params: { fmt },
+      responseType: 'blob',
+    })
     return response.data
   },
 }

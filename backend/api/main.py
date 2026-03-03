@@ -2,7 +2,7 @@
 FastAPI Backend for TrustAI Platform
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 import sys
 from pathlib import Path
@@ -25,6 +25,30 @@ app = FastAPI(
 
 # Configure CORS (reads origins from cors.py + ALLOWED_ORIGINS env var)
 setup_cors(app)
+
+# Ensure CORS headers are present even on error responses (401, 403, 500, etc.)
+# FastAPI raises HTTPException BEFORE CORSMiddleware can add headers,
+# so we must manually inject the header here.
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    origin = request.headers.get("origin", "")
+    headers = {"Access-Control-Allow-Origin": origin} if origin else {}
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=headers,
+    )
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    origin = request.headers.get("origin", "")
+    headers = {"Access-Control-Allow-Origin": origin} if origin else {}
+    return JSONResponse(
+        status_code=500,
+        content={"error": "Internal server error", "detail": str(exc)},
+        headers=headers,
+    )
+
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])

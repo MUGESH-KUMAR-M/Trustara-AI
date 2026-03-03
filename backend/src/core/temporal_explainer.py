@@ -61,20 +61,49 @@ class TemporalExplainer:
             
             self.feature_names = list(X_sample.columns)
             
-            # Create SHAP explainer
+            # Auto-detect the best SHAP explainer for the actual model type so that
+            # e.g. LinearRegression/LogisticRegression never go through TreeExplainer.
+            resolved_type = explainer_type
             if explainer_type == 'tree':
+                try:
+                    from sklearn.tree import BaseDecisionTree
+                    from sklearn.ensemble._base import BaseEnsemble
+                    is_tree = isinstance(model, (BaseDecisionTree, BaseEnsemble))
+                    # XGBoost and LightGBM are also natively tree-based (TreeExplainer works)
+                    if not is_tree:
+                        try:
+                            import xgboost as _xgb
+                            is_tree = is_tree or isinstance(model, _xgb.XGBModel)
+                        except ImportError:
+                            pass
+                    if not is_tree:
+                        try:
+                            import lightgbm as _lgb
+                            is_tree = is_tree or isinstance(model, _lgb.LGBMModel)
+                        except ImportError:
+                            pass
+                    if not is_tree:
+                        resolved_type = 'linear' if hasattr(model, 'coef_') else 'kernel'
+                except ImportError:
+                    resolved_type = 'linear' if hasattr(model, 'coef_') else 'kernel'
+
+            # Create SHAP explainer
+            if resolved_type == 'tree':
                 explainer = shap.TreeExplainer(model)
-            elif explainer_type == 'linear':
+            elif resolved_type == 'linear':
                 explainer = shap.LinearExplainer(model, X_sample)
             else:
                 explainer = shap.KernelExplainer(model.predict, X_sample)
-            
+
             # Calculate SHAP values
-            # Use check_additivity=False for robustness
-            if explainer_type == 'tree':
+            if resolved_type == 'tree':
                 shap_values = explainer.shap_values(X_sample, check_additivity=False)
             else:
-                shap_values = explainer.shap_values(X_sample)
+                try:
+                    shap_values = explainer.shap_values(X_sample)
+                except TypeError:
+                    # Some SHAP versions pass unexpected kwargs internally; retry bare.
+                    shap_values = explainer(X_sample).values
             
             # Handle expected_value as potentially an array (multi-class)
             expected_value = explainer.expected_value

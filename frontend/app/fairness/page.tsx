@@ -82,7 +82,9 @@ function StatCard({ label, value, sub, color = 'blue' }: { label: string; value:
 
 /* ─── page ──────────────────────────────────────────────────────── */
 export default function FairnessPage() {
-    const [fileId, setFileId] = useState<string | null>(null)
+    const [fileId, setFileId] = useState<string | null>(
+        () => (typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null)
+    )
     const [targetColumn, setTargetColumn] = useState('')
     const [sensitiveAttr, setSensitiveAttr] = useState('')
     const [columns, setColumns] = useState<string[]>([])
@@ -611,10 +613,10 @@ export default function FairnessPage() {
                                 </div>
                             )}
                             <button
-                                onClick={() => window.location.href = '/models'}
+                                onClick={() => window.location.href = '/temporal'}
                                 className="btn-primary w-full py-4 text-lg mt-4 flex items-center justify-center gap-2"
                             >
-                                Next: Model Factory <ArrowRight className="w-5 h-5" />
+                                Next: Temporal XAI <ArrowRight className="w-5 h-5" />
                             </button>
                         </div>
                     )}

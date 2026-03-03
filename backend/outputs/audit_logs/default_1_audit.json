@@ -3002,24 +3002,177 @@
         "total_issues": 0
       },
       "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-02T21:36:54.453150",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\f2fdea95.parquet",
+      "data_hash": "94b16cc865ec4473",
+      "shape": [
+        1490,
+        3
+      ],
+      "columns": [
+        "Gender",
+        "Height_cm",
+        "Weight_kg"
+      ],
+      "dtypes": {
+        "Gender": "object",
+        "Height_cm": "float64",
+        "Weight_kg": "float64"
+      },
+      "memory_mb": 0.11085128784179688
+    },
+    {
+      "timestamp": "2026-03-02T21:36:54.495060",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_CLEANING",
+      "before_hash": "bc8ece361748675b",
+      "after_hash": "94b16cc865ec4473",
+      "before_shape": [
+        1500,
+        3
+      ],
+      "after_shape": [
+        1490,
+        3
+      ],
+      "changes": {
+        "rows_removed": 10,
+        "columns_removed": 0,
+        "missing_values_before": 0,
+        "missing_values_after": 0,
+        "operations_applied": [
+          "Removed 10 duplicate rows"
+        ]
+      }
+    },
+    {
+      "timestamp": "2026-03-02T21:36:54.626792",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "f2fdea95",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-02T21:37:19.293858",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\2da71c8f.parquet",
+      "data_hash": "94b16cc865ec4473",
+      "shape": [
+        1490,
+        3
+      ],
+      "columns": [
+        "Gender",
+        "Height_cm",
+        "Weight_kg"
+      ],
+      "dtypes": {
+        "Gender": "object",
+        "Height_cm": "float64",
+        "Weight_kg": "float64"
+      },
+      "memory_mb": 0.11085128784179688
+    },
+    {
+      "timestamp": "2026-03-02T21:37:19.329226",
+      "session_id": "e9c7071845cd",
+      "action": "DATA_CLEANING",
+      "before_hash": "94b16cc865ec4473",
+      "after_hash": "94b16cc865ec4473",
+      "before_shape": [
+        1490,
+        3
+      ],
+      "after_shape": [
+        1490,
+        3
+      ],
+      "changes": {
+        "rows_removed": 0,
+        "columns_removed": 0,
+        "missing_values_before": 0,
+        "missing_values_after": 0,
+        "operations_applied": []
+      }
+    },
+    {
+      "timestamp": "2026-03-02T21:37:19.690227",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-02T21:40:37.524381",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-02T22:32:56.556445",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-02T22:32:56.605767",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
     }
   ],
   "data_lineage": {
     "original": {
-      "hash": "86150e899c6db8dc",
-      "timestamp": "2026-02-22T14:56:47.016627",
+      "hash": "94b16cc865ec4473",
+      "timestamp": "2026-03-02T21:37:19.293858",
       "shape": [
-        32537,
-        13
+        1490,
+        3
       ]
     },
     "cleaned": {
-      "hash": "86150e899c6db8dc",
-      "parent_hash": "86150e899c6db8dc",
-      "timestamp": "2026-02-22T14:56:47.328770",
-      "operations": [
-        "Removed 24 duplicate rows"
-      ]
+      "hash": "94b16cc865ec4473",
+      "parent_hash": "94b16cc865ec4473",
+      "timestamp": "2026-03-02T21:37:19.329226",
+      "operations": []
     }
   },
   "model_lineage": {

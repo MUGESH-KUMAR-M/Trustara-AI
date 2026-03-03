@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Search, BarChart2, MessageSquare, Loader2, TrendingUp, AlertTriangle, Target, Lightbulb } from 'lucide-react'
+import { Search, BarChart2, MessageSquare, Loader2, TrendingUp, AlertTriangle, Target, Lightbulb, ArrowRight } from 'lucide-react'
 import { ResponsiveContainer, AreaChart, Area, BarChart, Bar, Tooltip } from 'recharts'
 import { edaAPI, dataAPI } from '@/lib/api'
 
@@ -10,7 +10,9 @@ import DriftAnalysisModal from '@/components/DriftAnalysisModal'
 import SchemaValidationModal from '@/components/SchemaValidationModal'
 
 export default function ExplorePage() {
-  const [fileId, setFileId] = useState('')
+  const [fileId, setFileId] = useState<string>(
+    () => (typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null) || ''
+  )
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState<any>(null)
   const [mounted, setMounted] = useState(false)
@@ -643,6 +645,13 @@ export default function ExplorePage() {
         onClose={() => setIsValidationOpen(false)}
         currentFileId={fileId}
       />
+
+      <button
+        onClick={() => window.location.href = '/models'}
+        className="btn-primary w-full py-4 text-lg mt-6 flex items-center justify-center gap-2"
+      >
+        Next: Build Model <ArrowRight className="w-5 h-5" />
+      </button>
     </div>
   )
 }

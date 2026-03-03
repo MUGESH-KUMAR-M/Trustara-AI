@@ -233,6 +233,33 @@ class DataService:
             logger.error(f"Error listing datasets: {e}")
             return []
 
+    def list_all_datasets(self, user_id: int) -> List[dict]:
+        """List every dataset uploaded by the user, across all projects.
+        Uses a LEFT JOIN so datasets without a matching project row are still returned."""
+        try:
+            query = """
+            SELECT DISTINCT d.file_id, d.filename, d.rows, d.columns, d.uploaded_at
+            FROM datasets d
+            LEFT JOIN projects p ON d.project_id = p.project_id
+            WHERE p.user_id = :user_id OR d.project_id = :user_default
+            ORDER BY d.uploaded_at DESC
+            """
+            results = self.db.fetch_all(query, {"user_id": user_id, "user_default": f"default_{user_id}"})
+            
+            return [
+                {
+                    "file_id": r[0],
+                    "filename": r[1],
+                    "rows": r[2],
+                    "columns": r[3],
+                    "uploaded_at": r[4].isoformat() if r[4] else None
+                }
+                for r in results
+            ]
+        except Exception as e:
+            logger.error(f"Error listing all datasets: {e}")
+            return []
+
     def _log_audit_in_session(self, session, project_id: str, action: str, description: str):
         """Log audit trail (within session)"""
         try:

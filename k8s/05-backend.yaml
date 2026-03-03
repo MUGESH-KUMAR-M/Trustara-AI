@@ -111,6 +111,19 @@ spec:
                 configMapKeyRef:
                   name: trustai-config
                   key: ALLOWED_ORIGINS
+                  optional: true   # pod still starts even if key is absent
+            - name: OLLAMA_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: OLLAMA_BASE_URL
+                  optional: true   # pod still starts if Ollama not yet deployed
+            - name: OLLAMA_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: trustai-config
+                  key: OLLAMA_MODEL
+                  optional: true
           livenessProbe:
             httpGet:
               path: /
@@ -142,10 +155,26 @@ spec:
             - name: backend-storage
               mountPath: /app/outputs
               subPath: outputs
+            # Mounts the patched ollama_client.py that reads OLLAMA_BASE_URL env var.
+            # Remove once the image is rebuilt with the fix baked in.
+            - name: ollama-patch
+              mountPath: /app/src/core/ollama_client.py
+              subPath: ollama_client.py
+            # Mounts the patched smart_eda_engine.py with improved keyword matching.
+            # Remove once the image is rebuilt with the fix baked in.
+            - name: smart-eda-patch
+              mountPath: /app/src/core/smart_eda_engine.py
+              subPath: smart_eda_engine.py
       volumes:
         - name: backend-storage
           persistentVolumeClaim:
             claimName: backend-data-pvc
+        - name: ollama-patch
+          configMap:
+            name: ollama-client-patch
+        - name: smart-eda-patch
+          configMap:
+            name: smart-eda-patch
 
 ---
 # Backend Service

@@ -21,6 +21,19 @@ import matplotlib.pyplot as plt
 import warnings
 warnings.filterwarnings('ignore')
 
+# ── Optional boosting libraries (installed via requirements.txt) ──
+try:
+    from xgboost import XGBClassifier, XGBRegressor
+    _XGB_AVAILABLE = True
+except ImportError:  # pragma: no cover
+    _XGB_AVAILABLE = False
+
+try:
+    from lightgbm import LGBMClassifier, LGBMRegressor
+    _LGB_AVAILABLE = True
+except ImportError:  # pragma: no cover
+    _LGB_AVAILABLE = False
+
 
 class ExplainableModelBuilder:
     """
@@ -73,14 +86,23 @@ class ExplainableModelBuilder:
         # 2. Preprocess data
         X_processed, y_processed = self._preprocess_data(X, y)
         
-        # 3. Train-test split
-        X_train, X_test, y_train, y_test = train_test_split(
-            X_processed, y_processed,
-            test_size=test_size,
-            random_state=42,
-            stratify=y_processed if self.problem_type == 'classification' else None
-        )
-        
+        # 3. Train-test split — try stratified first, fall back on sparse classes
+        try:
+            X_train, X_test, y_train, y_test = train_test_split(
+                X_processed, y_processed,
+                test_size=test_size,
+                random_state=42,
+                stratify=y_processed if self.problem_type == 'classification' else None
+            )
+        except ValueError as _strat_err:
+            # Some classes have only 1 sample — stratification impossible; plain split
+            print(f"  ⚠ Stratified split not possible ({_strat_err}) — using plain split")
+            X_train, X_test, y_train, y_test = train_test_split(
+                X_processed, y_processed,
+                test_size=test_size,
+                random_state=42
+            )
+
         print(f"Training set: {len(X_train)} samples")
         print(f"Test set: {len(X_test)} samples")
         
@@ -131,26 +153,64 @@ class ExplainableModelBuilder:
         """Preprocess features and target"""
         
         X_processed = X.copy()
-        
-        # Handle categorical features
-        for col in X_processed.select_dtypes(include=['object']).columns:
+
+        # ── Step 0: Normalize pandas extension / special dtypes to plain numpy ──
+        # pandas 2.x uses nullable dtypes (Int8/16/32/64, UInt*, Float32/64, boolean)
+        # that are incompatible with numpy 2.x in sklearn's fit_transform / stratify.
+        for col in list(X_processed.columns):
+            col_dtype = X_processed[col].dtype
+            if hasattr(col_dtype, 'numpy_dtype'):
+                # Nullable pandas dtype → plain numpy dtype
+                try:
+                    X_processed[col] = X_processed[col].astype(col_dtype.numpy_dtype)
+                except Exception:
+                    X_processed[col] = X_processed[col].astype(str)
+            elif col_dtype.kind == 'M':  # datetime64
+                # Convert to seconds-since-epoch float
+                X_processed[col] = X_processed[col].astype('int64').astype(float) / 1e9
+            elif col_dtype.kind == 'm':  # timedelta64
+                X_processed[col] = X_processed[col].dt.total_seconds()
+        # ─────────────────────────────────────────────────────────────────────────
+
+        # Handle categorical features (object + pandas Categorical)
+        for col in X_processed.select_dtypes(include=['object', 'category']).columns:
+            # Fill NaN with mode before encoding so LabelEncoder never sees NaN
+            mode_val = X_processed[col].mode()
+            if len(mode_val) > 0:
+                X_processed[col] = X_processed[col].fillna(mode_val[0])
             le = LabelEncoder()
             X_processed[col] = le.fit_transform(X_processed[col].astype(str))
             self.label_encoders[col] = le
         
-        # Scale numeric features
-        self.scaler = StandardScaler()
-        X_processed = self.scaler.fit_transform(X_processed)
+        # Impute NaN in numeric columns with median before scaling
+        for col in X_processed.select_dtypes(include=['number']).columns:
+            median_val = X_processed[col].median()
+            X_processed[col] = X_processed[col].fillna(median_val)
         
-        # Encode target if classification
+        # Scale numeric features — force float64 before fitting to avoid numpy 2.x
+        # issues when the DataFrame still holds mixed-precision integer columns.
+        self.scaler = StandardScaler()
+        X_processed = self.scaler.fit_transform(
+            X_processed.values.astype(np.float64)
+        )
+        
+        # Encode / normalise target
         y_processed = y.copy()
-        if self.problem_type == 'classification' and y.dtype == 'object':
+
+        # Normalise nullable pandas extension dtype on target as well
+        if hasattr(y_processed.dtype, 'numpy_dtype'):
+            y_processed = y_processed.astype(y_processed.dtype.numpy_dtype)
+
+        if self.problem_type == 'classification' and y_processed.dtype == object:
+            # String / object target → LabelEncode to integer
             self.label_encoder = LabelEncoder()
-            y_processed = self.label_encoder.fit_transform(y.astype(str))
+            y_processed = self.label_encoder.fit_transform(y_processed.astype(str))
+        elif self.problem_type == 'classification':
+            # Numeric classification — must be plain int for stratify / bincount
+            y_processed = np.asarray(y_processed).astype(np.int64)
         else:
-            # For regression (or numeric classification), ensure it's numpy array
-            # to avoid KeyError when accessing by index later (after train_test_split shuffle)
-            y_processed = y_processed.values if hasattr(y_processed, 'values') else np.array(y_processed)
+            # Regression — plain float64 numpy array
+            y_processed = np.asarray(y_processed).astype(np.float64)
         
         return X_processed, y_processed
     
@@ -203,15 +263,40 @@ class ExplainableModelBuilder:
             models = {
                 'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
                 'Decision Tree': DecisionTreeClassifier(max_depth=5, random_state=42),
-                'Random Forest': RandomForestClassifier(n_estimators=100, max_depth=10, random_state=42)
+                'Random Forest': RandomForestClassifier(n_estimators=100, max_depth=10, random_state=42),
             }
+            if _XGB_AVAILABLE:
+                models['XGBoost'] = XGBClassifier(
+                    n_estimators=200, max_depth=6, learning_rate=0.1,
+                    subsample=0.8, colsample_bytree=0.8,
+                    eval_metric='logloss',   # use_label_encoder removed in XGBoost ≥1.6
+                    random_state=42, verbosity=0
+                )
+            if _LGB_AVAILABLE:
+                models['LightGBM'] = LGBMClassifier(
+                    n_estimators=200, max_depth=6, learning_rate=0.1,
+                    subsample=0.8, colsample_bytree=0.8,
+                    random_state=42, verbose=-1
+                )
         else:
             models = {
                 'Linear Regression': LinearRegression(),
                 'Ridge Regression': Ridge(alpha=1.0, random_state=42),
                 'Decision Tree': DecisionTreeRegressor(max_depth=5, random_state=42),
-                'Random Forest': RandomForestRegressor(n_estimators=100, max_depth=10, random_state=42)
+                'Random Forest': RandomForestRegressor(n_estimators=100, max_depth=10, random_state=42),
             }
+            if _XGB_AVAILABLE:
+                models['XGBoost'] = XGBRegressor(
+                    n_estimators=200, max_depth=6, learning_rate=0.1,
+                    subsample=0.8, colsample_bytree=0.8,
+                    random_state=42, verbosity=0
+                )
+            if _LGB_AVAILABLE:
+                models['LightGBM'] = LGBMRegressor(
+                    n_estimators=200, max_depth=6, learning_rate=0.1,
+                    subsample=0.8, colsample_bytree=0.8,
+                    random_state=42, verbose=-1
+                )
         
         for name, model in models.items():
             print(f"  Training {name}...")
@@ -239,14 +324,27 @@ class ExplainableModelBuilder:
                 }
                 print(f"    R²: {metrics['r2']:.4f}")
             
-            # Cross-validation score
-            cv_scores = cross_val_score(
-                model, X_train, y_train,
-                cv=5,
-                scoring='accuracy' if self.problem_type == 'classification' else 'r2'
-            )
-            metrics['cv_mean'] = cv_scores.mean()
-            metrics['cv_std'] = cv_scores.std()
+            # Cross-validation — clamp cv to min class count so sparse classes
+            # (e.g. user_id as target) don't cause a ValueError from StratifiedKFold
+            if self.problem_type == 'classification':
+                class_counts = np.bincount(y_train.astype(np.int64))
+                min_class_samples = int(class_counts[class_counts > 0].min())
+                safe_cv = max(2, min(5, min_class_samples))
+            else:
+                safe_cv = min(5, len(y_train))
+
+            try:
+                cv_scores = cross_val_score(
+                    model, X_train, y_train,
+                    cv=safe_cv,
+                    scoring='accuracy' if self.problem_type == 'classification' else 'r2'
+                )
+                metrics['cv_mean'] = float(cv_scores.mean())
+                metrics['cv_std'] = float(cv_scores.std())
+            except Exception as _cv_err:
+                print(f"    Cross-validation skipped: {_cv_err}")
+                metrics['cv_mean'] = float(metrics.get('accuracy', metrics.get('r2', 0.0)))
+                metrics['cv_std'] = 0.0
             
             results[name] = {
                 'model': model,
@@ -261,56 +359,75 @@ class ExplainableModelBuilder:
         model_results: Dict,
         preference: Optional[str]
     ) -> str:
-        """Select best model based on preference"""
-        
+        """Select best model based on preference.
+
+        Preference values accepted:
+          Direct names  : 'xgboost', 'lightgbm', 'random_forest', 'decision_tree',
+                          'logistic_regression', 'linear_regression', 'ridge_regression'
+          Strategy tags : 'interpretable', 'performance'
+          None / other  : auto (best score with slight interpretability bias)
+        """
+
+        # ── Map frontend slug → trained model name ──────────────────────────────
+        _SLUG_MAP = {
+            'xgboost':             'XGBoost',
+            'lightgbm':            'LightGBM',
+            'random_forest':       'Random Forest',
+            'decision_tree':       'Decision Tree',
+            'logistic_regression': 'Logistic Regression',
+            'linear_regression':   'Linear Regression',
+            'ridge_regression':    'Ridge Regression',
+        }
+        if preference and preference.lower() in _SLUG_MAP:
+            target = _SLUG_MAP[preference.lower()]
+            if target in model_results:
+                return target
+            # Graceful fallback: drop through to auto if that model wasn't trained
+
         if preference == 'interpretable':
             # Prefer simpler models
             priority = ['Logistic Regression', 'Linear Regression', 'Decision Tree', 'Random Forest']
             for model_name in priority:
                 if model_name in model_results:
                     return model_name
-        
+
         elif preference == 'performance':
-            # Select highest performing
+            # Select highest performing (boosters go first if available)
             if self.problem_type == 'classification':
                 return max(model_results, key=lambda k: model_results[k]['metrics']['accuracy'])
             else:
                 return max(model_results, key=lambda k: model_results[k]['metrics']['r2'])
-        
+
+        # ── Auto: balance performance + interpretability ─────────────────────────
+        if self.problem_type == 'classification':
+            sorted_models = sorted(
+                model_results.items(),
+                key=lambda x: x[1]['metrics']['accuracy'],
+                reverse=True
+            )
         else:
-            # Auto: Balance performance and interpretability
-            # Give slight preference to simpler models if performance is close
-            
+            sorted_models = sorted(
+                model_results.items(),
+                key=lambda x: x[1]['metrics']['r2'],
+                reverse=True
+            )
+
+        # If top 2 are within 2% performance, choose simpler
+        if len(sorted_models) >= 2:
+            best_name, best_result = sorted_models[0]
+            second_name, second_result = sorted_models[1]
+
             if self.problem_type == 'classification':
-                sorted_models = sorted(
-                    model_results.items(),
-                    key=lambda x: x[1]['metrics']['accuracy'],
-                    reverse=True
-                )
+                perf_diff = abs(best_result['metrics']['accuracy'] - second_result['metrics']['accuracy'])
             else:
-                sorted_models = sorted(
-                    model_results.items(),
-                    key=lambda x: x[1]['metrics']['r2'],
-                    reverse=True
-                )
-            
-            # If top 2 are within 2% performance, choose simpler
-            if len(sorted_models) >= 2:
-                best_name, best_result = sorted_models[0]
-                second_name, second_result = sorted_models[1]
-                
-                if self.problem_type == 'classification':
-                    perf_diff = abs(best_result['metrics']['accuracy'] - second_result['metrics']['accuracy'])
-                else:
-                    perf_diff = abs(best_result['metrics']['r2'] - second_result['metrics']['r2'])
-                
-                if perf_diff < 0.02:
-                    # Choose simpler model
-                    simple_models = ['Logistic Regression', 'Linear Regression', 'Decision Tree']
-                    if second_name in simple_models and best_name not in simple_models:
-                        return second_name
-            
-            return sorted_models[0][0]
+                perf_diff = abs(best_result['metrics']['r2'] - second_result['metrics']['r2'])
+
+            if perf_diff < 0.02:
+                simple_models = ['Logistic Regression', 'Linear Regression', 'Decision Tree']
+                if second_name in simple_models and best_name not in simple_models:
+                    return second_name
+
+        return sorted_models[0][0]
     
     def _generate_explanations(
         self,
@@ -330,8 +447,13 @@ class ExplainableModelBuilder:
         try:
             print("  Computing SHAP values...")
             self.explainer = shap.Explainer(model_result['model'], X_train)
-            self.shap_values = self.explainer(X_test[:100], check_additivity=False)  # Limit for speed, disable additivity check
-            
+            try:
+                self.shap_values = self.explainer(X_test[:100], check_additivity=False)
+            except TypeError:
+                # Older/newer SHAP versions (e.g. LinearExplainer) don't accept
+                # check_additivity as a keyword argument — retry without it.
+                self.shap_values = self.explainer(X_test[:100])
+
             explanations['shap'] = {
                 'values': self.shap_values,
                 'available': True
@@ -425,12 +547,23 @@ class ExplainableModelBuilder:
         if hasattr(self.model, 'feature_importances_'):
             importance = self.model.feature_importances_
         elif hasattr(self.model, 'coef_'):
-            importance = np.abs(self.model.coef_).flatten()
+            coef = np.abs(self.model.coef_)
+            # For multi-class LogisticRegression coef_ is (n_classes, n_features).
+            # Reduce to 1-D by averaging across classes so indices stay in range.
+            if coef.ndim > 1:
+                importance = coef.mean(axis=0)
+            else:
+                importance = coef.flatten()
         else:
             return "Feature importance not available for this model."
-        
+
+        # Guard: importance must have the same length as feature_names
+        n_feats = len(self.feature_names)
+        importance = importance[:n_feats]
+
         # Find top 3 features
-        top_indices = np.argsort(importance)[-3:][::-1]
+        top_k = min(3, len(importance))
+        top_indices = np.argsort(importance)[-top_k:][::-1]
         top_features = [(self.feature_names[i], features[i], importance[i]) for i in top_indices]
         
         if self.problem_type == 'classification':

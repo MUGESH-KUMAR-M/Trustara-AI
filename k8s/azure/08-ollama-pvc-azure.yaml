@@ -1,0 +1,15 @@
+---
+# Azure PVC for Ollama model storage
+# llama3 model ~4.7GB, using 20Gi for headroom
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-pvc
+  namespace: trustai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: managed-csi
+  resources:
+    requests:
+      storage: 20Gi

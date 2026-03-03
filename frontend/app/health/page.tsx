@@ -20,6 +20,7 @@ export default function HealthPage() {
   const [error, setError] = useState<string | null>(null)
   const [fileId, setFileId] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
+  const [downloadingDataset, setDownloadingDataset] = useState<'csv' | 'xlsx' | null>(null)
 
   useEffect(() => {
     const storedFileId = localStorage.getItem('currentFileId')
@@ -35,12 +36,12 @@ export default function HealthPage() {
     runHealthCheck(id)
   }
 
-  const runHealthCheck = async (id: string) => {
+  const runHealthCheck = async (id: string, force = false) => {
     setLoading(true)
     setError(null)
     setHealthReport(null)
     try {
-      const report = await dataAPI.checkHealth(id)
+      const report = await dataAPI.checkHealth(id, force)
       setHealthReport(report)
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to run health check')
@@ -84,6 +85,27 @@ export default function HealthPage() {
     }
   }
 
+  const handleExportDataset = async (fmt: 'csv' | 'xlsx') => {
+    const id = fileId || localStorage.getItem('currentFileId')
+    if (!id) return
+    setDownloadingDataset(fmt)
+    try {
+      const blob = await dataAPI.downloadDataset(id, fmt)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      // If cleanResult has a filename, use it (swapping extension to match fmt)
+      const baseName = cleanResult?.clean_filename
+        ? cleanResult.clean_filename.replace(/\.[^.]+$/, '')
+        : `cleaned_dataset_${id}`
+      a.download = `${baseName}.${fmt}`
+      a.click()
+      window.URL.revokeObjectURL(url)
+    } catch (_) {} finally {
+      setDownloadingDataset(null)
+    }
+  }
+
   const actionColor = (action: string) => {
     if (action === 'CAP/REMOVE') return 'bg-red-100 text-red-700 border-red-200'
     if (action === 'REVIEW') return 'bg-orange-100 text-orange-700 border-orange-200'
@@ -118,7 +140,7 @@ export default function HealthPage() {
               Export Report
             </button>
             <button
-              onClick={() => fileId && runHealthCheck(fileId)}
+              onClick={() => fileId && runHealthCheck(fileId, true)}
               disabled={loading}
               className="btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
             >
@@ -155,7 +177,30 @@ export default function HealthPage() {
         <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
           <div className="flex items-center gap-3 font-black text-emerald-800 mb-3">
             <CheckCircle2 className="w-5 h-5" />
-            Dataset Cleaned — New ID: <span className="font-mono text-sm">{cleanResult.cleaned_id}</span>
+            <span>
+              {cleanResult.clean_type === 'aggressive' ? 'Aggressive' : 'Conservative'} Clean Complete
+            </span>
+            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+              cleanResult.clean_type === 'aggressive'
+                ? 'bg-orange-100 text-orange-700'
+                : 'bg-emerald-200 text-emerald-800'
+            }`}>
+              {cleanResult.clean_type?.toUpperCase()}
+            </span>
+          </div>
+          {cleanResult.clean_filename && (
+            <div className="mb-3 flex items-center gap-2 text-xs text-emerald-700">
+              <span className="font-black uppercase tracking-widest">Saved as:</span>
+              <span className="font-mono bg-white border border-emerald-200 px-2 py-0.5 rounded">
+                {cleanResult.clean_filename}
+              </span>
+              <span className="ml-auto text-[10px] text-emerald-500 font-medium">
+                Active dataset updated
+              </span>
+            </div>
+          )}
+          <div className="mb-1 text-[10px] font-bold text-emerald-600 uppercase tracking-widest">
+            ID: <span className="font-mono">{cleanResult.cleaned_id}</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <Stat label="Rows Before" value={cleanResult.rows_before?.toLocaleString()} />
@@ -172,6 +217,34 @@ export default function HealthPage() {
               ))}
             </ul>
           )}
+
+          {/* Export cleaned dataset */}
+          <div className="mt-4 pt-4 border-t border-emerald-200 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-black uppercase tracking-widest text-emerald-700">Export Cleaned Dataset:</span>
+            <button
+              onClick={() => handleExportDataset('csv')}
+              disabled={downloadingDataset !== null}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-black bg-white border border-emerald-300 text-emerald-800 rounded-lg hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all disabled:opacity-50"
+            >
+              {downloadingDataset === 'csv'
+                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                : <Download className="w-3.5 h-3.5" />}
+              Download CSV
+            </button>
+            <button
+              onClick={() => handleExportDataset('xlsx')}
+              disabled={downloadingDataset !== null}
+              className="flex items-center gap-2 px-4 py-2 text-xs font-black bg-white border border-emerald-300 text-emerald-800 rounded-lg hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all disabled:opacity-50"
+            >
+              {downloadingDataset === 'xlsx'
+                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                : <Download className="w-3.5 h-3.5" />}
+              Download XLSX
+            </button>
+            <span className="text-[10px] text-emerald-600 font-medium ml-auto">
+              This cleaned dataset is now active across all modules
+            </span>
+          </div>
         </div>
       )}
 
@@ -348,7 +421,7 @@ export default function HealthPage() {
             onClick={() => router.push('/explore')}
             className="btn-primary w-full py-4 text-lg font-black flex items-center justify-center gap-2"
           >
-            Next: Explore Architecture
+            Next: Explore Data
             <ChevronRight className="w-5 h-5" />
           </button>
         </>

@@ -453,22 +453,24 @@ class SmartEDAEngine:
         question_lower = question.lower()
         
         # 1. Pattern matching for common questions (Fast Path)
-        if any(word in question_lower for word in ['correlate', 'relationship', 'related']):
+        # Use regex for correlation so misspellings like "correaltion" still match
+        import re as _re
+        if _re.search(r'corr\w+', question_lower) or any(word in question_lower for word in ['relationship', 'related', 'associat']):
             return self._answer_correlation_question(question)
         
-        elif any(word in question_lower for word in ['distribution', 'spread', 'range']):
+        elif any(word in question_lower for word in ['distribut', 'spread', 'range', 'histogram']):
             return self._answer_distribution_question(question)
         
-        elif any(word in question_lower for word in ['outlier', 'anomal', 'unusual']):
+        elif any(word in question_lower for word in ['outlier', 'anomal', 'unusual', 'extreme']):
             return self._answer_outlier_question()
         
-        elif any(word in question_lower for word in ['trend', 'over time', 'temporal']):
+        elif any(word in question_lower for word in ['trend', 'over time', 'temporal', 'time series']):
             return self._answer_trend_question()
         
-        elif any(word in question_lower for word in ['missing', 'null', 'nan']):
+        elif any(word in question_lower for word in ['missing', 'null', 'nan', 'empty', 'incomplete']):
             return self._answer_missing_question()
         
-        elif any(word in question_lower for word in ['summary', 'overview', 'describe']):
+        elif any(word in question_lower for word in ['summary', 'overview', 'describe', 'statistic', 'stat']):
             return self._answer_summary_question()
         
         elif any(word in question_lower for word in ['show', 'list', 'get', 'fetch', 'rows', 'records', 'where']):

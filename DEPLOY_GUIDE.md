@@ -422,3 +422,10 @@ kubectl logs -f deployment/postgres -n trustai
 # ── Tear Down ───────────────────────────────────────────────────
 kubectl delete namespace trustai
 ```
+
+
+============================
+
+kubectl logs deployment/frontend -n trustai --tail=50
+
+kubectl logs deployment/backend -n trustai --tail=50

@@ -63,8 +63,12 @@ CREATE TABLE IF NOT EXISTS models (
     feature_columns JSONB NOT NULL,
     performance_metrics JSONB NOT NULL,
     model_path TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Migration: add updated_at to models if it was created without it
+ALTER TABLE models ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
 -- Predictions table
 CREATE TABLE IF NOT EXISTS predictions (
@@ -156,6 +160,7 @@ CREATE INDEX IF NOT EXISTS idx_datasets_project_id ON datasets(project_id);
 CREATE INDEX IF NOT EXISTS idx_datasets_file_id ON datasets(file_id);
 CREATE INDEX IF NOT EXISTS idx_models_project_id ON models(project_id);
 CREATE INDEX IF NOT EXISTS idx_models_model_id ON models(model_id);
+CREATE INDEX IF NOT EXISTS idx_models_updated_at ON models(updated_at);
 CREATE INDEX IF NOT EXISTS idx_predictions_model_id ON predictions(model_id);
 CREATE INDEX IF NOT EXISTS idx_trust_scores_project_id ON trust_scores(project_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_project_id ON audit_logs(project_id);

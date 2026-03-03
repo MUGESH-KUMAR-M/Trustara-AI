@@ -1,12 +1,22 @@
 # TrustAI Platform - Kubernetes Deploy Script (Windows PowerShell)
 # Usage:
-#   .\deploy.ps1           → build images + apply all K8s manifests
-#   .\deploy.ps1 -Down     → tear down entire deployment
-#   .\deploy.ps1 -Restart  → delete pods (triggers rolling restart)
+#   .\deploy.ps1                          → build local images + apply all K8s manifests
+#   .\deploy.ps1 -Down                    → tear down entire deployment
+#   .\deploy.ps1 -Restart                 → rolling restart all pods (no rebuild)
+#   .\deploy.ps1 -CodeUpdate              → rebuild & push BOTH images, restart pods  ← USE THIS for code changes
+#   .\deploy.ps1 -CodeUpdate -BackendIP 1.2.3.4  → override backend IP
+#   .\deploy.ps1 -RedeployFrontend        → full redeploy: build + push + apply manifests + restart
+#   .\deploy.ps1 -AzureRedeploy           → same as -RedeployFrontend (alias)
 
 param(
     [switch]$Down,
-    [switch]$Restart
+    [switch]$Restart,
+    [switch]$CodeUpdate,
+    [switch]$RedeployFrontend,
+    [switch]$AzureRedeploy,
+    [string]$BackendIP    = "20.62.184.96",
+    [string]$AcrRegistry  = "trustara.azurecr.io",
+    [string]$AcrName      = "trustara"
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,13 +37,134 @@ if ($Down) {
     exit 0
 }
 
-# ── Restart Pods ────────────────────────────────────────────────
+# ── Restart Pods (no rebuild) ───────────────────────────────────
 if ($Restart) {
     Write-Step "Restarting all TrustAI pods"
     kubectl rollout restart deployment/backend  -n trustai
     kubectl rollout restart deployment/frontend -n trustai
     kubectl rollout restart deployment/postgres -n trustai
     Write-Host "Restart triggered." -ForegroundColor Green
+    exit 0
+}
+
+# ── Code Update: build + push + restart (NO kubectl apply) ─────────
+# Use this whenever you change backend or frontend code.
+# Skips manifest apply so existing K8s config is not touched.
+if ($CodeUpdate) {
+    $NEXT_PUBLIC_API_URL = "http://$($BackendIP):8000"
+    $FRONTEND_IMAGE      = "$AcrRegistry/trustara-frontend:latest"
+    $BACKEND_IMAGE       = "$AcrRegistry/trustara-backend:latest"
+
+    Write-Step "ACR Login  →  $AcrName"
+    az acr login --name $AcrName
+    if ($LASTEXITCODE -ne 0) { Write-Host "ACR login FAILED" -ForegroundColor Red; exit 1 }
+
+    Write-Step "Building Frontend  →  $FRONTEND_IMAGE"
+    Write-Host "  NEXT_PUBLIC_API_URL = $NEXT_PUBLIC_API_URL" -ForegroundColor Yellow
+    docker build --no-cache `
+        --build-arg NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL `
+        -t $FRONTEND_IMAGE `
+        "$ROOT\frontend"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Frontend build FAILED" -ForegroundColor Red; exit 1 }
+    Write-Host "Frontend image built OK" -ForegroundColor Green
+
+    Write-Step "Building Backend  →  $BACKEND_IMAGE"
+    docker build --no-cache -t $BACKEND_IMAGE "$ROOT\backend"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Backend build FAILED" -ForegroundColor Red; exit 1 }
+    Write-Host "Backend image built OK" -ForegroundColor Green
+
+    Write-Step "Pushing Frontend  →  ACR"
+    docker push $FRONTEND_IMAGE
+    if ($LASTEXITCODE -ne 0) { Write-Host "Frontend push FAILED" -ForegroundColor Red; exit 1 }
+
+    Write-Step "Pushing Backend  →  ACR"
+    docker push $BACKEND_IMAGE
+    if ($LASTEXITCODE -ne 0) { Write-Host "Backend push FAILED" -ForegroundColor Red; exit 1 }
+
+    Write-Step "Rolling Restart  →  forcing fresh image pull"
+    kubectl rollout restart deployment/frontend -n trustai
+    kubectl rollout restart deployment/backend  -n trustai
+
+    Write-Step "Waiting for rollout to complete"
+    kubectl rollout status deployment/frontend -n trustai --timeout=120s
+    kubectl rollout status deployment/backend  -n trustai --timeout=180s
+
+    Write-Host ""
+    Write-Host "  Code update deployed!" -ForegroundColor Green
+    Write-Host "  Frontend : $FRONTEND_IMAGE" -ForegroundColor Yellow
+    Write-Host "  Backend  : $BACKEND_IMAGE"  -ForegroundColor Yellow
+    Write-Host ""
+    kubectl get pods -n trustai
+    exit 0
+}
+
+# ── Redeploy Both Frontend + Backend to Azure (ACR → AKS) ────────
+if ($RedeployFrontend -or $AzureRedeploy) {
+    $NEXT_PUBLIC_API_URL = "http://$($BackendIP):8000"
+    $FRONTEND_IMAGE      = "$AcrRegistry/trustara-frontend:latest"
+    $BACKEND_IMAGE       = "$AcrRegistry/trustara-backend:latest"
+
+    Write-Step "ACR Login  →  $AcrName"
+    az acr login --name $AcrName
+    if ($LASTEXITCODE -ne 0) { Write-Host "ACR login FAILED" -ForegroundColor Red; exit 1 }
+
+    # ── Build ─────────────────────────────────────────────────────
+    Write-Step "Building Frontend  →  $FRONTEND_IMAGE"
+    Write-Host "  NEXT_PUBLIC_API_URL = $NEXT_PUBLIC_API_URL" -ForegroundColor Yellow
+    docker build --no-cache `
+        --build-arg NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL `
+        -t $FRONTEND_IMAGE `
+        "$ROOT\frontend"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Frontend build FAILED" -ForegroundColor Red; exit 1 }
+    Write-Host "Frontend image built OK" -ForegroundColor Green
+
+    Write-Step "Building Backend  →  $BACKEND_IMAGE"
+    docker build --no-cache -t $BACKEND_IMAGE "$ROOT\backend"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Backend build FAILED" -ForegroundColor Red; exit 1 }
+    Write-Host "Backend image built OK" -ForegroundColor Green
+
+    # ── Push ──────────────────────────────────────────────────────
+    Write-Step "Pushing Frontend  →  ACR"
+    docker push $FRONTEND_IMAGE
+    if ($LASTEXITCODE -ne 0) { Write-Host "Frontend push FAILED" -ForegroundColor Red; exit 1 }
+
+    Write-Step "Pushing Backend  →  ACR"
+    docker push $BACKEND_IMAGE
+    if ($LASTEXITCODE -ne 0) { Write-Host "Backend push FAILED" -ForegroundColor Red; exit 1 }
+
+    # ── Apply manifests ───────────────────────────────────────────
+    Write-Step "Applying Azure K8s manifests"
+    $azureManifests = @(
+        "k8s\azure\01-configmap-azure.yaml",
+        "k8s\azure\03-postgres-pvc-azure.yaml",
+        "k8s\azure\05-backend-azure.yaml",
+        "k8s\azure\05b-backend-data-pvc-azure.yaml",
+        "k8s\azure\06-frontend-azure.yaml",
+        "k8s\azure\07-loadbalancers-azure.yaml"
+    )
+    foreach ($m in $azureManifests) {
+        Write-Host "  Applying $m ..." -NoNewline
+        kubectl apply -f "$ROOT\$m"
+        if ($LASTEXITCODE -ne 0) { Write-Host " FAILED" -ForegroundColor Red; exit 1 }
+    }
+
+    # ── Rollout ───────────────────────────────────────────────────
+    Write-Step "Rolling Restart  →  forcing fresh image pull"
+    kubectl rollout restart deployment/frontend -n trustai
+    kubectl rollout restart deployment/backend  -n trustai
+
+    Write-Step "Waiting for rollout to complete"
+    kubectl rollout status deployment/frontend -n trustai --timeout=120s
+    kubectl rollout status deployment/backend  -n trustai --timeout=180s
+
+    Write-Host ""
+    Write-Host "  Redeploy complete!" -ForegroundColor Green
+    Write-Host "  Frontend image : $FRONTEND_IMAGE" -ForegroundColor Yellow
+    Write-Host "  Backend image  : $BACKEND_IMAGE"  -ForegroundColor Yellow
+    Write-Host "  Backend URL    : $NEXT_PUBLIC_API_URL" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "  Verify pods :"
+    kubectl get pods -n trustai
     exit 0
 }
 
@@ -112,6 +243,8 @@ Write-Host "  kubectl get pods -n trustai"
 Write-Host "  kubectl logs -f deployment/backend  -n trustai"
 Write-Host "  kubectl logs -f deployment/frontend -n trustai"
 Write-Host "  kubectl logs -f deployment/postgres -n trustai"
-Write-Host "  .\deploy.ps1 -Restart    # restart all pods"
-Write-Host "  .\deploy.ps1 -Down       # remove everything"
+Write-Host "  .\deploy.ps1 -CodeUpdate                  # ← code changed? use this" -ForegroundColor Green
+Write-Host "  .\deploy.ps1 -Restart                     # restart pods (no rebuild)"
+Write-Host "  .\deploy.ps1 -RedeployFrontend            # rebuild + apply manifests + restart"
+Write-Host "  .\deploy.ps1 -Down                        # remove everything"
 Write-Host ""

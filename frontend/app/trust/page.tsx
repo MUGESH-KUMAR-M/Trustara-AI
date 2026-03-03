@@ -107,7 +107,10 @@ export default function TrustPage() {
       setFiles(fArr)
       setTrend(trendData)
       if (mArr.length > 0) setSelectedModel(mArr[0].model_id)
-      if (fArr.length > 0) setSelectedFile(fArr[0].file_id)
+      const savedFileId = typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null
+      const preferred = savedFileId ? fArr.find((f: any) => f.file_id === savedFileId) : null
+      if (preferred) setSelectedFile(preferred.file_id)
+      else if (fArr.length > 0) setSelectedFile(fArr[0].file_id)
     } catch { /* silent */ }
   }, [])
 

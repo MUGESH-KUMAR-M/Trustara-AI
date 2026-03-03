@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Brain, Play, Activity, Loader2, ChevronRight, BarChart3,
   Zap, ShieldCheck, Clock, Target, TrendingUp, Info,
@@ -54,7 +54,9 @@ export default function ModelsPage() {
   const [models, setModels] = useState<any[]>([])
   const [loadingModels, setLoadingModels] = useState(true)
 
-  const [fileId, setFileId] = useState('')
+  const [fileId, setFileId] = useState<string>(
+    () => (typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null) || ''
+  )
   const [columns, setColumns] = useState<string[]>([])
   const [targetCol, setTargetCol] = useState('')
   const [featureCols, setFeatureCols] = useState<string[]>([])
@@ -76,10 +78,13 @@ export default function ModelsPage() {
 
   const [tab, setTab] = useState<'train' | 'predict'>('train')
 
+  const lastFetchedFileId = useRef<string>('')
+
   useEffect(() => { loadModels() }, [])
 
   useEffect(() => {
-    if (!fileId) return
+    if (!fileId || fileId === lastFetchedFileId.current) return
+    lastFetchedFileId.current = fileId
     dataAPI.getColumns(fileId)
       .then((d: any) => {
         const cols = d.columns.map((c: any) => c.name)
@@ -250,6 +255,10 @@ export default function ModelsPage() {
                         <option value="decision_tree">Decision Tree</option>
                         <option value="logistic_regression">Logistic Regression</option>
                         <option value="linear_regression">Linear Regression</option>
+                        <option value="xgboost">XGBoost</option>
+                        <option value="lightgbm">LightGBM</option>
+                        <option value="performance">Auto — Best Performance</option>
+                        <option value="interpretable">Auto — Most Interpretable</option>
                       </select>
                     </div>
                     <div className="space-y-3">
@@ -468,9 +477,9 @@ export default function ModelsPage() {
         </div>
       </div>
 
-      <button onClick={() => window.location.href = '/temporal'}
+      <button onClick={() => window.location.href = '/fairness'}
         className="btn-primary w-full py-4 text-lg flex items-center justify-center gap-2">
-        Next: Temporal Analysis <ArrowRight className="w-5 h-5" />
+        Next: Fairness Analysis <ArrowRight className="w-5 h-5" />
       </button>
     </div>
   )

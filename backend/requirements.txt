@@ -1,7 +1,7 @@
 # Core Data Science
-numpy>=1.26.0
-pandas>=2.1.0
-scipy>=1.11.0
+numpy>=1.26.0,<2.0
+pandas>=2.1.0,<3.0
+scipy>=1.11.0,<2.0
 pyarrow>=14.0.0
 
 # Machine Learning

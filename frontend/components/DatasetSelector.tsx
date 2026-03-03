@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { dataAPI } from '@/lib/api'
 import { FileText, ChevronDown, Check, Loader2 } from 'lucide-react'
 
@@ -14,6 +14,8 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
     const [loading, setLoading] = useState(false)
     const [isOpen, setIsOpen] = useState(false)
     const [selectedDataset, setSelectedDataset] = useState<any>(null)
+    // Track whether we have already fired onSelect during auto-init
+    const autoSelectedRef = useRef(false)
 
     useEffect(() => {
         const activeProjectId = localStorage.getItem('active_project_id')
@@ -23,9 +25,15 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
     }, [])
 
     useEffect(() => {
-        if (currentFileId && datasets.length > 0) {
+        if (datasets.length === 0) return
+        if (currentFileId) {
+            // Just highlight — caller already knows this id, no need to fire onSelect again
             const selected = datasets.find(d => d.file_id === currentFileId)
             if (selected) setSelectedDataset(selected)
+        } else if (!autoSelectedRef.current) {
+            // Nothing pre-selected: auto-pick the first dataset and notify caller once
+            autoSelectedRef.current = true
+            handleSelect(datasets[0])
         }
     }, [currentFileId, datasets])
 
@@ -34,11 +42,6 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
         try {
             const data = await dataAPI.listDatasets(projectId)
             setDatasets(data || [])
-
-            // Auto-select first if none selected
-            if (!currentFileId && data?.length > 0) {
-                handleSelect(data[0])
-            }
         } catch (error) {
             console.error('Failed to fetch datasets', error)
         } finally {
@@ -63,26 +66,29 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
     }
 
     return (
-        <div className="relative w-full max-w-md">
+        <div className="relative w-full">
             <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Active Dataset</label>
             <div
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center justify-between px-4 py-3 bg-white border border-gray-200 rounded-xl cursor-pointer hover:border-black transition-all shadow-sm group"
+                className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-gray-200 rounded-xl cursor-pointer hover:border-black transition-all shadow-sm group min-w-0"
             >
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors shrink-0">
                         <FileText size={18} className="text-gray-600" />
                     </div>
-                    <div>
-                        <div className="text-sm font-bold text-gray-900 line-clamp-1">
+                    <div className="min-w-0 flex-1">
+                        <div
+                            className="text-sm font-bold text-gray-900 truncate"
+                            title={selectedDataset?.filename || 'Select a dataset'}
+                        >
                             {selectedDataset?.filename || 'Select a dataset'}
                         </div>
-                        <div className="text-[10px] text-gray-400 font-mono">
+                        <div className="text-[10px] text-gray-400 font-mono truncate">
                             {selectedDataset?.file_id || '---'} • {selectedDataset?.rows || 0} rows
                         </div>
                     </div>
                 </div>
-                <ChevronDown size={16} className={`text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={16} className={`text-gray-400 transition-transform shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
             </div>
 
             {isOpen && (
@@ -97,17 +103,20 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
                                 key={d.file_id}
                                 onClick={() => handleSelect(d)}
                                 className={`
-                                    px-4 py-3 cursor-pointer flex items-center justify-between hover:bg-gray-50 transition-colors
+                                    px-4 py-3 cursor-pointer flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors min-w-0
                                     ${selectedDataset?.file_id === d.file_id ? 'bg-black/5' : ''}
                                 `}
                             >
-                                <div className="flex items-center gap-3">
-                                    <FileText size={16} className={selectedDataset?.file_id === d.file_id ? 'text-black' : 'text-gray-400'} />
-                                    <div>
-                                        <div className={`text-sm ${selectedDataset?.file_id === d.file_id ? 'font-bold text-black' : 'text-gray-700'}`}>
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <FileText size={16} className={`shrink-0 ${selectedDataset?.file_id === d.file_id ? 'text-black' : 'text-gray-400'}`} />
+                                    <div className="min-w-0 flex-1">
+                                        <div
+                                            className={`text-sm truncate ${selectedDataset?.file_id === d.file_id ? 'font-bold text-black' : 'text-gray-700'}`}
+                                            title={d.filename}
+                                        >
                                             {d.filename}
                                         </div>
-                                        <div className="text-[10px] text-gray-400 font-mono">
+                                        <div className="text-[10px] text-gray-400 font-mono truncate">
                                             {d.rows} rows • {new Date(d.uploaded_at).toLocaleDateString()}
                                         </div>
                                     </div>
