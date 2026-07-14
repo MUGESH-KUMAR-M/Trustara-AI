@@ -37,12 +37,7 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
         try {
             let data = await projectAPI.list()
 
-            // INNOVATION: Auto-create project for new users to prevent API locks
-            if (!data || data.length === 0) {
-                console.log("No projects found. Auto-creating default project...")
-                await projectAPI.create("Default Project", "Auto-created workspace")
-                data = await projectAPI.list()
-            }
+            // Auto-create removed
 
             setProjects(data)
 

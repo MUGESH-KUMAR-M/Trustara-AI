@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -12,11 +12,11 @@ import DatasetSelector from '@/components/DatasetSelector'
 /* helpers */
 function StatBadge({ label, value, color = 'blue' }: { label: string; value: string | number; color?: string }) {
   const map: Record<string, string> = {
-    blue: 'bg-blue-50 text-blue-700 border-blue-100',
-    green: 'bg-green-50 text-green-700 border-green-100',
-    purple: 'bg-purple-50 text-purple-700 border-purple-100',
-    yellow: 'bg-yellow-50 text-yellow-700 border-yellow-100',
-    red: 'bg-red-50 text-red-700 border-red-100',
+    blue: 'bg-black text-white border-black',
+    green: 'bg-black text-white border-black',
+    purple: 'bg-black text-white border-black',
+    yellow: 'bg-black text-white border-black',
+    red: 'bg-black text-white border-black',
   }
   return (
     <div className={`px-3 py-2 rounded-xl border text-center ${map[color] ?? map.blue}`}>
@@ -32,7 +32,7 @@ function ImportanceBar({ label, value, max }: { label: string; value: number; ma
     <div className="flex items-center gap-3 text-sm">
       <span className="w-36 shrink-0 font-mono text-xs truncate" title={label}>{label}</span>
       <div className="flex-1 bg-gray-100 rounded-full h-2">
-        <div className="h-2 rounded-full bg-indigo-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-2 rounded-full bg-black transition-all duration-500" style={{ width: `${pct}%` }} />
       </div>
       <span className="w-12 text-right text-xs font-bold text-gray-600">{(value * 100).toFixed(1)}%</span>
     </div>
@@ -167,7 +167,7 @@ export default function ModelsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Model list */}
         <div className="lg:col-span-1 space-y-4">
-          <h2 className="font-bold text-lg flex items-center gap-2"><Cpu className="w-5 h-5 text-indigo-500" /> Trained Models</h2>
+          <h2 className="font-bold text-lg flex items-center gap-2"><Cpu className="w-5 h-5 text-black" /> Trained Models</h2>
           {loadingModels ? (
             <div className="flex justify-center py-10"><Loader2 className="animate-spin text-gray-400" /></div>
           ) : models.length === 0 ? (
@@ -177,13 +177,13 @@ export default function ModelsPage() {
               {models.map((m: any) => (
                 <div key={m.model_id}
                   onClick={() => { setSelectedModelId(m.model_id); setTab('predict') }}
-                  className={`card-custom p-4 cursor-pointer transition-all hover:shadow-md ${selectedModelId === m.model_id ? 'ring-2 ring-indigo-500 border-indigo-200' : ''}`}>
+                  className={`card-custom p-4 cursor-pointer transition-all hover:shadow-md ${selectedModelId === m.model_id ? 'ring-2 ring-black border-gray-200' : ''}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <span className="font-black text-sm bg-black text-white px-2 py-0.5 rounded-full">{m.model_type}</span>
                     <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${m.problem_type === 'classification' ? 'bg-blue-50 text-blue-700 border-blue-100' : 'bg-orange-50 text-orange-700 border-orange-100'}`}>{m.problem_type}</span>
                   </div>
                   <div className="text-xs font-mono text-gray-400">{m.model_id}</div>
-                  {m.performance && <div className="mt-1 text-xs font-bold text-indigo-700">{perfLabel(m.performance)}</div>}
+                  {m.performance && <div className="mt-1 text-xs font-bold text-black">{perfLabel(m.performance)}</div>}
                   <div className="text-xs text-gray-400 mt-1">{m.created_at?.slice(0, 16)}</div>
                 </div>
               ))}
@@ -207,12 +207,28 @@ export default function ModelsPage() {
           {tab === 'train' && (
             <div className="space-y-6 animate-in fade-in">
               <div className="card-custom p-8">
-                <h2 className="text-xl font-bold mb-6 flex items-center gap-2"><Zap className="text-yellow-500" /> Auto-ML Training</h2>
-                <form onSubmit={handleTrain} className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-bold mb-2">Dataset</label>
+                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2"><Zap className="text-black" /> Auto-ML Training</h2>
+                  <div className="w-full md:w-72">
                     <DatasetSelector onSelect={setFileId} currentFileId={fileId || undefined} />
                   </div>
+                </div>
+
+                {!fileId ? (
+                  <div className="py-16 text-center border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center">
+                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Activity className="w-8 h-8 text-gray-300" />
+                    </div>
+                    <h3 className="text-xl font-black text-black mb-2">No Dataset Selected</h3>
+                    <p className="text-gray-500 text-sm mb-6 max-w-sm">
+                      You must upload or select a dataset to configure training features and start Auto-ML.
+                    </p>
+                    <a href="/upload" className="btn-primary inline-flex items-center gap-2">
+                       Go to Data Upload
+                    </a>
+                  </div>
+                ) : (
+                <form onSubmit={handleTrain} className="space-y-6">
 
                   {columns.length > 0 && (
                     <>
@@ -229,14 +245,14 @@ export default function ModelsPage() {
                         <div>
                           <div className="flex items-center justify-between mb-2">
                             <label className="text-sm font-bold">Feature Columns</label>
-                            <button type="button" onClick={handleSelectAll} className="text-xs text-indigo-600 font-bold hover:underline">
+                            <button type="button" onClick={handleSelectAll} className="text-xs text-black font-bold hover:underline">
                               {featureCols.length === availableCols.length ? 'Deselect all' : 'Select all'}
                             </button>
                           </div>
                           <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 bg-gray-50 rounded-xl border">
                             {availableCols.map(col => (
                               <button type="button" key={col} onClick={() => toggleFeature(col)}
-                                className={`px-3 py-1 rounded-full text-xs font-bold border transition-all ${featureCols.includes(col) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'}`}>
+                                className={`px-3 py-1 rounded-full text-xs font-bold border transition-all ${featureCols.includes(col) ? 'bg-black text-white border-black' : 'bg-white text-gray-600 border-gray-200 hover:border-black/30'}`}>
                                 {col}
                               </button>
                             ))}
@@ -279,7 +295,7 @@ export default function ModelsPage() {
                     </div>
                     <div className="flex items-center mt-4">
                       <label className="flex items-center gap-3 cursor-pointer">
-                        <div className={`w-10 h-6 rounded-full transition-all relative shrink-0 ${enableTemporal ? 'bg-purple-600' : 'bg-gray-200'}`}>
+                        <div className={`w-10 h-6 rounded-full transition-all relative shrink-0 ${enableTemporal ? 'bg-black' : 'bg-gray-200'}`}>
                           <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-all ${enableTemporal ? 'translate-x-4' : ''}`} />
                         </div>
                         <input type="checkbox" className="hidden" checked={enableTemporal} onChange={() => setEnableTemporal(v => !v)} />
@@ -299,12 +315,13 @@ export default function ModelsPage() {
                     {training ? <><Loader2 className="animate-spin w-5 h-5" /> Training...</> : <><Play className="w-5 h-5" /> Start Auto-ML</>}
                   </button>
                 </form>
+                )}
               </div>
 
               {trainResult && (
-                <div className="card-custom p-8 border-t-4 border-t-green-500 animate-in fade-in">
+                <div className="card-custom p-8 border-t-4 border-t-black animate-in fade-in">
                   <div className="flex items-center gap-3 mb-6">
-                    <CheckCircle2 className="w-6 h-6 text-green-600" />
+                    <CheckCircle2 className="w-6 h-6 text-black" />
                     <h3 className="text-xl font-bold">Training Complete</h3>
                     <span className="ml-auto font-mono text-xs bg-gray-100 px-2 py-1 rounded">{trainResult.model_id}</span>
                   </div>
@@ -320,7 +337,7 @@ export default function ModelsPage() {
 
                   {trainResult.feature_importance && (
                     <div className="mb-6">
-                      <h4 className="font-bold text-sm mb-3 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-indigo-500" /> Feature Importance</h4>
+                      <h4 className="font-bold text-sm mb-3 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-black" /> Feature Importance</h4>
                       <div className="space-y-2">
                         {(() => {
                           const entries = Object.entries(trainResult.feature_importance) as [string, number][]
@@ -356,28 +373,36 @@ export default function ModelsPage() {
           {tab === 'predict' && (
             <div className="space-y-6 animate-in fade-in">
               {!selectedModelId ? (
-                <div className="card-custom p-16 text-center border-2 border-dashed border-gray-200">
-                  <Brain className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500 font-medium">Select a model from the list to run predictions</p>
+                <div className="card-custom p-16 text-center border-2 border-dashed border-gray-200 flex flex-col items-center justify-center min-h-[400px]">
+                  <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Brain className="w-8 h-8 text-gray-300" />
+                  </div>
+                  <h3 className="text-xl font-black text-black mb-2">No Model Selected</h3>
+                  <p className="text-gray-500 text-sm font-medium max-w-sm mx-auto mb-6">
+                    Train a new model or select an existing one from the left sidebar to run explainable predictions.
+                  </p>
+                  <button onClick={() => setTab('train')} className="btn-primary inline-flex items-center gap-2">
+                    <Activity className="w-4 h-4" /> Go to Training
+                  </button>
                 </div>
               ) : loadingInfo ? (
                 <div className="card-custom p-16 flex justify-center"><Loader2 className="animate-spin text-gray-400 w-8 h-8" /></div>
               ) : (
                 <>
                   {modelInfo && (
-                    <div className="card-custom p-5 flex flex-wrap items-center gap-6 border-l-4 border-l-indigo-500">
+                    <div className="card-custom p-5 flex flex-wrap items-center gap-6 border-l-4 border-l-black">
                       <div><div className="text-xs text-gray-400">Model</div><div className="font-black">{modelInfo.model_type}</div></div>
                       <div><div className="text-xs text-gray-400">Type</div><div className="font-bold">{modelInfo.problem_type}</div></div>
                       <div><div className="text-xs text-gray-400">Target</div><div className="font-bold">{modelInfo.target_column || '—'}</div></div>
                       <div><div className="text-xs text-gray-400">Features</div><div className="font-bold">{modelInfo.feature_columns?.length ?? '?'}</div></div>
-                      {modelInfo.performance && <div className="ml-auto font-bold text-indigo-700 text-sm">{perfLabel(modelInfo.performance)}</div>}
+                      {modelInfo.performance && <div className="ml-auto font-bold text-black text-sm">{perfLabel(modelInfo.performance)}</div>}
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Feature inputs */}
                     <div className="card-custom p-6">
-                      <h3 className="font-bold mb-4 flex items-center gap-2"><Target className="w-5 h-5 text-indigo-500" /> Input Features</h3>
+                      <h3 className="font-bold mb-4 flex items-center gap-2"><Target className="w-5 h-5 text-black" /> Input Features</h3>
                       {Object.keys(featureInputs).length === 0 ? (
                         <p className="text-sm text-gray-400">No feature columns found for this model.</p>
                       ) : (
@@ -405,7 +430,7 @@ export default function ModelsPage() {
 
                     {/* Result */}
                     <div className="card-custom p-6">
-                      <h3 className="font-bold mb-4 flex items-center gap-2"><TrendingUp className="w-5 h-5 text-green-500" /> Result</h3>
+                      <h3 className="font-bold mb-4 flex items-center gap-2"><TrendingUp className="w-5 h-5 text-black" /> Result</h3>
                       {!prediction ? (
                         <div className="h-64 flex flex-col items-center justify-center text-gray-300">
                           <Play className="w-12 h-12 mb-2 opacity-30" />
@@ -413,13 +438,13 @@ export default function ModelsPage() {
                         </div>
                       ) : (
                         <div className="space-y-5">
-                          <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
-                            <div className="text-xs font-bold text-indigo-500 uppercase mb-1">Prediction</div>
-                            <div className="text-3xl font-black text-indigo-800">
+                          <div className="p-4 bg-gray-100 border border-gray-200 rounded-xl">
+                            <div className="text-xs font-bold text-gray-500 uppercase mb-1">Prediction</div>
+                            <div className="text-3xl font-black text-black">
                               {Array.isArray(prediction.prediction) ? prediction.prediction[0] : prediction.prediction}
                             </div>
                             {prediction.confidence != null && (
-                              <div className="text-sm text-indigo-600 mt-1">
+                              <div className="text-sm text-gray-600 mt-1">
                                 Confidence: {(Array.isArray(prediction.confidence) ? prediction.confidence[0] * 100 : prediction.confidence * 100).toFixed(1)}%
                               </div>
                             )}
@@ -458,7 +483,7 @@ export default function ModelsPage() {
                                   .map(([feat, val]: any) => (
                                     <div key={feat} className="flex justify-between text-xs px-2 py-1 rounded bg-gray-50">
                                       <span className="font-mono">{feat}</span>
-                                      <span className={`font-bold ${val >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                      <span className={`font-bold ${val >= 0 ? 'text-black' : 'text-black'}`}>
                                         {val >= 0 ? '+' : ''}{val.toFixed(4)}
                                       </span>
                                     </div>

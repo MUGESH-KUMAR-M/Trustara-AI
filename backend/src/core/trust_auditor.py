@@ -35,7 +35,7 @@ class TrustAuditor:
     def _generate_session_id(self) -> str:
         """Generate unique session ID"""
         timestamp = datetime.now().isoformat()
-        return hashlib.md5(f"{self.project_name}_{timestamp}".encode()).hexdigest()[:12]
+        return hashlib.sha256(f"{self.project_name}_{timestamp}".encode()).hexdigest()[:12]
     
     def log_data_upload(self, filepath: str, df: pd.DataFrame) -> str:
         """Log initial data upload"""
@@ -458,17 +458,17 @@ class TrustAuditor:
         # Use first 1000 rows for speed
         sample = df.head(1000)
         data_str = pd.util.hash_pandas_object(sample).sum()
-        return hashlib.md5(str(data_str).encode()).hexdigest()[:16]
+        return hashlib.sha256(str(data_str).encode()).hexdigest()[:16]
     
     def _generate_model_hash(self, model_type: str, hyperparams: Dict, data_hash: str) -> str:
         """Generate unique hash for model"""
         combined = f"{model_type}_{json.dumps(hyperparams, sort_keys=True)}_{data_hash}"
-        return hashlib.md5(combined.encode()).hexdigest()[:16]
+        return hashlib.sha256(combined.encode()).hexdigest()[:16]
     
     def _generate_prediction_id(self) -> str:
         """Generate unique prediction ID"""
         timestamp = datetime.now().isoformat()
-        return hashlib.md5(f"{self.session_id}_{timestamp}".encode()).hexdigest()[:12]
+        return hashlib.sha256(f"{self.session_id}_{timestamp}".encode()).hexdigest()[:12]
     
     def _load_audit_log(self):
         """Load audit log from disk if it exists"""

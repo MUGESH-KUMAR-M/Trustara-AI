@@ -110,6 +110,13 @@ export const dataAPI = {
     return response.data
   },
 
+  loadBenchmark: async (datasetName: string, projectId?: string) => {
+    const response = await api.post(`/api/data/load-benchmark/${datasetName}`, null, {
+      params: projectId ? { project_id: projectId } : {}
+    })
+    return response.data
+  },
+
   cleanData: async (fileId: string, aggressive: boolean = false) => {
     const response = await api.post(`/api/data/clean/${fileId}`, null, {
       params: { aggressive },
@@ -379,6 +386,119 @@ export const auditAPI = {
     const response = await api.get(`/api/audit/lineage/model/${projectId}/${modelHash}`)
     return response.data
   },
+}
+
+// Visualization endpoints
+export const visualizationAPI = {
+  getArchitectureDiagram: async (format: 'png' | 'base64' | 'html' = 'base64') => {
+    if (format === 'png') {
+      const response = await api.get('/api/visualizations/architecture-diagram', {
+        params: { format },
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get('/api/visualizations/architecture-diagram', {
+        params: { format }
+      })
+      return response.data
+    }
+  },
+
+  getTrustBreakdown: async (fileId: string, format: 'png' | 'base64' | 'json' = 'base64') => {
+    if (format === 'png') {
+      const response = await api.get(`/api/visualizations/trust-breakdown/${fileId}`, {
+        params: { format },
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get(`/api/visualizations/trust-breakdown/${fileId}`, {
+        params: { format }
+      })
+      return response.data
+    }
+  },
+
+  getFeatureImportance: async (fileId: string, targetColumn?: string, format: 'png' | 'base64' | 'json' = 'base64') => {
+    const params: any = { format }
+    if (targetColumn) params.target_column = targetColumn
+
+    if (format === 'png') {
+      const response = await api.get(`/api/visualizations/feature-importance/${fileId}`, {
+        params,
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get(`/api/visualizations/feature-importance/${fileId}`, {
+        params
+      })
+      return response.data
+    }
+  },
+
+  getMLPipeline: async (fileId: string, format: 'png' | 'base64' | 'json' = 'base64') => {
+    if (format === 'png') {
+      const response = await api.get(`/api/visualizations/ml-pipeline/${fileId}`, {
+        params: { format },
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get(`/api/visualizations/ml-pipeline/${fileId}`, {
+        params: { format }
+      })
+      return response.data
+    }
+  },
+
+  getTemporalShap: async (modelId: string, epochs: number = 10, format: 'png' | 'base64' | 'json' = 'base64') => {
+    if (format === 'png') {
+      const response = await api.get(`/api/visualizations/temporal-shap/${modelId}`, {
+        params: { format, epochs },
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get(`/api/visualizations/temporal-shap/${modelId}`, {
+        params: { format, epochs }
+      })
+      return response.data
+    }
+  },
+
+  getFairnessAnalysis: async (fileId: string, targetColumn: string, sensitiveAttribute: string, format: 'png' | 'base64' | 'json' = 'base64') => {
+    const params = { format, target_column: targetColumn, sensitive_attribute: sensitiveAttribute }
+
+    if (format === 'png') {
+      const response = await api.get(`/api/visualizations/fairness-analysis/${fileId}`, {
+        params,
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get(`/api/visualizations/fairness-analysis/${fileId}`, {
+        params
+      })
+      return response.data
+    }
+  },
+
+  getTrustRadar: async (projectId: string, format: 'png' | 'base64' | 'json' = 'base64') => {
+    if (format === 'png') {
+      const response = await api.get(`/api/visualizations/trust-radar/${projectId}`, {
+        params: { format },
+        responseType: 'blob'
+      })
+      return response.data
+    } else {
+      const response = await api.get(`/api/visualizations/trust-radar/${projectId}`, {
+        params: { format }
+      })
+      return response.data
+    }
+  }
 }
 
 export default api

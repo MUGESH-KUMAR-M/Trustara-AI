@@ -12,6 +12,12 @@ from sklearn.preprocessing import LabelEncoder
 import logging
 from src.utils.pareto_optimizer import ParetoOptimizer
 
+try:
+    from fairlearn.reductions import ExponentiatedGradient, DemographicParity, EqualizedOdds
+    HAS_FAIRLEARN = True
+except ImportError:
+    HAS_FAIRLEARN = False
+
 logger = logging.getLogger(__name__)
 
 
@@ -237,6 +243,50 @@ class FairFeatureEngineer:
                 )
             }
         }
+
+    def apply_active_mitigation(
+        self,
+        estimator,
+        X_train: pd.DataFrame,
+        y_train: pd.Series,
+        sensitive_train: pd.Series,
+        constraint: str = "demographic_parity"
+    ):
+        """
+        Apply active bias mitigation when passive feature suppression fails.
+        Wraps the given estimator with Fairlearn's ExponentiatedGradient.
+        
+        Args:
+            estimator: Base estimator (e.g., RandomForestClassifier)
+            X_train: Training features
+            y_train: Training labels
+            sensitive_train: Sensitive attribute data for training
+            constraint: 'demographic_parity' or 'equalized_odds'
+            
+        Returns:
+            Fitted mitigated model.
+        """
+        if not HAS_FAIRLEARN:
+            logger.warning("Fairlearn is not installed. Active mitigation cannot be applied. Install with `pip install fairlearn`.")
+            return estimator
+            
+        logger.info(f"Applying active mitigation ({constraint}) using ExponentiatedGradient...")
+        
+        if constraint == "equalized_odds":
+            fair_constraint = EqualizedOdds()
+        else:
+            fair_constraint = DemographicParity()
+            
+        mitigator = ExponentiatedGradient(
+            estimator=estimator,
+            constraints=fair_constraint,
+            eps=0.01,
+            max_iter=50
+        )
+        
+        mitigator.fit(X_train, y_train, sensitive_features=sensitive_train)
+        logger.info("✓ Active mitigation applied successfully.")
+        return mitigator
 
     # Deprecated: _build_pareto_frontier is now handled by ParetoOptimizer, 
     # but we keep the method signature compatibility if needed or redirect logic.

@@ -49,6 +49,7 @@ class ExplainableModelBuilder:
         self.scaler = None
         self.label_encoder = None  # For target
         self.label_encoders = {}   # For features
+        self._medians = {}         # For NaNs
         self.explainer = None
         self.shap_values = None
         self.model_card = {}
@@ -183,8 +184,11 @@ class ExplainableModelBuilder:
             self.label_encoders[col] = le
         
         # Impute NaN in numeric columns with median before scaling
+        if not hasattr(self, '_medians'):
+            self._medians = {}
         for col in X_processed.select_dtypes(include=['number']).columns:
             median_val = X_processed[col].median()
+            self._medians[col] = median_val
             X_processed[col] = X_processed[col].fillna(median_val)
         
         # Scale numeric features — force float64 before fitting to avoid numpy 2.x
@@ -201,8 +205,8 @@ class ExplainableModelBuilder:
         if hasattr(y_processed.dtype, 'numpy_dtype'):
             y_processed = y_processed.astype(y_processed.dtype.numpy_dtype)
 
-        if self.problem_type == 'classification' and y_processed.dtype == object:
-            # String / object target → LabelEncode to integer
+        if self.problem_type == 'classification' and (y_processed.dtype == object or str(y_processed.dtype) == 'category' or pd.api.types.is_string_dtype(y_processed)):
+            # String / object / categorical target → LabelEncode to integer
             self.label_encoder = LabelEncoder()
             y_processed = self.label_encoder.fit_transform(y_processed.astype(str))
         elif self.problem_type == 'classification':
@@ -231,7 +235,25 @@ class ExplainableModelBuilder:
                     # This is just for the temporal simulation to avoid crashing
                     # since it's a slice of the original data, it shouldn't have unseen labels.
                     X_proc[col] = 0
+                    
+        # Apply the exact same dtype normalization to avoid scaler crashes
+        for col in list(X_proc.columns):
+            col_dtype = X_proc[col].dtype
+            if hasattr(col_dtype, 'numpy_dtype'):
+                try:
+                    X_proc[col] = X_proc[col].astype(col_dtype.numpy_dtype)
+                except Exception:
+                    X_proc[col] = X_proc[col].astype(str)
+            elif col_dtype.kind == 'M':  # datetime64
+                X_proc[col] = X_proc[col].astype('int64').astype(float) / 1e9
+            elif col_dtype.kind == 'm':  # timedelta64
+                X_proc[col] = X_proc[col].dt.total_seconds()
         
+        # Impute NaN in numeric columns with training median before scaling
+        for col in X_proc.select_dtypes(include=['number']).columns:
+            if col in self._medians:
+                X_proc[col] = X_proc[col].fillna(self._medians[col])
+                
         # Scale numeric features
         if self.scaler:
             X_proc = self.scaler.transform(X_proc)

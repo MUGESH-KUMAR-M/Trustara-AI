@@ -2688,6 +2688,27 @@
         "race"
       ],
       "feature_count": 14
+    },
+    {
+      "timestamp": "2026-03-17T10:22:29.503723",
+      "session_id": "620f04df58c3",
+      "action": "USER_DECISION",
+      "decision_type": "EDA_ANALYSIS",
+      "description": "Performed automated EDA on dataset 39e867f8",
+      "rationale": "Automated insight generation"
+    },
+    {
+      "timestamp": "2026-03-17T10:22:31.171671",
+      "session_id": "620f04df58c3",
+      "action": "BIAS_CHECK",
+      "data_hash": "39e867f8",
+      "bias_metrics": {
+        "missing_total": 6464,
+        "outlier_columns": 6,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
     }
   ],
   "data_lineage": {

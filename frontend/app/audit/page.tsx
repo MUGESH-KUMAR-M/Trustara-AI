@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -46,12 +46,12 @@ function ComplianceRing({ score, status }: { score: number; status: string }) {
 
 function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
   const map: Record<string, string> = {
-    blue:   'bg-blue-50 text-blue-600',
-    purple: 'bg-purple-50 text-purple-600',
-    green:  'bg-green-50 text-green-600',
-    orange: 'bg-orange-50 text-orange-600',
-    rose:   'bg-rose-50 text-rose-600',
-    teal:   'bg-teal-50 text-teal-600',
+    blue:   'bg-black text-white',
+    purple: 'bg-black text-white',
+    green:  'bg-black text-white',
+    orange: 'bg-black text-white',
+    rose:   'bg-black text-white',
+    teal:   'bg-black text-white',
   }
   return (
     <div className="card-custom p-5">
@@ -277,7 +277,7 @@ export default function AuditPage() {
 
           {/* CTA */}
           <div className="card-custom p-10 text-center bg-black text-white relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/30 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-br from-gray-900/30 to-transparent pointer-events-none" />
             <h2 className="text-3xl font-black mb-3 relative z-10">Trusted Decision Framework</h2>
             <p className="text-gray-400 mb-8 max-w-xl mx-auto relative z-10">
               This audit trail provides a verifiable record of all data transformations and model decisions, meeting industry standards for AI transparency.
@@ -317,7 +317,7 @@ export default function AuditPage() {
                       <div className="mt-3 pt-3 border-t border-gray-200 flex items-center gap-4">
                         <span className="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-500">{ev.data_hash}</span>
                         <button onClick={() => traceFromTimeline(ev.data_hash)}
-                          className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                          className="text-xs font-bold text-black hover:text-gray-600 flex items-center gap-1">
                           <Search className="w-3 h-3" /> Trace Lineage
                         </button>
                       </div>

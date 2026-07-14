@@ -1,12 +1,12 @@
 """
-PostgreSQL Database Manager
+PostgreSQL Database Manager (Async)
 """
 
 import os
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, scoped_session
-from sqlalchemy.ext.declarative import declarative_base
-from contextlib import contextmanager
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.orm import declarative_base
+from contextlib import asynccontextmanager
 import logging
 
 logger = logging.getLogger(__name__)
@@ -14,11 +14,14 @@ logger = logging.getLogger(__name__)
 # Database Configuration
 DATABASE_URL = os.getenv(
     'DATABASE_URL',
-    'postgresql://postgres:mugesh@localhost:5432/trustai_db'
+    'postgresql+asyncpg://postgres:mugesh@localhost:5432/trustai_db'
 )
 
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+
 # Create engine
-engine = create_engine(
+engine = create_async_engine(
     DATABASE_URL,
     pool_size=10,
     max_overflow=20,
@@ -27,7 +30,12 @@ engine = create_engine(
 )
 
 # Create session factory
-SessionLocal = scoped_session(sessionmaker(autocommit=False, autoflush=False, bind=engine))
+SessionLocal = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    autocommit=False,
+    autoflush=False
+)
 
 # Base class for ORM models
 Base = declarative_base()
@@ -42,7 +50,7 @@ class DatabaseManager:
         self.engine = engine
         self.SessionLocal = SessionLocal
     
-    def init_db(self):
+    async def init_db(self):
         """
         Initialize database - create all tables
         """
@@ -53,19 +61,15 @@ class DatabaseManager:
             with open(schema_path, 'r') as f:
                 schema_sql = f.read()
 
-            # Split SQL into individual statements, respecting dollar-quoted blocks ($$...$$)
-            # which are used by PostgreSQL for function bodies and must NOT be split on ';'
             statements = self._split_sql_statements(schema_sql)
 
-            with self.engine.connect() as conn:
+            async with self.engine.begin() as conn:
                 for statement in statements:
                     if not statement.strip():
                         continue
                     try:
-                        conn.execute(text(statement))
-                        conn.commit()
+                        await conn.execute(text(statement))
                     except Exception as e:
-                        conn.rollback()  # clear the aborted-transaction state
                         logger.warning(f"Statement execution warning: {e}\n\n[SQL: {statement}]")
 
             logger.info("✓ Database schema initialized")
@@ -78,9 +82,7 @@ class DatabaseManager:
     @staticmethod
     def _split_sql_statements(sql: str) -> list:
         """
-        Split a SQL script into individual statements, correctly handling
-        PostgreSQL dollar-quoted strings ($$...$$) so that semicolons inside
-        function bodies are not treated as statement terminators.
+        Split a SQL script into individual statements
         """
         statements = []
         current = []
@@ -88,7 +90,6 @@ class DatabaseManager:
 
         i = 0
         while i < len(sql):
-            # Detect start/end of $$ dollar-quote block
             if sql[i:i+2] == '$$':
                 in_dollar_quote = not in_dollar_quote
                 current.append('$$')
@@ -106,89 +107,80 @@ class DatabaseManager:
             current.append(sql[i])
             i += 1
 
-        # Catch any trailing statement without a final semicolon
         stmt = ''.join(current).strip()
         if stmt:
             statements.append(stmt)
 
         return statements
     
-    @contextmanager
-    def get_session(self):
+    @asynccontextmanager
+    async def get_session(self):
         """
         Get database session (context manager)
-        
-        Usage:
-            with db_manager.get_session() as session:
-                session.query(...)
         """
-        session = self.SessionLocal()
-        try:
-            yield session
-            session.commit()
-        except Exception as e:
-            session.rollback()
-            logger.error(f"Database error: {e}")
-            raise
-        finally:
-            session.close()
+        async with self.SessionLocal() as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception as e:
+                await session.rollback()
+                logger.error(f"Database error: {e}")
+                raise
     
-    def execute_query(self, query: str, params: dict = None):
+    async def execute_query(self, query: str, params: dict = None):
         """
         Execute raw SQL query
         """
         try:
-            with self.engine.connect() as conn:
-                result = conn.execute(text(query), params or {})
-                conn.commit()
+            async with self.engine.begin() as conn:
+                result = await conn.execute(text(query), params or {})
                 return result
         except Exception as e:
             logger.error(f"Query execution error: {e}")
             raise
     
-    def fetch_one(self, query: str, params: dict = None):
+    async def fetch_one(self, query: str, params: dict = None):
         """
         Fetch single row
         """
         try:
-            with self.engine.connect() as conn:
-                result = conn.execute(text(query), params or {})
+            async with self.engine.connect() as conn:
+                result = await conn.execute(text(query), params or {})
                 return result.fetchone()
         except Exception as e:
             logger.error(f"Fetch error: {e}")
             return None
     
-    def fetch_all(self, query: str, params: dict = None):
+    async def fetch_all(self, query: str, params: dict = None):
         """
         Fetch all rows
         """
         try:
-            with self.engine.connect() as conn:
-                result = conn.execute(text(query), params or {})
+            async with self.engine.connect() as conn:
+                result = await conn.execute(text(query), params or {})
                 return result.fetchall()
         except Exception as e:
             logger.error(f"Fetch error: {e}")
             return []
     
-    def check_connection(self):
+    async def check_connection(self):
         """
         Check if database is accessible
         """
         try:
-            with self.engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
+            async with self.engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
             logger.info("✓ Database connection successful")
             return True
         except Exception as e:
             logger.error(f"✗ Database connection failed: {e}")
             return False
     
-    def close(self):
+    async def close(self):
         """
         Close all connections
         """
-        self.SessionLocal.remove()
-        self.engine.dispose()
+        await self.engine.dispose()
         logger.info("Database connections closed")
 
 
@@ -196,12 +188,12 @@ class DatabaseManager:
 db_manager = DatabaseManager()
 
 
-def get_db():
+async def get_db():
     """
     Dependency for FastAPI routes
     """
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    async with SessionLocal() as db:
+        try:
+            yield db
+        finally:
+            await db.close()

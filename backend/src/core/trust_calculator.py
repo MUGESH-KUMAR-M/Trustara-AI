@@ -43,7 +43,8 @@ class TrustCalculator:
         model_performance_score: float,
         explainability_score: float,
         fairness_score: float,
-        user_confidence_score: float
+        user_confidence_score: float,
+        is_regression: bool = False
     ) -> Dict:
         """
         Calculate weighted trust score
@@ -60,13 +61,26 @@ class TrustCalculator:
             }
         """
         
+        # Adjust weights if regression
+        current_weights = self.weights.copy()
+        if is_regression:
+            fairness_weight = current_weights.pop('fairness')
+            # Redistribute fairness weight proportionally among others
+            total_remaining = sum(current_weights.values())
+            for k in current_weights:
+                current_weights[k] += fairness_weight * (current_weights[k] / total_remaining)
+            
+            fairness_score = 0.0 # Will not be used in calculation
+        else:
+            current_weights = self.weights
+            
         # Calculate weighted average
         overall_score = (
-            data_quality_score * self.weights['data_quality'] +
-            model_performance_score * self.weights['model_performance'] +
-            explainability_score * self.weights['explainability'] +
-            fairness_score * self.weights['fairness'] +
-            user_confidence_score * self.weights['user_confidence']
+            data_quality_score * current_weights.get('data_quality', 0) +
+            model_performance_score * current_weights.get('model_performance', 0) +
+            explainability_score * current_weights.get('explainability', 0) +
+            (fairness_score * current_weights.get('fairness', 0) if not is_regression else 0) +
+            user_confidence_score * current_weights.get('user_confidence', 0)
         )
         
         # Ensure 0-100 range
@@ -79,30 +93,32 @@ class TrustCalculator:
         breakdown = {
             'data_quality': {
                 'score': data_quality_score,
-                'weight': self.weights['data_quality'],
-                'contribution': data_quality_score * self.weights['data_quality']
+                'weight': current_weights.get('data_quality', 0),
+                'contribution': data_quality_score * current_weights.get('data_quality', 0)
             },
             'model_performance': {
                 'score': model_performance_score,
-                'weight': self.weights['model_performance'],
-                'contribution': model_performance_score * self.weights['model_performance']
+                'weight': current_weights.get('model_performance', 0),
+                'contribution': model_performance_score * current_weights.get('model_performance', 0)
             },
             'explainability': {
                 'score': explainability_score,
-                'weight': self.weights['explainability'],
-                'contribution': explainability_score * self.weights['explainability']
-            },
-            'fairness': {
-                'score': fairness_score,
-                'weight': self.weights['fairness'],
-                'contribution': fairness_score * self.weights['fairness']
+                'weight': current_weights.get('explainability', 0),
+                'contribution': explainability_score * current_weights.get('explainability', 0)
             },
             'user_confidence': {
                 'score': user_confidence_score,
-                'weight': self.weights['user_confidence'],
-                'contribution': user_confidence_score * self.weights['user_confidence']
+                'weight': current_weights.get('user_confidence', 0),
+                'contribution': user_confidence_score * current_weights.get('user_confidence', 0)
             }
         }
+        
+        if not is_regression:
+            breakdown['fairness'] = {
+                'score': fairness_score,
+                'weight': current_weights.get('fairness', 0),
+                'contribution': fairness_score * current_weights.get('fairness', 0)
+            }
         
         return {
             'overall_score': round(overall_score, 2),

@@ -35,7 +35,7 @@ async def register(user: UserCreate):
     """
     # Check if user exists
     check_query = "SELECT id FROM users WHERE email = :email"
-    existing_user = db_manager.fetch_one(check_query, {"email": user.email})
+    existing_user = await db_manager.fetch_one(check_query, {"email": user.email})
     
     if existing_user:
         raise HTTPException(
@@ -56,14 +56,15 @@ async def register(user: UserCreate):
     try:
         # Assuming db_manager has a method to execute and fetch one (needed for RETURNING)
         # If not, we might need to adjust or use raw connection
-        with db_manager.get_session() as session:
+        async with db_manager.get_session() as session:
             from sqlalchemy import text
-            result = session.execute(text(insert_query), {
+            result = await session.execute(text(insert_query), {
                 "email": user.email,
                 "hashed_password": hashed_password,
                 "full_name": user.full_name
-            }).fetchone()
-            session.commit()
+            })
+            result = result.fetchone()
+            await session.commit()
             
             return {
                 "id": result[0],
@@ -87,7 +88,7 @@ async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(
     """
     # Authenticate user
     query = "SELECT id, email, hashed_password FROM users WHERE email = :email"
-    user = db_manager.fetch_one(query, {"email": form_data.username})
+    user = await db_manager.fetch_one(query, {"email": form_data.username})
     
     if not user:
         raise HTTPException(

@@ -10,7 +10,7 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent.parent))
 
-from api.routes import data, eda, models, audit, trust, temporal, fairness, auth, projects
+from api.routes import data, eda, models, audit, trust, temporal, fairness, auth, projects, visualizations
 from api.middleware.cors import setup_cors
 from database.db_manager import db_manager
 
@@ -60,6 +60,7 @@ app.include_router(audit.router, prefix="/api/audit", tags=["Audit & Compliance"
 app.include_router(trust.router, prefix="/api/trust", tags=["Trust Monitoring"])
 app.include_router(temporal.router, prefix="/api/temporal", tags=["Temporal Explainer"])
 app.include_router(fairness.router, prefix="/api/fairness", tags=["Fairness Engineering"])
+app.include_router(visualizations.router, prefix="/api/visualizations", tags=["Dynamic Visualizations"])
 
 
 @app.on_event("startup")
@@ -84,12 +85,12 @@ async def startup_event():
         # Repairs state after pod restarts / emptyDir → PVC migrations.
         # ON DELETE CASCADE removes related EDA/model rows automatically.
         try:
-            rows = db_manager.fetch_all("SELECT file_id, file_path FROM datasets")
+            rows = await db_manager.fetch_all("SELECT file_id, file_path FROM datasets")
             removed = 0
             for row in rows:
                 file_id, file_path = row[0], row[1]
                 if file_path and not Path(file_path).exists():
-                    db_manager.execute_query(
+                    await db_manager.execute_query(
                         "DELETE FROM datasets WHERE file_id = :fid",
                         {"fid": file_id},
                     )

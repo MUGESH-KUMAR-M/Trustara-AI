@@ -132,12 +132,39 @@ export default function ExplorePage() {
               link.click();
               link.remove();
             }}
-            className="px-4 py-2 bg-blue-600/20 border border-blue-500/50 text-blue-400 text-[10px] font-black uppercase tracking-[0.2em] rounded-lg hover:bg-blue-600/30 transition-all"
+            className="px-4 py-2 bg-white/5 border border-white/20 text-white/70 text-[10px] font-black uppercase tracking-[0.2em] rounded-lg hover:bg-white/10 transition-all"
           >
             Generate Synthesis Report
           </button>
         </div>
       </div>
+
+      {!fileId && !data && (
+        <div className="py-20 text-center border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center">
+          <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Search className="w-8 h-8 text-gray-300" />
+          </div>
+          <h3 className="text-xl font-black text-black mb-2">No Dataset Selected</h3>
+          <p className="text-gray-500 text-sm mb-6 max-w-sm">
+            Upload a dataset to run neural analysis, explore logical schemas, and detect drift.
+          </p>
+          <a href="/upload" className="btn-primary inline-flex items-center gap-2">
+            Go to Data Upload
+          </a>
+        </div>
+      )}
+
+      {fileId && !data && !loading && (
+        <div className="py-20 text-center border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center">
+          <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <BarChart2 className="w-8 h-8 text-gray-300" />
+          </div>
+          <h3 className="text-xl font-black text-black mb-2">Ready for Neural Analysis</h3>
+          <p className="text-gray-500 text-sm mb-6 max-w-sm">
+            Click &quot;Run Neural Analysis&quot; above to synthesize the logical schema and generate autonomous EDA.
+          </p>
+        </div>
+      )}
 
       {data && (
         <div className="space-y-8 animate-slide-up">
@@ -154,7 +181,7 @@ export default function ExplorePage() {
             <div className="card-custom overflow-hidden">
               <div className="px-8 py-6 border-b border-gray-100 flex items-center justify-between">
                 <h3 className="text-xs font-black uppercase tracking-[0.2em]">Statistical Matrix</h3>
-                <div className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-widest">Numerical</div>
+                <div className="px-3 py-1 bg-gray-100 text-black rounded-full text-[10px] font-black uppercase tracking-widest">Numerical</div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
@@ -193,7 +220,7 @@ export default function ExplorePage() {
             <div className="card-custom overflow-hidden">
               <div className="px-8 py-6 border-b border-gray-100 flex items-center justify-between">
                 <h3 className="text-xs font-black uppercase tracking-[0.2em]">Categorical Matrix</h3>
-                <div className="px-3 py-1 bg-purple-50 text-purple-600 rounded-full text-[10px] font-black uppercase tracking-widest">Categorical</div>
+                <div className="px-3 py-1 bg-black text-white rounded-full text-[10px] font-black uppercase tracking-widest">Categorical</div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
@@ -244,7 +271,7 @@ export default function ExplorePage() {
                         <div className="text-[10px] font-black uppercase tracking-wider text-black">
                           {corr.feature_1} ↔ {corr.feature_2}
                         </div>
-                        <div className={`text-[10px] font-black px-2 py-0.5 rounded-full ${Math.abs(corr.correlation) > 0.7 ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
+                        <div className={`text-[10px] font-black px-2 py-0.5 rounded-full ${Math.abs(corr.correlation) > 0.7 ? 'bg-black text-white' : 'bg-gray-100 text-black'}`}>
                           {corr.strength}
                         </div>
                       </div>
@@ -303,9 +330,9 @@ export default function ExplorePage() {
                     if (count === 0) return null
                     return (
                       <span key={t} className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                        t === 'Skewed Distribution' ? 'bg-orange-100 text-orange-600' :
-                        t === 'Bimodal Distribution' ? 'bg-purple-100 text-purple-600' :
-                        'bg-gray-200 text-gray-600'
+                        t === 'Skewed Distribution' ? 'bg-black text-white' :
+                        t === 'Bimodal Distribution' ? 'bg-gray-200 text-black' :
+                        'bg-gray-100 text-gray-500'
                       }`}>{count} {t}</span>
                     )
                   })}
@@ -318,15 +345,15 @@ export default function ExplorePage() {
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <span className="text-xs font-black text-black">{p.column}</span>
                         <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black ${
-                          p.type === 'Skewed Distribution' ? 'bg-orange-100 text-orange-600' :
-                          p.type === 'Bimodal Distribution' ? 'bg-purple-100 text-purple-600' :
-                          'bg-gray-200 text-gray-600'
+                          p.type === 'Skewed Distribution' ? 'bg-black text-white' :
+                          p.type === 'Bimodal Distribution' ? 'bg-gray-200 text-black' :
+                          'bg-gray-100 text-gray-500'
                         }`}>{p.type}</span>
                       </div>
                       <p className="text-[11px] text-gray-600 leading-relaxed mb-2">{p.description}</p>
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide border-t border-gray-200 pt-2">{p.implication}</p>
                       {p.skewness != null && (
-                        <div className="mt-1.5 text-[10px] font-mono text-orange-500">skewness: {Number(p.skewness).toFixed(3)}</div>
+                        <div className="mt-1.5 text-[10px] font-mono text-gray-500">skewness: {Number(p.skewness).toFixed(3)}</div>
                       )}
                       {p.unique_ratio != null && (
                         <div className="mt-1 text-[10px] font-mono text-gray-400">unique ratio: {(Number(p.unique_ratio) * 100).toFixed(3)}%</div>
@@ -625,7 +652,7 @@ export default function ExplorePage() {
                   })}
               </div>
               {answer.code && (
-                <pre className="mt-4 bg-black p-4 rounded-lg text-sm overflow-x-auto border border-white/10 text-green-400">
+                <pre className="mt-4 bg-gray-900 p-4 rounded-lg text-sm overflow-x-auto border border-white/10 text-white font-mono">
                   {answer.code}
                 </pre>
               )}

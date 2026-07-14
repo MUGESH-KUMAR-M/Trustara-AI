@@ -17,18 +17,11 @@ function clean(text: string) {
 }
 
 function gradeColor(grade: string) {
-  const g = grade?.toLowerCase() ?? ''
-  if (g === 'excellent') return 'text-green-600 bg-green-50 border-green-200'
-  if (g === 'good')      return 'text-blue-600 bg-blue-50 border-blue-100'
-  if (g === 'fair')      return 'text-yellow-600 bg-yellow-50 border-yellow-200'
-  return 'text-red-600 bg-red-50 border-red-200'
+  return 'text-black bg-white border-black'
 }
 
 function scoreColor(s: number) {
-  if (s >= 80) return 'bg-green-500'
-  if (s >= 60) return 'bg-blue-500'
-  if (s >= 40) return 'bg-yellow-500'
-  return 'bg-red-500'
+  return 'bg-black'
 }
 
 function DimBar({ label, score, weight }: { label: string; score: number; weight: number }) {
@@ -186,9 +179,9 @@ export default function TrustPage() {
   }
 
   const trendIcon = (t: string) => {
-    if (t === 'improving') return <TrendingUp className="w-4 h-4 text-green-600" />
-    if (t === 'declining') return <TrendingDown className="w-4 h-4 text-red-600" />
-    return <Minus className="w-4 h-4 text-blue-600" />
+    if (t === 'improving') return <TrendingUp className="w-4 h-4 text-black" />
+    if (t === 'declining') return <TrendingDown className="w-4 h-4 text-black" />
+    return <Minus className="w-4 h-4 text-black" />
   }
 
   return (
@@ -206,9 +199,9 @@ export default function TrustPage() {
       </div>
 
       {/* ── Calculate Card ─────────────────────────────────── */}
-      <div className="card-custom p-8 bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-100">
+      <div className="card-custom p-8 bg-white border-black">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-blue-600 rounded-xl">
+          <div className="p-2 bg-black rounded-xl">
             <Zap className="w-5 h-5 text-white" />
           </div>
           <h2 className="text-xl font-bold">Active Monitoring Configuration</h2>
@@ -216,7 +209,7 @@ export default function TrustPage() {
 
         <div className="flex flex-wrap gap-4 items-end">
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Target Model</label>
+            <label className="text-[10px] font-bold text-black uppercase tracking-wider">Target Model</label>
             <select className="input-custom w-52"
               value={selectedModel} onChange={e => setSelectedModel(e.target.value)}>
               {models.length === 0 && <option value="">No models found</option>}
@@ -224,7 +217,7 @@ export default function TrustPage() {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Validation Set</label>
+            <label className="text-[10px] font-bold text-black uppercase tracking-wider">Validation Set</label>
             <select className="input-custom w-52"
               value={selectedFile} onChange={e => setSelectedFile(e.target.value)}>
               {files.length === 0 && <option value="">No datasets found</option>}
@@ -234,7 +227,7 @@ export default function TrustPage() {
           <button onClick={() => setShowFeedbackBuilder(v => !v)}
             className="btn-secondary flex items-center gap-2 h-[42px]">
             <Plus className="w-4 h-4" /> User Feedback
-            {userFeedback.length > 0 && <span className="ml-1 px-1.5 py-0.5 bg-blue-600 text-white text-xs rounded-full">{userFeedback.length}</span>}
+            {userFeedback.length > 0 && <span className="ml-1 px-1.5 py-0.5 bg-black text-white text-xs rounded-full">{userFeedback.length}</span>}
             {showFeedbackBuilder ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
           <button onClick={handleCalculate} disabled={calculating || !selectedModel || !selectedFile}
@@ -245,7 +238,7 @@ export default function TrustPage() {
 
         {/* Optional feedback builder */}
         {showFeedbackBuilder && (
-          <div className="mt-6 p-5 bg-white border border-blue-100 rounded-xl space-y-4 animate-in fade-in">
+          <div className="mt-6 p-5 bg-white border border-gray-200 rounded-xl space-y-4 animate-in fade-in">
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">User Feedback Items (optional — influences trust calculation)</p>
             {userFeedback.map((fb, i) => (
               <div key={i} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border text-sm">
@@ -254,7 +247,7 @@ export default function TrustPage() {
                   <div><span className="font-bold">Issue:</span> {fb.issue}</div>
                   <div><span className="font-bold">Suggestion:</span> {fb.suggestion}</div>
                 </div>
-                <button onClick={() => removeFeedbackItem(i)}><X className="w-4 h-4 text-gray-400 hover:text-red-500" /></button>
+                <button onClick={() => removeFeedbackItem(i)}><X className="w-4 h-4 text-gray-400 hover:text-black" /></button>
               </div>
             ))}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -280,9 +273,9 @@ export default function TrustPage() {
 
         {/* ── Inline Calc Result ─────────── */}
         {calcResult && (
-          <div className="mt-6 p-6 bg-white border border-blue-100 rounded-2xl shadow-sm animate-in fade-in">
+          <div className="mt-6 p-6 bg-white border border-gray-200 rounded-2xl shadow-sm animate-in fade-in">
             <div className="flex items-center gap-3 mb-5">
-              <CheckCircle2 className="w-5 h-5 text-green-600" />
+              <CheckCircle2 className="w-5 h-5 text-black" />
               <h3 className="font-bold text-lg">Audit Complete</h3>
               <span className="ml-auto text-xs text-gray-400">{new Date(calcResult.timestamp).toLocaleString()}</span>
             </div>
@@ -307,21 +300,21 @@ export default function TrustPage() {
                 <div className="space-y-3 shrink-0 min-w-[140px]">
                   <p className="text-xs font-bold text-gray-400 uppercase">Model Metrics</p>
                   {calcResult.detailed_breakdown.model_performance.r2_score != null && (
-                    <div className="text-center p-3 bg-blue-50 rounded-xl border border-blue-100">
-                      <div className="text-xs text-blue-500 font-bold">R2</div>
-                      <div className="text-lg font-black text-blue-700">{calcResult.detailed_breakdown.model_performance.r2_score.toFixed(3)}</div>
+                    <div className="text-center p-3 bg-gray-50 rounded-xl border border-gray-200">
+                      <div className="text-xs text-black font-bold">R2</div>
+                      <div className="text-lg font-black text-black">{calcResult.detailed_breakdown.model_performance.r2_score.toFixed(3)}</div>
                     </div>
                   )}
                   {calcResult.detailed_breakdown.model_performance.rmse != null && (
-                    <div className="text-center p-3 bg-orange-50 rounded-xl border border-orange-100">
-                      <div className="text-xs text-orange-500 font-bold">RMSE</div>
-                      <div className="text-lg font-black text-orange-700">{calcResult.detailed_breakdown.model_performance.rmse.toFixed(2)}</div>
+                    <div className="text-center p-3 bg-gray-50 rounded-xl border border-gray-200">
+                      <div className="text-xs text-black font-bold">RMSE</div>
+                      <div className="text-lg font-black text-black">{calcResult.detailed_breakdown.model_performance.rmse.toFixed(2)}</div>
                     </div>
                   )}
                   {calcResult.detailed_breakdown.model_performance.mae != null && (
-                    <div className="text-center p-3 bg-yellow-50 rounded-xl border border-yellow-100">
-                      <div className="text-xs text-yellow-600 font-bold">MAE</div>
-                      <div className="text-lg font-black text-yellow-700">{calcResult.detailed_breakdown.model_performance.mae.toFixed(2)}</div>
+                    <div className="text-center p-3 bg-gray-50 rounded-xl border border-gray-200">
+                      <div className="text-xs text-black font-bold">MAE</div>
+                      <div className="text-lg font-black text-black">{calcResult.detailed_breakdown.model_performance.mae.toFixed(2)}</div>
                     </div>
                   )}
                 </div>
@@ -333,8 +326,8 @@ export default function TrustPage() {
               <div className="mt-5 space-y-2">
                 <p className="text-xs font-bold text-gray-400 uppercase">Recommendations</p>
                 {calcResult.recommendations.map((r: string, i: number) => (
-                  <div key={i} className="flex items-start gap-2 p-3 bg-yellow-50 border border-yellow-100 rounded-xl text-sm text-yellow-800">
-                    <Info className="w-4 h-4 mt-0.5 shrink-0 text-yellow-500" />{clean(r)}
+                  <div key={i} className="flex items-start gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-yellow-800">
+                    <Info className="w-4 h-4 mt-0.5 shrink-0 text-black" />{clean(r)}
                   </div>
                 ))}
               </div>
@@ -352,7 +345,7 @@ export default function TrustPage() {
           <div className="card-custom p-6 bg-black text-white">
             <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-4">Monitor Status</h4>
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+              <div className="w-3 h-3 bg-black rounded-full animate-pulse" />
               <span className="font-bold">Active Engine</span>
             </div>
           </div>
@@ -403,28 +396,28 @@ export default function TrustPage() {
               <Bell className="w-5 h-5" />
               <h2 className="text-xl font-bold">Trust Alerts</h2>
               {alerts.length > 0 && (
-                <span className="w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center font-bold">{alerts.length}</span>
+                <span className="w-5 h-5 bg-black text-white rounded-full text-xs flex items-center justify-center font-bold">{alerts.length}</span>
               )}
             </div>
             <button onClick={() => { const n = !unreadOnly; setUnreadOnly(n); if (projectId) fetchAlerts(projectId, n) }}
-              className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${unreadOnly ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'}`}>
+              className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${unreadOnly ? 'bg-blue-100 text-black border-blue-200' : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'}`}>
               {unreadOnly ? 'Unread' : 'All'}
             </button>
           </div>
           {alerts.length > 0 ? (
             <div className="space-y-3">
               {alerts.map((alert: any) => (
-                <div key={alert.id} className={`p-4 rounded-xl border-2 ${alert.read ? 'bg-gray-50 border-gray-200' : alert.severity === 'high' ? 'bg-red-50 border-red-200' : 'bg-yellow-50 border-yellow-200'}`}>
+                <div key={alert.id} className={`p-4 rounded-xl border-2 ${alert.read ? 'bg-gray-50 border-gray-200' : alert.severity === 'high' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-yellow-200'}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle className={`w-4 h-4 ${alert.severity === 'high' ? 'text-red-500' : 'text-yellow-500'}`} />
+                        <AlertTriangle className={`w-4 h-4 ${alert.severity === 'high' ? 'text-black' : 'text-black'}`} />
                         <span className="text-sm font-semibold">{clean(alert.message ?? '')}</span>
                       </div>
                       <div className="text-xs text-gray-400">{alert.timestamp ? new Date(alert.timestamp).toLocaleString() : ''}</div>
                     </div>
                     {!alert.read && (
-                      <button onClick={() => markAlertRead(alert.id)} className="text-xs text-blue-600 hover:text-blue-800 font-bold shrink-0">Mark Read</button>
+                      <button onClick={() => markAlertRead(alert.id)} className="text-xs text-black hover:text-blue-800 font-bold shrink-0">Mark Read</button>
                     )}
                   </div>
                 </div>
@@ -441,7 +434,7 @@ export default function TrustPage() {
         {/* Expert Feedback */}
         <div className="card-custom p-6">
           <div className="flex items-center gap-3 mb-6">
-            <MessageSquare className="w-5 h-5 text-purple-600" />
+            <MessageSquare className="w-5 h-5 text-black" />
             <h2 className="text-xl font-bold">Expert Confidence Feedback</h2>
           </div>
           <p className="text-sm text-gray-500 mb-5 italic">
@@ -454,7 +447,7 @@ export default function TrustPage() {
               <div className="flex gap-2">
                 {[1, 2, 3, 4, 5].map(star => (
                   <button key={star} onClick={() => setFeedbackRating(star)} className="transition-transform hover:scale-110">
-                    <Star className={`w-8 h-8 ${feedbackRating >= star ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200'}`} />
+                    <Star className={`w-8 h-8 ${feedbackRating >= star ? 'text-black fill-black' : 'text-gray-200'}`} />
                   </button>
                 ))}
                 <span className="ml-2 text-sm font-bold text-gray-600 self-center">{feedbackRating}/5</span>
@@ -475,7 +468,7 @@ export default function TrustPage() {
             )}
 
             <button onClick={handleFeedback} disabled={submittingFeedback}
-              className="w-full py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition-all bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-100 disabled:opacity-50">
+              className="w-full py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition-all bg-black hover:bg-gray-800 text-white shadow-lg shadow-gray-200 disabled:opacity-50">
               {submittingFeedback ? <><Loader2 className="animate-spin w-4 h-4" /> Submitting...</> : 'Submit Expert Review'}
             </button>
           </div>

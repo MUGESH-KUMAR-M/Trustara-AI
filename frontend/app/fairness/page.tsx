@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect } from 'react'
 import { fairnessAPI, dataAPI, modelAPI } from '@/lib/api'
@@ -61,14 +61,14 @@ function BiasBar({ value }: { value: number }) {
 
 function StatCard({ label, value, sub, color = 'blue' }: { label: string; value: string | number; sub?: string; color?: string }) {
     const bg: Record<string, string> = {
-        blue: 'bg-blue-50 border-blue-100', green: 'bg-green-50 border-green-100',
+        blue: 'bg-black border-black', green: 'bg-green-50 border-green-100',
         red: 'bg-red-50 border-red-100', yellow: 'bg-yellow-50 border-yellow-100',
-        purple: 'bg-purple-50 border-purple-100', indigo: 'bg-indigo-50 border-indigo-100',
+        purple: 'bg-black border-black', indigo: 'bg-black border-black',
         gray: 'bg-gray-50 border-gray-100'
     }
     const txt: Record<string, string> = {
-        blue: 'text-blue-700', green: 'text-green-700', red: 'text-red-700',
-        yellow: 'text-yellow-700', purple: 'text-purple-700', indigo: 'text-indigo-700',
+        blue: 'text-white', green: 'text-green-700', red: 'text-red-700',
+        yellow: 'text-yellow-700', purple: 'text-white', indigo: 'text-white',
         gray: 'text-gray-700'
     }
     return (
@@ -180,8 +180,26 @@ export default function FairnessPage() {
                         Detect, debias, and audit your machine learning pipelines for algorithmic fairness.
                     </p>
                 </div>
-                <DatasetSelector onSelect={setFileId} />
+                <div className="w-full md:w-64">
+                    <DatasetSelector onSelect={setFileId} currentFileId={fileId || undefined} />
+                </div>
             </div>
+
+            {!fileId ? (
+                <div className="py-24 mt-8 text-center border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center">
+                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Scale className="w-8 h-8 text-gray-300" />
+                    </div>
+                    <h3 className="text-xl font-black text-black mb-2">No Dataset Selected</h3>
+                    <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">
+                        Upload a dataset to detect demographic bias, analyze sensitive features, and build Pareto-optimal fair models.
+                    </p>
+                    <a href="/upload" className="btn-primary inline-flex items-center gap-2">
+                        Go to Data Upload
+                    </a>
+                </div>
+            ) : (
+                <>
 
             {error && (
                 <div className="flex items-start gap-3 p-4 mb-2 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm font-medium">
@@ -196,7 +214,7 @@ export default function FairnessPage() {
                 <div className="lg:col-span-1 space-y-6">
                     <div className="card-custom p-6 sticky top-8">
                         <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                            <Wand2 className="w-5 h-5 text-blue-500" />
+                            <Wand2 className="w-5 h-5 text-black" />
                             Configuration
                         </h3>
 
@@ -258,13 +276,13 @@ export default function FairnessPage() {
                     {activeTab === 'detector' && (
                         <div className="space-y-6">
                             {biasResult ? (
-                                <div className="card-custom p-8 border-l-4 border-l-blue-500 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="card-custom p-8 border-l-4 border-l-black animate-in fade-in slide-in-from-bottom-4 duration-500">
                                     <div className="flex items-center justify-between mb-8">
                                         <h2 className="text-2xl font-bold flex items-center gap-3">
-                                            <BarChart3 className="w-7 h-7 text-blue-600" />
+                                            <BarChart3 className="w-7 h-7 text-black" />
                                             Class Imbalance Analysis
                                         </h2>
-                                        <span className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-bold border border-blue-100">
+                                        <span className="px-3 py-1 bg-gray-100 text-black rounded-full text-sm font-bold border border-gray-200">
                                             Calculated Successfully
                                         </span>
                                     </div>
@@ -275,7 +293,7 @@ export default function FairnessPage() {
                                                 <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Class Label</div>
                                                 <div className="text-2xl font-black mb-2">{label}</div>
                                                 <div className="flex items-end gap-2">
-                                                    <span className="text-3xl font-bold text-blue-600">{Number(percentage).toFixed(1)}%</span>
+                                                    <span className="text-3xl font-bold text-black">{Number(percentage).toFixed(1)}%</span>
                                                     <span className="text-gray-500 text-sm mb-1 font-medium">distribution</span>
                                                 </div>
                                             </div>
@@ -312,7 +330,7 @@ export default function FairnessPage() {
                         <div className="space-y-8 animate-in fade-in">
                             <div className="card-custom p-8">
                                 <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                                    <Fingerprint className="text-purple-500" /> Feature Fairness Analysis
+                                    <Fingerprint className="text-black" /> Feature Fairness Analysis
                                 </h2>
                                 <p className="text-gray-500 mb-6">Analyze individual features for bias amplification relative to the sensitive attribute.</p>
 
@@ -346,9 +364,9 @@ export default function FairnessPage() {
                                 )}
                             </div>
 
-                            <div className="card-custom p-8 border-t-4 border-t-purple-500">
+                            <div className="card-custom p-8 border-t-4 border-t-black">
                                 <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                                    <Scale className="text-purple-500" /> Pareto Optimization
+                                    <Scale className="text-black" /> Pareto Optimization
                                 </h2>
                                 <p className="text-gray-500 mb-6">Automatically select a subset of features that balances model utility (accuracy) and fairness.</p>
 
@@ -442,7 +460,7 @@ export default function FairnessPage() {
                                             <p className="text-sm font-bold mb-2">Pareto Frontier</p>
                                             <div className="space-y-1">
                                                 {optimizationResult.pareto_frontier.map((p: any) => (
-                                                    <div key={p.feature} className="flex items-center gap-3 text-xs px-3 py-2 bg-purple-50 border border-purple-100 rounded-lg">
+                                                    <div key={p.feature} className="flex items-center gap-3 text-xs px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg">
                                                         <span className="font-mono font-bold w-32 shrink-0">{p.feature}</span>
                                                         <div className="flex-1"><BiasBar value={p.bias} /></div>
                                                         <span className="text-gray-500 shrink-0">utility {p.utility?.toFixed(3)}</span>
@@ -461,9 +479,9 @@ export default function FairnessPage() {
 
                     {activeTab === 'counterfactual' && (
                         <div className="space-y-8 animate-in fade-in">
-                            <div className="card-custom p-8 border-t-4 border-t-indigo-500">
+                            <div className="card-custom p-8 border-t-4 border-t-black">
                                 <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
-                                    <ShieldCheck className="text-indigo-500" /> Counterfactual Fairness
+                                    <ShieldCheck className="text-black" /> Counterfactual Fairness
                                 </h2>
                                 <p className="text-gray-500 mb-6">Test whether flipping the sensitive attribute changes model predictions. High violation rate indicates the model is sensitive-attribute-dependent.</p>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -511,18 +529,18 @@ export default function FairnessPage() {
                                             <div className="flex items-center justify-between mb-4">
                                                 <h3 className="font-bold">Violation Examples</h3>
                                                 {counterfactualResult.examples.length > 5 && (
-                                                    <button className="text-xs text-indigo-600 font-bold" onClick={() => setShowAllExamples(v => !v)}>
+                                                    <button className="text-xs text-black font-bold" onClick={() => setShowAllExamples(v => !v)}>
                                                         {showAllExamples ? 'Show less' : `Show all ${counterfactualResult.examples.length}`}
                                                     </button>
                                                 )}
                                             </div>
                                             <div className="space-y-3">
                                                 {(showAllExamples ? counterfactualResult.examples : counterfactualResult.examples.slice(0, 5)).map((ex: any, i: number) => (
-                                                    <div key={i} className="grid grid-cols-2 md:grid-cols-4 gap-2 p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-xs">
-                                                        <div><span className="text-gray-400">Index</span><div className="font-mono font-bold">{ex.index}</div></div>
-                                                        <div><span className="text-gray-400">Orig. Prediction</span><div className="font-bold text-blue-700">{ex.original_prediction}</div></div>
+                                                    <div key={i} className="grid grid-cols-2 md:grid-cols-4 gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs">
+                                                        <div><span className="text-gray-400">Index</span><div className="font-mono font-bold text-black">{ex.index}</div></div>
+                                                        <div><span className="text-gray-400">Orig. Prediction</span><div className="font-bold text-black">{ex.original_prediction}</div></div>
                                                         <div><span className="text-gray-400">CF Prediction</span><div className="font-bold text-red-700">{ex.counterfactual_prediction}</div></div>
-                                                        <div><span className="text-gray-400">Sensitive flip</span><div className="font-bold flex items-center gap-1">{ex.original_sensitive_value} <ArrowRight className="w-3 h-3 text-gray-400" /> {ex.counterfactual_sensitive_value}</div></div>
+                                                        <div><span className="text-gray-400">Sensitive flip</span><div className="font-bold text-black flex items-center gap-1">{ex.original_sensitive_value} <ArrowRight className="w-3 h-3 text-gray-400" /> {ex.counterfactual_sensitive_value}</div></div>
                                                     </div>
                                                 ))}
                                             </div>
@@ -587,7 +605,7 @@ export default function FairnessPage() {
                                                                     <td className="px-4 py-3 font-mono font-bold">{feature}</td>
                                                                     <td className="px-4 py-3 text-right font-bold">{score.fairness_score?.toFixed(3) ?? 'N/A'}</td>
                                                                     <td className="px-4 py-3 text-right text-red-600">{score.bias_amplification?.toFixed(3) ?? 'N/A'}</td>
-                                                                    <td className="px-4 py-3 text-right text-blue-600">{score.correlation_with_target?.toFixed(3) ?? 'N/A'}</td>
+                                                                    <td className="px-4 py-3 text-right text-black font-mono">{score.correlation_with_target?.toFixed(3) ?? 'N/A'}</td>
                                                                     <td className="px-4 py-3 text-center"><RecommendationBadge text={score.recommendation ?? 'keep'} /></td>
                                                                 </tr>
                                                             ))}
@@ -601,8 +619,8 @@ export default function FairnessPage() {
                                             <h3 className="font-bold mb-4">Pareto Frontier</h3>
                                             <div className="space-y-2">
                                                 {reportData.pareto_frontier.map((p: any) => (
-                                                    <div key={p.feature} className="flex items-center gap-4 px-4 py-2 bg-purple-50 border border-purple-100 rounded-xl text-sm">
-                                                        <span className="font-mono font-bold w-36 shrink-0">{p.feature}</span>
+                                                    <div key={p.feature} className="flex items-center gap-4 px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm">
+                                                        <span className="font-mono font-bold w-36 shrink-0 text-black">{p.feature}</span>
                                                         <div className="flex-1"><BiasBar value={p.bias} /></div>
                                                         <span className="text-gray-500 shrink-0 text-xs">utility {p.utility?.toFixed(3)}</span>
                                                     </div>
@@ -622,6 +640,8 @@ export default function FairnessPage() {
                     )}
                 </div>
             </div>
+            </>
+            )}
         </div >
     )
 }

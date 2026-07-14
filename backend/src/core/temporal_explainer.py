@@ -1,6 +1,6 @@
 """
 Temporal Explainer - Track SHAP Evolution Over Time
-INNOVATION: Understand how model decisions change during training
+Optimized with Native Callbacks for LightGBM/XGBoost
 """
 
 import numpy as np
@@ -14,116 +14,47 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class TemporalExplainer:
+class TemporalShapCallback:
     """
-    Track and analyze how SHAP values evolve during model training
-    
-    UNIQUE INNOVATION:
-    - Tracks decision trajectory across training epochs
-    - Detects critical moments when model changes behavior
-    - Generates narrative explanations of model evolution
+    Native callback for LightGBM/XGBoost to capture SHAP at specific epochs
+    Prevents computationally wasteful full-training replays.
     """
-    
-    def __init__(self):
+    def __init__(self, X_sample: pd.DataFrame, interval: int = 10):
+        # Cap sample size to prevent bottleneck during training
+        if len(X_sample) > 100:
+            self.X_sample = X_sample.sample(n=100, random_state=42)
+        else:
+            self.X_sample = X_sample
+            
+        self.interval = interval
         self.shap_history: List[Dict] = []
-        self.feature_names: List[str] = []
-        self.critical_moments: List[Dict] = []
-    
-    def track_epoch(
-        self,
-        model,
-        X_sample: pd.DataFrame,
-        epoch: int,
-        explainer_type: str = 'tree'
-    ) -> Dict:
-        """
-        Track SHAP values at a specific epoch
+        self.feature_names = list(self.X_sample.columns)
         
-        Args:
-            model: Trained model at this epoch
-            X_sample: Sample data for explanation (max 100 rows for performance)
-            epoch: Current epoch number
-            explainer_type: 'tree', 'linear', or 'kernel'
+    def __call__(self, env):
+        """LightGBM Callback Interface"""
+        epoch = env.iteration
+        model = env.model
         
-        Returns:
-            {
-                'epoch': int,
-                'timestamp': str,
-                'shap_values': {...},
-                'feature_importance': {...},
-                'sample_predictions': [...]
-            }
-        """
+        if epoch % self.interval == 0:
+            self._capture_shap(model, epoch)
+            
+    def after_iteration(self, model, epoch, evals_log):
+        """XGBoost Callback Interface"""
+        if epoch % self.interval == 0:
+            self._capture_shap(model, epoch)
+        return False
+            
+    def _capture_shap(self, model, epoch):
         try:
-            # Limit sample size for performance
-            if len(X_sample) > 100:
-                X_sample = X_sample.sample(n=100, random_state=42)
+            # Native TreeSHAP is highly optimized for intermediate steps
+            explainer = shap.TreeExplainer(model)
+            shap_values = explainer.shap_values(self.X_sample, check_additivity=False)
             
-            self.feature_names = list(X_sample.columns)
-            
-            # Auto-detect the best SHAP explainer for the actual model type so that
-            # e.g. LinearRegression/LogisticRegression never go through TreeExplainer.
-            resolved_type = explainer_type
-            if explainer_type == 'tree':
-                try:
-                    from sklearn.tree import BaseDecisionTree
-                    from sklearn.ensemble._base import BaseEnsemble
-                    is_tree = isinstance(model, (BaseDecisionTree, BaseEnsemble))
-                    # XGBoost and LightGBM are also natively tree-based (TreeExplainer works)
-                    if not is_tree:
-                        try:
-                            import xgboost as _xgb
-                            is_tree = is_tree or isinstance(model, _xgb.XGBModel)
-                        except ImportError:
-                            pass
-                    if not is_tree:
-                        try:
-                            import lightgbm as _lgb
-                            is_tree = is_tree or isinstance(model, _lgb.LGBMModel)
-                        except ImportError:
-                            pass
-                    if not is_tree:
-                        resolved_type = 'linear' if hasattr(model, 'coef_') else 'kernel'
-                except ImportError:
-                    resolved_type = 'linear' if hasattr(model, 'coef_') else 'kernel'
-
-            # Create SHAP explainer
-            if resolved_type == 'tree':
-                explainer = shap.TreeExplainer(model)
-            elif resolved_type == 'linear':
-                explainer = shap.LinearExplainer(model, X_sample)
-            else:
-                explainer = shap.KernelExplainer(model.predict, X_sample)
-
-            # Calculate SHAP values
-            if resolved_type == 'tree':
-                shap_values = explainer.shap_values(X_sample, check_additivity=False)
-            else:
-                try:
-                    shap_values = explainer.shap_values(X_sample)
-                except TypeError:
-                    # Some SHAP versions pass unexpected kwargs internally; retry bare.
-                    shap_values = explainer(X_sample).values
-            
-            # Handle expected_value as potentially an array (multi-class)
-            expected_value = explainer.expected_value
-            if isinstance(expected_value, (list, np.ndarray)) and len(expected_value) > 1:
-                expected_value = expected_value[1] # Choose positive class index
-            elif isinstance(expected_value, (list, np.ndarray)):
-                expected_value = expected_value[0]
-
-            # Handle multi-class output for shap_values
             if isinstance(shap_values, list):
-                # Binary or multi-class list format
-                if len(shap_values) > 1:
-                   shap_values = shap_values[1]  # Use positive class
-                else:
-                   shap_values = shap_values[0]
+                shap_values = shap_values[1] if len(shap_values) > 1 else shap_values[0]
             elif isinstance(shap_values, np.ndarray) and len(shap_values.shape) == 3:
-                # Shape (samples, features, classes)
                 shap_values = shap_values[:, :, 1] if shap_values.shape[2] > 1 else shap_values[:, :, 0]
-            
-            # Calculate average absolute SHAP values (feature importance)
+                
             avg_shap = np.abs(shap_values).mean(axis=0)
             
             feature_importance = {
@@ -131,283 +62,58 @@ class TemporalExplainer:
                 for feature, importance in zip(self.feature_names, avg_shap)
             }
             
-            # Sort by importance
             feature_importance = dict(
                 sorted(feature_importance.items(), key=lambda x: x[1], reverse=True)
             )
             
-            # Sample predictions with explanations
-            sample_predictions = self._create_sample_predictions(
-                X_sample.head(5),
-                shap_values[:5],
-                expected_value
-            )
-            
-            # Create epoch record
-            epoch_data = {
+            self.shap_history.append({
                 'epoch': epoch,
                 'timestamp': datetime.now().isoformat(),
-                'shap_values': self._serialize_shap(shap_values),
                 'feature_importance': feature_importance,
-                'sample_predictions': sample_predictions,
                 'top_features': list(feature_importance.keys())[:5]
-            }
-            
-            # Store in history
-            self.shap_history.append(epoch_data)
-            
-            # Detect critical moments
-            if len(self.shap_history) > 1:
-                self._detect_critical_moments()
-            
-            logger.info(f"✓ Tracked epoch {epoch}: Top feature = {list(feature_importance.keys())[0]}")
-            
-            return epoch_data
-        
-        except Exception as e:
-            logger.error(f"Error tracking epoch {epoch}: {e}")
-            return {
-                'epoch': epoch,
-                'timestamp': datetime.now().isoformat(),
-                'error': str(e)
-            }
-    
-    def _serialize_shap(self, shap_values: np.ndarray) -> Dict:
-        """
-        Convert SHAP array to serializable format (store averages)
-        """
-        # Store average SHAP values per feature
-        avg_shap = shap_values.mean(axis=0)
-        
-        return {
-            feature: float(value)
-            for feature, value in zip(self.feature_names, avg_shap)
-        }
-    
-    def _create_sample_predictions(
-        self,
-        X_sample: pd.DataFrame,
-        shap_values: np.ndarray,
-        base_value: float
-    ) -> List[Dict]:
-        """
-        Create sample predictions with explanations
-        """
-        predictions = []
-        
-        for idx, (_, row) in enumerate(X_sample.iterrows()):
-            # Top contributing features
-            feature_contributions = []
-            
-            for feat_idx, feature in enumerate(self.feature_names):
-                contribution = shap_values[idx][feat_idx]
-                
-                raw_val = row[feature]
-                try:
-                    display_val = float(raw_val)
-                except (ValueError, TypeError):
-                    display_val = str(raw_val)
-
-                feature_contributions.append({
-                    'feature': feature,
-                    'value': display_val,
-                    'shap_value': float(contribution),
-                    'impact': 'increases' if contribution > 0 else 'decreases'
-                })
-            
-            # Sort by absolute SHAP value
-            feature_contributions = sorted(
-                feature_contributions,
-                key=lambda x: abs(x['shap_value']),
-                reverse=True
-            )
-            
-            predictions.append({
-                'index': int(idx),
-                'base_value': float(base_value),
-                'top_contributors': feature_contributions[:3]
             })
-        
-        return predictions
+            logger.info(f"Captured SHAP at epoch {epoch}")
+        except Exception as e:
+            logger.error(f"Failed to capture SHAP at epoch {epoch}: {e}")
+
+
+class TemporalExplainer:
+    """
+    Analyzes tracked SHAP values from the callback history
+    """
     
-    def _detect_critical_moments(self):
+    def __init__(self, tau_threshold: float = 0.70):
+        self.critical_moments: List[Dict] = []
+        self.tau_threshold = tau_threshold
+    
+    def analyze_history(self, shap_history: List[Dict]) -> List[Dict]:
         """
-        Detect when model significantly changes its decision logic
-        
-        CRITICAL MOMENT = When top features change significantly
+        Detect critical moments in SHAP history using Kendall Tau
         """
-        if len(self.shap_history) < 2:
-            return
+        self.critical_moments = []
         
-        current = self.shap_history[-1]
-        previous = self.shap_history[-2]
-        
-        # Compare top features
-        current_top5 = current['top_features']
-        previous_top5 = previous['top_features']
-        
-        # Calculate overlap
-        overlap = len(set(current_top5) & set(previous_top5))
-        
-        # If overlap < 3 (out of 5), it's a critical moment
-        if overlap < 3:
-            critical_moment = {
-                'epoch': current['epoch'],
-                'previous_epoch': previous['epoch'],
-                'change_type': 'major_shift',
-                'previous_top_features': previous_top5,
-                'new_top_features': current_top5,
-                'overlap_count': overlap,
-                'description': self._generate_critical_moment_description(
-                    previous_top5,
-                    current_top5
-                )
-            }
+        if len(shap_history) < 2:
+            return self.critical_moments
             
-            self.critical_moments.append(critical_moment)
-            logger.warning(f"⚠️ Critical moment detected at epoch {current['epoch']}")
-    
-    def _generate_critical_moment_description(
-        self,
-        old_features: List[str],
-        new_features: List[str]
-    ) -> str:
-        """
-        Generate human-readable description of the change
-        """
-        removed = set(old_features) - set(new_features)
-        added = set(new_features) - set(old_features)
-        
-        desc = f"Model shifted focus: "
-        
-        if removed:
-            desc += f"Reduced reliance on {', '.join(removed)}. "
-        
-        if added:
-            desc += f"Started prioritizing {', '.join(added)}."
-        
-        return desc
-    
-    def get_evolution_summary(self) -> Dict:
-        """
-        Get summary of how model evolved
-        
-        Returns:
-            {
-                'total_epochs': int,
-                'critical_moments': [...],
-                'feature_evolution': {...},
-                'narrative': str
-            }
-        """
-        if not self.shap_history:
-            return {
-                'total_epochs': 0,
-                'critical_moments': [],
-                'feature_evolution': {},
-                'narrative': 'No tracking data available'
-            }
-        
-        # Track feature importance evolution
-        feature_evolution = {}
-        
-        for feature in self.feature_names:
-            evolution = []
+        for i in range(1, len(shap_history)):
+            prev = shap_history[i-1]
+            curr = shap_history[i]
             
-            for epoch_data in self.shap_history:
-                importance = epoch_data['feature_importance'].get(feature, 0)
-                evolution.append({
-                    'epoch': epoch_data['epoch'],
-                    'importance': importance
+            # Extract rankings for top features
+            features = list(prev['feature_importance'].keys())
+            
+            prev_ranks = [list(prev['feature_importance'].keys()).index(f) for f in features]
+            curr_ranks = [list(curr['feature_importance'].keys()).index(f) if f in curr['feature_importance'] else 999 for f in features]
+            
+            tau, p_value = kendalltau(prev_ranks, curr_ranks)
+            
+            if pd.isna(tau) or tau < self.tau_threshold:
+                self.critical_moments.append({
+                    'from_epoch': prev['epoch'],
+                    'to_epoch': curr['epoch'],
+                    'tau': float(tau) if not pd.isna(tau) else 0.0,
+                    'top_features_before': prev['top_features'],
+                    'top_features_after': curr['top_features']
                 })
-            
-            feature_evolution[feature] = evolution
-        
-        # Generate narrative
-        narrative = self._generate_narrative()
-        
-        return {
-            'total_epochs': len(self.shap_history),
-            'critical_moments': self.critical_moments,
-            'feature_evolution': feature_evolution,
-            'narrative': narrative,
-            'initial_top_feature': self.shap_history[0]['top_features'][0] if self.shap_history else None,
-            'final_top_feature': self.shap_history[-1]['top_features'][0] if self.shap_history else None
-        }
-    
-    def _generate_narrative(self) -> str:
-        """
-        Generate natural language narrative of model evolution
-        
-        UNIQUE INNOVATION: Explain model learning journey
-        """
-        if not self.shap_history:
-            return "No training history available."
-        
-        narrative = []
-        
-        # Opening
-        initial = self.shap_history[0]
-        final = self.shap_history[-1]
-        
-        narrative.append(
-            f"Model training progressed through {len(self.shap_history)} epochs. "
-        )
-        
-        # Initial state
-        narrative.append(
-            f"Initially, the model relied primarily on '{initial['top_features'][0]}' "
-            f"({initial['feature_importance'][initial['top_features'][0]]:.3f} importance). "
-        )
-        
-        # Critical moments
-        if self.critical_moments:
-            narrative.append(
-                f"\n\nDuring training, {len(self.critical_moments)} significant shift(s) occurred: "
-            )
-            
-            for moment in self.critical_moments:
-                narrative.append(
-                    f"\n- Epoch {moment['epoch']}: {moment['description']}"
-                )
-        else:
-            narrative.append(
-                "\n\nThe model maintained consistent feature priorities throughout training. "
-            )
-        
-        # Final state
-        narrative.append(
-            f"\n\nBy the final epoch, the dominant feature was '{final['top_features'][0]}' "
-            f"({final['feature_importance'][final['top_features'][0]]:.3f} importance). "
-        )
-        
-        # Top 3 final features
-        top3 = final['top_features'][:3]
-        narrative.append(
-            f"The model's decisions are now primarily driven by: "
-            f"{', '.join(top3)}."
-        )
-        
-        return ''.join(narrative)
-    
-    def get_consistency_score(self) -> float:
-        """
-        Calculate how consistent the model's explanations are
-        
-        Returns: 0-1 score (1 = perfect consistency)
-        """
-        if len(self.shap_history) < 2:
-            return 1.0
-        
-        # Calculate average rank correlation between consecutive epochs
-        correlations = []
-        
-        for i in range(len(self.shap_history) - 1):
-            curr_top = self.shap_history[i]['top_features']
-            next_top = self.shap_history[i + 1]['top_features']
-            
-            # Calculate overlap as correlation
-            overlap = len(set(curr_top) & set(next_top)) / 5.0
-            correlations.append(overlap)
-        
-        return np.mean(correlations) if correlations else 1.0
+                
+        return self.critical_moments

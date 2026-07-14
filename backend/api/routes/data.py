@@ -20,6 +20,7 @@ from src.visualization.interactive_plots import InteractivePlots
 from src.preprocessing.drift_monitor import DriftMonitor
 from src.preprocessing.schema_validator import SchemaValidator
 from src.utils.report_generator import ReportGenerator
+from src.utils.benchmark_datasets import load_dataset
 
 from api.dependencies import get_current_active_user
 from fastapi import APIRouter, File, UploadFile, HTTPException, Depends, Form
@@ -29,6 +30,46 @@ from fastapi.responses import Response
 
 router = APIRouter()
 data_service = DataService()
+
+@router.post("/load-benchmark/{dataset_name}")
+async def load_benchmark(
+    dataset_name: str,
+    project_id: str = "default",
+    current_user: dict = Depends(get_current_active_user)
+):
+    """
+    Load a standard benchmark dataset and store it.
+    """
+    try:
+        df, target, sensitive = load_dataset(dataset_name)
+        
+        if project_id == "default":
+            project_id = f"default_{current_user['id']}"
+
+        file_id = await data_service.store_data(
+            df, 
+            f"{dataset_name}_benchmark.csv", 
+            project_id=project_id,
+            user_id=current_user['id']
+        )
+        
+        info = {
+            "file_id": file_id,
+            "filename": f"{dataset_name}_benchmark.csv",
+            "file_type": "CSV",
+            "rows": int(len(df)),
+            "columns": int(len(df.columns)),
+            "column_names": df.columns.tolist(),
+            "dtypes": {str(k): str(v) for k, v in df.dtypes.to_dict().items()},
+            "memory_mb": float(df.memory_usage(deep=True).sum() / 1024**2),
+            "preview": df.head(10).to_dict('records')
+        }
+        
+        return JSONResponse(content=info)
+    except ValueError as ve:
+        raise HTTPException(400, str(ve))
+    except Exception as e:
+        raise HTTPException(500, f"Error loading benchmark: {str(e)}")
 
 
 @router.post("/upload")
@@ -93,7 +134,7 @@ async def upload_file(
 
         # Store in service (Identify user)
         try:
-            file_id = data_service.store_data(
+            file_id = await data_service.store_data(
                 df, 
                 file.filename, 
                 project_id=project_id,
@@ -137,14 +178,14 @@ async def check_health(
     Returns cached report unless force=true.
     """
     try:
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
 
         if df is None:
             raise HTTPException(404, "File not found. Please upload data first.")
 
         # ── Serve cached result if available and not forced ──────────────────
         if not force:
-            cached = data_service.get_health_report(file_id)
+            cached = await data_service.get_health_report(file_id)
             if cached:
                 return JSONResponse(content=cached)
 
@@ -154,10 +195,10 @@ async def check_health(
         report_json = to_json_serializable(report)
 
         # Persist so next call is instant
-        data_service.store_health_report(file_id, report_json)
+        await data_service.store_health_report(file_id, report_json)
 
         # Audit
-        metadata = data_service.get_file_metadata(file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(file_id, current_user['id'])
         if metadata:
             auditor = audit_service.get_or_create_auditor(metadata['project_id'])
             quality_metrics = report_json.get('quality_metrics', {})
@@ -202,7 +243,11 @@ async def clean_data(file_id: str, aggressive: bool = False, current_user: dict 
             cleaned_df,
             clean_filename,
             project_id=project_id,
-            user_id=current_user['id']
+            user_id=current_user['id'],
+            is_cleaned=True,
+            clean_type=clean_type,
+            parent_file_id=file_id,
+            cleaning_details=checker.auto_fixes_applied
         )
 
         # ── Audit ────────────────────────────────────────────────────────────
@@ -254,7 +299,11 @@ async def get_columns(file_id: str, current_user: dict = Depends(get_current_act
 
 
 @router.get("/datasets/{project_id}")
-async def list_datasets(project_id: str, current_user: dict = Depends(get_current_active_user)):
+async def list_datasets(
+    project_id: str, 
+    cleaned_only: bool = False,
+    current_user: dict = Depends(get_current_active_user)
+):
     """
     List all datasets in a project. Use project_id='all' to return every dataset
     belonging to the current user regardless of project.
@@ -266,6 +315,10 @@ async def list_datasets(project_id: str, current_user: dict = Depends(get_curren
             if project_id == "default":
                 project_id = f"default_{current_user['id']}"
             datasets = data_service.list_datasets(project_id, user_id=current_user['id'])
+            
+        if cleaned_only:
+            datasets = [d for d in datasets if d.get('is_cleaned', False)]
+            
         return JSONResponse(content={"datasets": datasets})
     except Exception as e:
         raise HTTPException(500, f"Error listing datasets: {str(e)}")

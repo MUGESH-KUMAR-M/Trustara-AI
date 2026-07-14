@@ -79,9 +79,9 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
                     <div className="min-w-0 flex-1">
                         <div
                             className="text-sm font-bold text-gray-900 truncate"
-                            title={selectedDataset?.filename || 'Select a dataset'}
+                            title={selectedDataset?.filename || (datasets.length === 0 && !loading ? 'No datasets available' : 'Select a dataset')}
                         >
-                            {selectedDataset?.filename || 'Select a dataset'}
+                            {selectedDataset?.filename || (datasets.length === 0 && !loading ? 'No datasets available' : 'Select a dataset')}
                         </div>
                         <div className="text-[10px] text-gray-400 font-mono truncate">
                             {selectedDataset?.file_id || '---'} • {selectedDataset?.rows || 0} rows
@@ -94,8 +94,11 @@ export default function DatasetSelector({ onSelect, currentFileId }: DatasetSele
             {isOpen && (
                 <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl z-50 py-2 max-h-64 overflow-y-auto animate-in fade-in zoom-in-95">
                     {datasets.length === 0 ? (
-                        <div className="px-4 py-6 text-center text-sm text-gray-400">
-                            No datasets found. Please upload some data first.
+                        <div className="px-4 py-8 text-center flex flex-col items-center">
+                            <p className="text-sm text-gray-500 mb-4 font-medium">No datasets found.</p>
+                            <a href="/upload" className="btn-primary inline-flex items-center gap-2 text-xs py-2">
+                                Upload Data
+                            </a>
                         </div>
                     ) : (
                         datasets.map((d) => (

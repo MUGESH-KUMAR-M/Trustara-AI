@@ -14,8 +14,8 @@ const Plot = dynamic(() => import('react-plotly.js'), { ssr: false })
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 const COLORS = [
-  '#6366f1', '#f59e0b', '#10b981', '#ef4444', '#3b82f6',
-  '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#84cc16',
+  '#000000', '#222222', '#444444', '#666666', '#888888',
+  '#AAAAAA', '#CCCCCC', '#111111', '#333333', '#555555',
 ]
 
 function ScoreRing({ score }: { score: number }) {
@@ -183,7 +183,7 @@ export default function TemporalPage() {
       {/* ── Track Epoch Panel ──────────────────────────────────────────────── */}
       <div className="card-custom p-6 shadow-sm border border-gray-200">
         <h2 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
-          <Play className="w-5 h-5 text-indigo-500" /> Track Epoch
+          <Play className="w-5 h-5 text-black" /> Track Epoch
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
@@ -283,7 +283,7 @@ export default function TemporalPage() {
             {/* Feature Importance Bar Chart */}
             <div className="card-custom p-6 shadow-sm">
               <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <BarChart2 className="w-5 h-5 text-indigo-500" />
+                <BarChart2 className="w-5 h-5 text-black" />
                 Feature Importance — Epoch {trackResult.epoch}
               </h3>
               {shapBarData && (
@@ -306,7 +306,7 @@ export default function TemporalPage() {
             {/* SHAP Values */}
             <div className="card-custom p-6 shadow-sm">
               <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Activity className="w-5 h-5 text-emerald-500" />
+                <Activity className="w-5 h-5 text-black" />
                 Avg SHAP Values — Epoch {trackResult.epoch}
               </h3>
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
@@ -328,13 +328,13 @@ export default function TemporalPage() {
                         <div className="flex-1">
                           {val >= 0 && (
                             <div
-                              className="h-2.5 rounded-r-full bg-indigo-500 transition-all duration-700"
+                              className="h-2.5 rounded-r-full bg-black transition-all duration-700"
                               style={{ width: `${Math.min(val * 300, 100)}%` }}
                             />
                           )}
                         </div>
                       </div>
-                      <span className={`text-xs font-bold w-14 text-right shrink-0 ${val >= 0 ? 'text-indigo-600' : 'text-red-500'}`}>
+                      <span className={`text-xs font-bold w-14 text-right shrink-0 ${val >= 0 ? 'text-black' : 'text-red-500'}`}>
                         {val >= 0 ? '+' : ''}{val.toFixed(4)}
                       </span>
                     </div>
@@ -345,7 +345,7 @@ export default function TemporalPage() {
             {/* Top Features */}
             <div className="card-custom p-6 shadow-sm">
               <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Target className="w-5 h-5 text-amber-500" />
+                <Target className="w-5 h-5 text-black" />
                 Top 5 Features
               </h3>
               <div className="space-y-3">
@@ -364,7 +364,7 @@ export default function TemporalPage() {
             {/* Sample Predictions */}
             <div className="card-custom p-6 shadow-sm">
               <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-purple-500" />
+                <Sparkles className="w-5 h-5 text-black" />
                 Sample Predictions
               </h3>
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -377,7 +377,7 @@ export default function TemporalPage() {
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-bold text-gray-400">#{pred.index + 1}</span>
                         <span className="text-sm font-semibold text-gray-700">
-                          Base value: <span className="text-indigo-600">{pred.base_value?.toFixed(3)}</span>
+                          Base value: <span className="text-black">{pred.base_value?.toFixed(3)}</span>
                         </span>
                       </div>
                       {expandedPrediction === pred.index
@@ -430,7 +430,7 @@ export default function TemporalPage() {
       {loadingEvolution && (
         <div className="flex items-center justify-center py-16">
           <div className="flex flex-col items-center gap-4 text-gray-400">
-            <Loader2 className="w-10 h-10 animate-spin text-indigo-400" />
+            <Loader2 className="w-10 h-10 animate-spin text-black" />
             <span className="font-semibold">Loading evolution data…</span>
           </div>
         </div>
@@ -459,13 +459,13 @@ export default function TemporalPage() {
 
             <div className="card-custom p-6 shadow-sm">
               <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Initial Dominant Feature</p>
-              <p className="text-2xl font-black text-indigo-600 break-words">{evolution.initial_top_feature || '—'}</p>
+              <p className="text-2xl font-black text-black break-words">{evolution.initial_top_feature || '—'}</p>
               <p className="text-sm text-gray-400 mt-2">Model started by relying on this feature most</p>
             </div>
 
             <div className="card-custom p-6 shadow-sm">
               <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Final Dominant Feature</p>
-              <p className="text-2xl font-black text-emerald-600 break-words">{evolution.final_top_feature || '—'}</p>
+              <p className="text-2xl font-black text-black break-words">{evolution.final_top_feature || '—'}</p>
               <p className="text-sm text-gray-400 mt-2">
                 {evolution.initial_top_feature === evolution.final_top_feature
                   ? 'Consistent priority throughout training'
@@ -478,7 +478,7 @@ export default function TemporalPage() {
           {evolutionTraces.length > 0 && (
             <div className="card-custom p-6 shadow-sm">
               <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-indigo-500" />
+                <TrendingUp className="w-5 h-5 text-black" />
                 Feature Importance Evolution Across Epochs
               </h3>
               <Plot
@@ -532,7 +532,7 @@ export default function TemporalPage() {
                           <p className="text-gray-400 font-semibold mb-1">New Top</p>
                           <div className="flex flex-wrap gap-1">
                             {(moment.new_top_features || []).map((f: string) => (
-                              <span key={f} className="bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">{f}</span>
+                              <span key={f} className="bg-gray-100 text-black px-1.5 py-0.5 rounded font-mono">{f}</span>
                             ))}
                           </div>
                         </div>
@@ -554,7 +554,7 @@ export default function TemporalPage() {
 
             <div className="card-custom p-6 shadow-sm flex flex-col">
               <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-purple-500" />
+                <BookOpen className="w-5 h-5 text-black" />
                 Evolution Narrative
               </h3>
               <div className="flex-1 bg-gray-50 rounded-xl p-4 border border-gray-100 mb-4">

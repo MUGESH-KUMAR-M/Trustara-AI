@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -124,7 +124,7 @@ export default function HealthPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-black italic flex items-center gap-3">
-            <Activity className="w-9 h-9 text-emerald-500" />
+            <Activity className="w-9 h-9 text-black" />
             Data Health Centre
           </h1>
           <p className="text-gray-500 mt-1">Comprehensive quality diagnostics &amp; auto-remediation</p>
@@ -153,8 +153,23 @@ export default function HealthPage() {
 
       {/* Dataset Selector */}
       <div className="card-custom p-5">
-        <DatasetSelector onSelect={handleDatasetSelect} />
+        <DatasetSelector onSelect={handleDatasetSelect} currentFileId={fileId || undefined} />
       </div>
+
+      {!fileId && !loading && (
+        <div className="py-20 text-center border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center">
+          <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Activity className="w-8 h-8 text-gray-300" />
+          </div>
+          <h3 className="text-xl font-black text-black mb-2">No Dataset Selected</h3>
+          <p className="text-gray-500 text-sm mb-6 max-w-sm">
+            Upload a dataset to run automated quality diagnostics and detect anomalies.
+          </p>
+          <a href="/upload" className="btn-primary inline-flex items-center gap-2">
+            Go to Data Upload
+          </a>
+        </div>
+      )}
 
       {/* Error */}
       {error && (
@@ -167,51 +182,51 @@ export default function HealthPage() {
       {/* Loading */}
       {loading && (
         <div className="flex items-center justify-center h-64 gap-3 text-gray-500">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+          <Loader2 className="w-8 h-8 animate-spin text-black" />
           <span className="text-lg font-medium">Running diagnostics...</span>
         </div>
       )}
 
       {/* Clean Result Banner */}
       {cleanResult && (
-        <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
-          <div className="flex items-center gap-3 font-black text-emerald-800 mb-3">
+        <div className="p-5 bg-gray-50 border border-gray-200 rounded-xl">
+          <div className="flex items-center gap-3 font-black text-black mb-3">
             <CheckCircle2 className="w-5 h-5" />
             <span>
               {cleanResult.clean_type === 'aggressive' ? 'Aggressive' : 'Conservative'} Clean Complete
             </span>
             <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
               cleanResult.clean_type === 'aggressive'
-                ? 'bg-orange-100 text-orange-700'
-                : 'bg-emerald-200 text-emerald-800'
+                ? 'bg-black text-white'
+                : 'bg-gray-200 text-black'
             }`}>
               {cleanResult.clean_type?.toUpperCase()}
             </span>
           </div>
           {cleanResult.clean_filename && (
-            <div className="mb-3 flex items-center gap-2 text-xs text-emerald-700">
+            <div className="mb-3 flex items-center gap-2 text-xs text-gray-700">
               <span className="font-black uppercase tracking-widest">Saved as:</span>
-              <span className="font-mono bg-white border border-emerald-200 px-2 py-0.5 rounded">
+              <span className="font-mono bg-white border border-gray-200 px-2 py-0.5 rounded">
                 {cleanResult.clean_filename}
               </span>
-              <span className="ml-auto text-[10px] text-emerald-500 font-medium">
+              <span className="ml-auto text-[10px] text-gray-500 font-medium">
                 Active dataset updated
               </span>
             </div>
           )}
-          <div className="mb-1 text-[10px] font-bold text-emerald-600 uppercase tracking-widest">
+          <div className="mb-1 text-[10px] font-bold text-gray-600 uppercase tracking-widest">
             ID: <span className="font-mono">{cleanResult.cleaned_id}</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <Stat label="Rows Before" value={cleanResult.rows_before?.toLocaleString()} />
-            <Stat label="Rows After" value={cleanResult.rows_after?.toLocaleString()} green />
+            <Stat label="Rows After" value={cleanResult.rows_after?.toLocaleString()} highlight />
             <Stat label="Cols Before" value={cleanResult.columns_before} />
             <Stat label="Cols After" value={cleanResult.columns_after} />
           </div>
           {cleanResult.changes?.length > 0 && (
             <ul className="mt-3 space-y-1">
               {cleanResult.changes.map((c: string, i: number) => (
-                <li key={i} className="text-xs text-emerald-700 flex items-center gap-2">
+                <li key={i} className="text-xs text-gray-700 flex items-center gap-2">
                   <ChevronRight className="w-3 h-3" />{c}
                 </li>
               ))}
@@ -219,12 +234,12 @@ export default function HealthPage() {
           )}
 
           {/* Export cleaned dataset */}
-          <div className="mt-4 pt-4 border-t border-emerald-200 flex flex-wrap items-center gap-3">
-            <span className="text-xs font-black uppercase tracking-widest text-emerald-700">Export Cleaned Dataset:</span>
+          <div className="mt-4 pt-4 border-t border-gray-200 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-black uppercase tracking-widest text-gray-700">Export Cleaned Dataset:</span>
             <button
               onClick={() => handleExportDataset('csv')}
               disabled={downloadingDataset !== null}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-black bg-white border border-emerald-300 text-emerald-800 rounded-lg hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 text-xs font-black bg-white border border-gray-300 text-black rounded-lg hover:bg-black hover:text-white transition-all disabled:opacity-50"
             >
               {downloadingDataset === 'csv'
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -234,14 +249,14 @@ export default function HealthPage() {
             <button
               onClick={() => handleExportDataset('xlsx')}
               disabled={downloadingDataset !== null}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-black bg-white border border-emerald-300 text-emerald-800 rounded-lg hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 text-xs font-black bg-white border border-gray-300 text-black rounded-lg hover:bg-black hover:text-white transition-all disabled:opacity-50"
             >
               {downloadingDataset === 'xlsx'
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 : <Download className="w-3.5 h-3.5" />}
               Download XLSX
             </button>
-            <span className="text-[10px] text-emerald-600 font-medium ml-auto">
+            <span className="text-[10px] text-gray-500 font-medium ml-auto">
               This cleaned dataset is now active across all modules
             </span>
           </div>
@@ -265,9 +280,9 @@ export default function HealthPage() {
           {healthReport.outliers?.columns_with_outliers > 0 && (
             <div className="card-custom overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                <AlertTriangle className="text-orange-500 w-5 h-5" />
-                <h2 className="font-black uppercase tracking-widest text-sm">Outlier Intelligence</h2>
-                <span className="ml-auto text-xs bg-orange-100 text-orange-700 px-3 py-0.5 rounded-full font-bold">
+                <AlertTriangle className="text-black w-5 h-5" />
+                <h2 className="font-black uppercase tracking-widest text-sm text-black">Outlier Intelligence</h2>
+                <span className="ml-auto text-xs bg-gray-100 text-black px-3 py-0.5 rounded-full font-bold">
                   {healthReport.outliers.columns_with_outliers} columns affected
                 </span>
               </div>
@@ -311,9 +326,9 @@ export default function HealthPage() {
             <div className="card-custom p-6">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <BarChart2 className="text-purple-500 w-5 h-5" />
-                  <h2 className="font-black uppercase tracking-widest text-sm">Label Distribution</h2>
-                  <span className="font-mono text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
+                  <BarChart2 className="text-black w-5 h-5" />
+                  <h2 className="font-black uppercase tracking-widest text-sm text-black">Label Distribution</h2>
+                  <span className="font-mono text-xs bg-gray-100 text-black px-2 py-0.5 rounded-full">
                     {healthReport.label_imbalance.target_column}
                   </span>
                 </div>
@@ -331,7 +346,7 @@ export default function HealthPage() {
                       <div className="w-36 text-xs font-medium text-gray-600 truncate text-right">{cls.trim()}</div>
                       <div className="flex-1 h-6 bg-gray-100 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-full transition-all duration-700"
+                          className="h-full bg-black rounded-full transition-all duration-700"
                           style={{ width: `${Math.min(pct, 100).toFixed(1)}%` }}
                         />
                       </div>
@@ -340,7 +355,7 @@ export default function HealthPage() {
                   ))}
               </div>
               {healthReport.label_imbalance.recommendation && (
-                <div className="mt-5 p-4 bg-purple-50 border border-purple-100 rounded-xl text-sm text-purple-800">
+                <div className="mt-5 p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm text-black">
                   <strong>Recommendation:</strong> {healthReport.label_imbalance.recommendation}
                 </div>
               )}
@@ -351,13 +366,13 @@ export default function HealthPage() {
           {healthReport.type_issues?.issues_found > 0 && (
             <div className="card-custom p-6">
               <div className="flex items-center gap-3 mb-4">
-                <Shield className="text-blue-500 w-5 h-5" />
-                <h2 className="font-black uppercase tracking-widest text-sm">Type Integrity Issues</h2>
+                <Shield className="text-black w-5 h-5" />
+                <h2 className="font-black uppercase tracking-widest text-sm text-black">Type Integrity Issues</h2>
               </div>
               <div className="space-y-2">
                 {healthReport.type_issues.details.map((issue: any, i: number) => (
-                  <div key={i} className="flex items-center gap-3 p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800">
-                    <ChevronRight className="w-4 h-4 text-blue-400" />
+                  <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-black">
+                    <ChevronRight className="w-4 h-4 text-gray-400" />
                     {typeof issue === 'string' ? issue : JSON.stringify(issue)}
                   </div>
                 ))}
@@ -369,8 +384,8 @@ export default function HealthPage() {
           {healthReport.recommendations?.length > 0 && (
             <div className="card-custom p-6">
               <div className="flex items-center gap-3 mb-5">
-                <Zap className="text-yellow-500 w-5 h-5" />
-                <h2 className="font-black uppercase tracking-widest text-sm">Remediation Roadmap</h2>
+                <Zap className="text-black w-5 h-5" />
+                <h2 className="font-black uppercase tracking-widest text-sm text-black">Remediation Roadmap</h2>
               </div>
               <div className="space-y-2">
                 {healthReport.recommendations
@@ -388,14 +403,14 @@ export default function HealthPage() {
           {/* Auto-Clean */}
           <div className="card-custom p-6">
             <div className="flex items-center gap-3 mb-5">
-              <RefreshCw className="text-emerald-500 w-5 h-5" />
-              <h2 className="font-black uppercase tracking-widest text-sm">Auto-Remediation Engine</h2>
+              <RefreshCw className="text-black w-5 h-5" />
+              <h2 className="font-black uppercase tracking-widest text-sm text-black">Auto-Remediation Engine</h2>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <button
                 onClick={() => handleClean(false)}
                 disabled={cleaning}
-                className="group relative btn-secondary p-6 text-left disabled:opacity-50 hover:border-emerald-500 transition-all"
+                className="group relative btn-secondary p-6 text-left disabled:opacity-50 hover:border-black transition-all"
               >
                 <div className="font-black text-base mb-1">Conservative Clean</div>
                 <div className="text-sm text-gray-500">Removes duplicates &amp; applies simple imputation — safe for production pipelines</div>
@@ -403,7 +418,7 @@ export default function HealthPage() {
               <button
                 onClick={() => handleClean(true)}
                 disabled={cleaning}
-                className="group btn-secondary p-6 text-left disabled:opacity-50 hover:border-orange-500 transition-all"
+                className="group btn-secondary p-6 text-left disabled:opacity-50 hover:border-black transition-all"
               >
                 <div className="font-black text-base mb-1">Aggressive Clean</div>
                 <div className="text-sm text-gray-500">Drops high-missing columns, caps outliers &amp; performs deeper remediation</div>
@@ -411,7 +426,7 @@ export default function HealthPage() {
             </div>
             {cleaning && (
               <div className="mt-4 flex items-center justify-center gap-2 text-gray-500">
-                <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />
+                <Loader2 className="w-5 h-5 animate-spin text-black" />
                 <span className="text-sm font-medium">Applying remediation...</span>
               </div>
             )}
@@ -430,25 +445,25 @@ export default function HealthPage() {
   )
 }
 
-function Stat({ label, value, green }: { label: string; value: string | number; green?: boolean }) {
+function Stat({ label, value, highlight }: { label: string; value: string | number; highlight?: boolean }) {
   return (
-    <div className={`p-3 rounded-lg border ${green ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-gray-100'}`}>
-      <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-0.5">{label}</div>
-      <div className={`text-xl font-black ${green ? 'text-emerald-700' : 'text-gray-800'}`}>{value}</div>
+    <div className={`p-3 rounded-lg border ${highlight ? 'bg-black border-black' : 'bg-white border-gray-100'}`}>
+      <div className={`text-[10px] font-black uppercase tracking-widest mb-0.5 ${highlight ? 'text-gray-400' : 'text-gray-400'}`}>{label}</div>
+      <div className={`text-xl font-black ${highlight ? 'text-white' : 'text-gray-800'}`}>{value}</div>
     </div>
   )
 }
 
 function QualityTile({ label, value, icon, bad }: { label: string; value: number; icon: React.ReactNode; bad: boolean }) {
   return (
-    <div className={`card-custom p-5 border-l-4 ${bad ? 'border-l-orange-400' : 'border-l-emerald-400'}`}>
+    <div className={`card-custom p-5 border-l-4 ${bad ? 'border-l-red-500' : 'border-l-black'}`}>
       <div className="flex items-center justify-between mb-2">
-        <div className={bad ? 'text-orange-500' : 'text-emerald-500'}>{icon}</div>
-        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${bad ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600'}`}>
+        <div className={bad ? 'text-red-500' : 'text-black'}>{icon}</div>
+        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${bad ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-black'}`}>
           {bad ? 'ATTENTION' : 'OK'}
         </span>
       </div>
-      <div className="text-2xl font-black mb-1">{value.toLocaleString()}</div>
+      <div className="text-2xl font-black mb-1 text-black">{value.toLocaleString()}</div>
       <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{label}</div>
     </div>
   )

@@ -35,12 +35,8 @@ class PipelineOrchestrator:
         print("\n1️⃣ Data Health Check...")
         health_report = self.health_checker.analyze_full_health(df)
         
-        # Step 2: Auto-clean if needed
-        if health_report['overall_score'] < 70:
-            print("\n2️⃣ Auto-cleaning data...")
-            df_cleaned = self.health_checker.auto_clean(df)
-        else:
-            df_cleaned = df.copy()
+        print("\n2️⃣ Auto-cleaning data...")
+        df_cleaned = self.health_checker.auto_clean(df)
         
         # Step 3: EDA
         print("\n3️⃣ Exploratory Data Analysis...")

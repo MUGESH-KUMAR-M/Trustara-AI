@@ -189,11 +189,15 @@ class SmartEDAEngine:
                     col1 = corr_matrix.columns[i]
                     col2 = corr_matrix.columns[j]
                     
-                    # Calculate p-value
-                    _, p_value = stats.pearsonr(
-                        numeric_df[col1].dropna(),
-                        numeric_df[col2].dropna()
-                    )
+                    # Calculate p-value properly aligned
+                    valid_idx = numeric_df[[col1, col2]].dropna().index
+                    if len(valid_idx) > 2:
+                        _, p_value = stats.pearsonr(
+                            numeric_df.loc[valid_idx, col1],
+                            numeric_df.loc[valid_idx, col2]
+                        )
+                    else:
+                        p_value = 1.0
                     
                     strength = 'Moderate'
                     if abs(corr_value) > 0.7:

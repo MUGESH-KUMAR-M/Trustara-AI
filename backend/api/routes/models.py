@@ -109,11 +109,18 @@ async def train_model(
                 # Simulate training epochs by training on data increments
                 # This demonstrates the "Temporal Evolution" feature for the demo
                 import pandas as pd
+                import numpy as np
                 increments = [0.2, 0.4, 0.6, 0.8, 1.0]
+                
+                # Shuffle to ensure all target classes are present in early increments
+                shuffle_idx = np.random.RandomState(42).permutation(len(X))
+                X_shuf = X.iloc[shuffle_idx]
+                y_shuf = y.iloc[shuffle_idx]
+                
                 for i, pct in enumerate(increments):
                     subset_size = int(len(X) * pct)
-                    X_raw_subset = X.iloc[:subset_size]
-                    y_raw_subset = y.iloc[:subset_size]
+                    X_raw_subset = X_shuf.iloc[:subset_size]
+                    y_raw_subset = y_shuf.iloc[:subset_size]
                     
                     # Preprocess subset using builder's FITTED encoders/scalers
                     X_subset_proc = builder.transform(X_raw_subset)

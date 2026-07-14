@@ -3157,6 +3157,45 @@
         "total_issues": 0
       },
       "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-17T10:21:44.118670",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-17T10:22:20.277061",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-17T10:22:21.361020",
+      "session_id": "e9c7071845cd",
+      "action": "BIAS_CHECK",
+      "data_hash": "2da71c8f",
+      "bias_metrics": {
+        "missing_total": 0,
+        "outlier_columns": 2,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
     }
   ],
   "data_lineage": {

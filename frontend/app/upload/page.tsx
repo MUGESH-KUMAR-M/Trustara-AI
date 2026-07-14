@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Upload as UploadIcon, FileText, CheckCircle, AlertTriangle, X } from 'lucide-react'
+import { Upload as UploadIcon, FileText, CheckCircle, AlertTriangle, X, Loader2 } from 'lucide-react'
 import { dataAPI } from '@/lib/api'
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [loadingBenchmark, setLoadingBenchmark] = useState<string | null>(null)
   const [healthCheck, setHealthCheck] = useState<any>(null)
   const [uploadData, setUploadData] = useState<any>(null)
   const [error, setError] = useState('')
@@ -44,6 +45,26 @@ export default function UploadPage() {
     }
   }
 
+  const handleLoadBenchmark = async (datasetName: string) => {
+    setLoadingBenchmark(datasetName)
+    setError('')
+    setFile(null)
+    
+    try {
+      const activeProjectId = localStorage.getItem('active_project_id') || 'default'
+      const data = await dataAPI.loadBenchmark(datasetName, activeProjectId)
+      setUploadData(data)
+      localStorage.setItem('currentFileId', data.file_id)
+      
+      const health = await dataAPI.checkHealth(data.file_id)
+      setHealthCheck(health)
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to load benchmark dataset.')
+    } finally {
+      setLoadingBenchmark(null)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="mb-8">
@@ -59,7 +80,7 @@ export default function UploadPage() {
               type="file"
               id="file-upload"
               className="hidden"
-              accept=".csv,.xlsx,.xls"
+              accept=".csv,.xlsx,.xls,.json,.parquet"
               onChange={handleFileChange}
             />
 
@@ -110,6 +131,110 @@ export default function UploadPage() {
             >
               {uploading ? 'Analyzing Architecture...' : 'Analyze Data'}
             </button>
+          </div>
+          
+          <div className="mt-8 pt-8 border-t border-gray-100">
+            <h3 className="text-sm font-black uppercase tracking-widest text-gray-400 mb-4">Or use a benchmark dataset</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <button 
+                onClick={() => handleLoadBenchmark('adult')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">Adult Income</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Finance • Classify</div>
+                </div>
+                {loadingBenchmark === 'adult' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('german')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">German Credit</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Lending • Classify</div>
+                </div>
+                {loadingBenchmark === 'german' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('framingham')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">Framingham Heart</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Healthcare • Classify</div>
+                </div>
+                {loadingBenchmark === 'framingham' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('compas')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">COMPAS</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Justice • Classify</div>
+                </div>
+                {loadingBenchmark === 'compas' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('california_housing')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">California Housing</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Real Estate • Regress</div>
+                </div>
+                {loadingBenchmark === 'california_housing' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('ibm_hr')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">IBM HR Attrition</div>
+                    <div className="text-[10px] text-gray-500 font-mono">HR • Classify</div>
+                </div>
+                {loadingBenchmark === 'ibm_hr' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('student_performance')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">Student Perf.</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Education • Regress</div>
+                </div>
+                {loadingBenchmark === 'student_performance' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+              <button 
+                onClick={() => handleLoadBenchmark('medical_cost')}
+                disabled={!!loadingBenchmark || uploading}
+                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
+              >
+                <div>
+                    <div className="font-bold text-black text-sm group-hover:underline">Medical Cost</div>
+                    <div className="text-[10px] text-gray-500 font-mono">Insurance • Regress</div>
+                </div>
+                {loadingBenchmark === 'medical_cost' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
+              </button>
+            </div>
+            
+            <h3 className="text-sm font-black uppercase tracking-widest text-gray-400 mt-6 mb-4">Supported Formats</h3>
+            <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">CSV</span>
+                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">Excel</span>
+                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">JSON</span>
+                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">Parquet</span>
+                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">SQL</span>
+                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">URL</span>
+            </div>
           </div>
         </div>
 
@@ -168,7 +293,7 @@ export default function UploadPage() {
                     <th key={col} className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400 border-b border-gray-100">
                       <div className="flex flex-col">
                         <span>{col}</span>
-                        <span className="text-[8px] font-bold text-blue-500 mt-1">{uploadData.dtypes[col]}</span>
+                        <span className="text-[8px] font-bold text-gray-500 mt-1">{uploadData.dtypes[col]}</span>
                       </div>
                     </th>
                   ))}

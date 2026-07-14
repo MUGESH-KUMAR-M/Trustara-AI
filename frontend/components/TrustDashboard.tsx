@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { trustAPI } from '@/lib/api'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw, BarChart3 } from 'lucide-react'
 
 // Dynamic import for Plotly to avoid SSR issues
 const Plot = dynamic(() => import('react-plotly.js'), {
@@ -72,6 +72,23 @@ const TrustDashboard: React.FC<TrustDashboardProps> = ({ projectId }) => {
                         Retry Analysis
                     </button>
                 </div>
+            </div>
+        )
+    }
+
+    if (!plotData || (plotData.data && plotData.data.length === 0)) {
+        return (
+            <div className="card-custom bg-white p-12 text-center border-dashed border-2 flex flex-col items-center justify-center min-h-[400px]">
+                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <BarChart3 className="w-8 h-8 text-gray-300" />
+                </div>
+                <h3 className="text-xl font-black text-black mb-2">No Trust Data Available</h3>
+                <p className="text-gray-500 max-w-md mx-auto mb-6 text-sm font-medium">
+                    Train a model and run a trust audit to generate your continuous intelligence dashboard.
+                </p>
+                <a href="/models" className="btn-primary inline-flex items-center gap-2">
+                   Go to Model Factory
+                </a>
             </div>
         )
     }

@@ -42,12 +42,51 @@ class DataHealthChecker:
         df[obj_cols] = df[obj_cols].replace(self.SENTINEL_VALUES, pd.NA)
         return df
 
+    def _standardize_schema(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Flexibly handle mixed-types, datetimes, high-cardinality and multi-label.
+        """
+        df = df.copy()
+        for col in df.columns:
+            if df[col].dtype == 'object':
+                # 1. Multi-label / list-valued handling
+                try:
+                    # Check if actual lists or stringified lists (e.g., "['tag1', 'tag2']")
+                    is_multi = df[col].dropna().apply(lambda x: isinstance(x, list) or (isinstance(x, str) and x.strip().startswith('[') and x.strip().endswith(']'))).any()
+                    if is_multi:
+                        df[col] = df[col].apply(lambda x: str(x) if isinstance(x, list) else x)
+                        self.critical_issues.append(f"High-cardinality / Multi-label detected in {col}. Treated as string.")
+                        continue
+                except:
+                    pass
+
+                # 2. Mixed-type (e.g., "$500") -> float
+                if df[col].str.contains(r'[\$\,]', na=False).any():
+                    cleaned = df[col].replace(r'[\$\,]', '', regex=True)
+                    try:
+                        df[col] = pd.to_numeric(cleaned)
+                        continue
+                    except:
+                        pass
+                
+                # 3. Datetime detection (quarantine from numeric checks)
+                try:
+                    # Only attempt if it looks date-like
+                    if df[col].astype(str).str.contains(r'\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4}', na=False).any():
+                        converted = pd.to_datetime(df[col], errors='coerce', format='mixed')
+                        if converted.notna().any():
+                            df[col] = converted
+                except:
+                    pass
+        return df
+
     def analyze_full_health(self, df: pd.DataFrame) -> Dict:
         """
         Complete health check with actionable recommendations
         """
         # Normalise sentinel strings → NaN before any analysis
         df = self._normalize_sentinels(df)
+        df = self._standardize_schema(df)
         
         print("🏥 Running Comprehensive Data Health Check...")
         print("=" * 60)
@@ -209,7 +248,7 @@ class DataHealthChecker:
         
         return {
             'total_missing': int(df.isnull().sum().sum()),
-            'missing_percentage': f"{(df.isnull().sum().sum() / df.size) * 100:.2f}%",
+            'missing_percentage': f"{(df.isnull().sum().sum() / df.size) * 100:.2f}%" if df.size > 0 else "0.00%",
             'columns_with_missing': len(missing_percentages[missing_percentages > 0]),
             'critical_columns': list(critical.keys()),
             'recommendations': recommendations
@@ -242,7 +281,7 @@ class DataHealthChecker:
                 outlier_summary[col] = {
                     'count_iqr': len(iqr_outliers),
                     'count_zscore': z_outliers,
-                    'percentage': f"{(len(iqr_outliers) / len(df)) * 100:.2f}%",
+                    'percentage': f"{(len(iqr_outliers) / len(df)) * 100:.2f}%" if len(df) > 0 else "0.00%",
                     'range': f"[{df[col].min():.2f}, {df[col].max():.2f}]",
                     'recommended_bounds': f"[{lower_bound:.2f}, {upper_bound:.2f}]",
                     'action': 'REVIEW' if len(iqr_outliers) < len(df) * 0.05 else 'CAP/REMOVE'
@@ -263,13 +302,13 @@ class DataHealthChecker:
             self.issues_detected.append({
                 'type': 'Duplicates',
                 'count': duplicate_count,
-                'percentage': f"{(duplicate_count / len(df)) * 100:.2f}%"
+                'percentage': f"{(duplicate_count / len(df)) * 100:.2f}%" if len(df) > 0 else "0.00%"
             })
         
         return {
             'has_duplicates': duplicate_count > 0,
             'count': int(duplicate_count),
-            'percentage': f"{(duplicate_count / len(df)) * 100:.2f}%",
+            'percentage': f"{(duplicate_count / len(df)) * 100:.2f}%" if len(df) > 0 else "0.00%",
             'recommendation': 'Remove duplicates' if duplicate_count > 0 else 'No action needed'
         }
     
@@ -375,7 +414,7 @@ class DataHealthChecker:
         if df[target_col].dtype == 'object' or df[target_col].nunique() < 20:
             # Categorical target
             value_counts = df[target_col].value_counts()
-            percentages = (value_counts / len(df)) * 100
+            percentages = (value_counts / len(df)) * 100 if len(df) > 0 else 0
             
             # Check for severe imbalance
             min_class_pct = percentages.min()
@@ -397,18 +436,20 @@ class DataHealthChecker:
         """
         Calculate overall data health score (0-100)
         """
-        
+        if df.empty:
+            return 0
+            
         score = 100
         
         # Deduct for missing values
-        missing_pct = (df.isnull().sum().sum() / df.size) * 100
+        missing_pct = (df.isnull().sum().sum() / df.size) * 100 if df.size > 0 else 0
         score -= min(missing_pct, 30)
         
         # Deduct for critical issues
         score -= len(self.critical_issues) * 15
         
         # Deduct for duplicates
-        duplicate_pct = (df.duplicated().sum() / len(df)) * 100
+        duplicate_pct = (df.duplicated().sum() / len(df)) * 100 if len(df) > 0 else 0
         score -= min(duplicate_pct, 20)
         
         return max(0, int(score))
@@ -490,6 +531,7 @@ class DataHealthChecker:
         print("\n🧹 Starting Automatic Data Cleaning...")
         
         cleaned_df = df.copy()
+        cleaned_df = self._standardize_schema(cleaned_df)
         cleaning_log = []
 
         # 0. Normalise string sentinel values → NaN first so all

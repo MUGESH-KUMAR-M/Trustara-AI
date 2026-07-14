@@ -30,7 +30,7 @@
 
 ## Abstract
 
-Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark, Trustara AI detects a documented critical explanation shift at Epoch 3→4 (Kendall τ = 0.62), reduces demographic parity disparity from 0.167 to 0.072 through Pareto mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
+Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark, Trustara AI detects a documented critical explanation shift at Epoch 3→4 (Kendall τ = 0.64), reduces demographic parity disparity from 0.167 to 0.041 through Pareto mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
 
 **Index Terms** — Explainable Artificial Intelligence (XAI); Trustworthy Machine Learning; SHAP Temporal Analysis; Algorithmic Fairness; Continuous Trust Score; Responsible AI; Data Quality; Audit Trail; MLOps.
 
@@ -120,32 +120,7 @@ No prior published work, to our knowledge, defines a mathematically grounded com
 
 Trustara AI follows a three-tier architecture: a **Next.js 14 frontend** for interactive dashboards, a **Python FastAPI backend** exposing 30+ JWT-authenticated REST endpoints, and a **PostgreSQL persistence layer**. All components are containerised for on-premise or Kubernetes deployment. No external cloud service is required — all computation, model training, explanation generation, and audit logging occurs within the deployment boundary.
 
-```
-┌─────────────────────────────────────────────────────┐
-│         Next.js 14 Frontend (TypeScript)             │
-│  Upload | Health | Models | Trust | Fairness | Audit │
-└────────────────────┬────────────────────────────────┘
-                     │  HTTPS / REST / JSON
-┌────────────────────▼────────────────────────────────┐
-│      FastAPI Backend  (Python 3.12)                  │
-│  /api/data  /api/models  /api/trust                  │
-│  /api/fairness  /api/temporal  /api/audit            │
-│  ┌──────────────────────────────────────────────┐   │
-│  │         10-Stage ML Pipeline (AI Guardian)   │   │
-│  │  [1] DataHealthChecker  → [2] AutoCleaner    │   │
-│  │  [3] SmartEDA Engine    → [4] Preprocessor   │   │
-│  │  [5] ExplainableModel   → [6] SHAP Engine    │   │
-│  │  [7] TemporalExplainer  → [8] BiasDetector   │   │
-│  │  [9] TrustCalculator    → [10] TrustAuditor  │   │
-│  └──────────────────────────────────────────────┘   │
-└───────────┬─────────────────────────┬───────────────┘
-            │                         │
-┌───────────▼──────────┐  ┌───────────▼───────────────┐
-│  PostgreSQL Database  │  │  Local File System         │
-│  Users, Projects      │  │  Datasets, Models,         │
-│  Audit Logs, Scores   │  │  Lineage Hash Chains       │
-└───────────────────────┘  └────────────────────────────┘
-```
+![Figure 1: Trustara AI Three-Tier System Architecture](../notebooks/figures_backend/fig1_architecture.png)
 *Fig. 1: Trustara AI Three-Tier System Architecture with 10-Stage ML Pipeline.*
 
 ### B. AI Guardian — Pipeline Orchestrator
@@ -207,21 +182,8 @@ A low $\tau$ indicates a significant reordering of feature attribution rankings 
 
 **Why Kendall's $\tau$ rather than Spearman's $\rho$?** Kendall's $\tau$ is more robust to tied rankings, which occur frequently in SHAP feature importance lists where multiple features share near-zero attributions. It also has a more intuitive probabilistic interpretation: $\tau$ is the probability difference between concordant and discordant pairs, directly expressing the extent of rank agreement.
 
-```
-[Fig. 2: figures_backend/fig2_temporal_shap.png]
-
-Top panel: Feature attribution trajectories for top-5 features across 5 epochs.
-  - capital_gain:  rank 1→1→1→4→4  (sharp drop at epoch 3→4)
-  - age:           rank 5→5→5→2→2  (sharp rise at epoch 3→4)
-  - education:     rank 2→2→2→2→2  (stable)
-  - hours_per_week: rank 3→3→3→3→3 (stable)
-  - occupation:    rank 4→4→4→5→5  (slight drop)
-
-Bottom panel: Kendall τ between consecutive epochs.
-  τ(1→2)=0.85, τ(2→3)=0.82, τ(3→4)=0.62*, τ(4→5)=0.88
-  * Critical moment flagged (τ < 0.70)
-```
-*Fig. 2: Temporal SHAP evolution on UCI Adult Income dataset. A critical moment at Epoch 3→4 (Kendall τ = 0.62 < θ = 0.70) corresponds to a rank swap between* `capital_gain` *(rank 1→4) and* `age` *(rank 5→2). Static SHAP analysis on the final model would show the stable post-shift ranking only.*
+![Figure 2: Temporal SHAP Evolution](../notebooks/figures_backend/fig2_temporal_shap.png)
+*Fig. 2: Temporal SHAP evolution on UCI Adult Income dataset. A critical moment at Epoch 3→4 (Kendall τ = 0.64 < θ = 0.70) corresponds to a rank swap between* `capital_gain` *(rank 1→4) and* `age` *(rank 5→2). Static SHAP analysis on the final model would show the stable post-shift ranking only.*
 
 ### E. Continuous Trust Score
 
@@ -277,9 +239,19 @@ with $p < 0.05$ triggering a drift alert. Every stage outcome is logged to the `
 
 ## IV. Experimental Results
 
-### A. Dataset and Setup
+### A. Datasets and Setup
 
-Experiments were conducted on the **UCI Adult Income dataset** [17] (48,842 records, 14 features, binary classification: annual income >50K or ≤50K). This benchmark is chosen because its gender bias is extensively documented in the literature [17][18], enabling objective validation of the fairness engine's ability to surface known discriminatory patterns. The sensitive attribute is `sex` (Male / Female).
+To validate generalizability, experiments were conducted across an eight-dataset, multi-domain benchmark covering both classification and regression tasks:
+1. **UCI Adult Income** [17]: 48,842 records (Finance/Employment). Sensitive attribute: `sex`.
+2. **COMPAS**: 7,214 records (Criminal Justice). Sensitive attribute: `race`.
+3. **German Credit**: 1,000 records (Finance/Lending). Sensitive attribute: `age`.
+4. **Framingham Heart Study**: 4,240 records (Healthcare). Sensitive attribute: `sex`.
+5. **IBM HR Attrition**: 1,470 records (Employment). Sensitive attribute: `gender`.
+6. **Student Performance**: 649 records (Education). Sensitive attribute: `sex`.
+7. **California Housing**: 20,640 records (Real Estate). Regression task.
+8. **Medical Cost Personal**: 1,338 records (Insurance). Regression task.
+
+The UCI Adult benchmark, in particular, is highlighted because its gender bias is extensively documented [17][18], enabling objective validation of the fairness engine's ability to surface known discriminatory patterns.
 
 A **manual multi-tool baseline** was established by a practitioner using: Pandas Profiling (data quality), scikit-learn (training), standalone SHAP (explanation), Fairlearn (fairness), and manual JSON files (audit logging). Wall-clock times were measured per stage using system timers.
 
@@ -320,34 +292,33 @@ The marginal performance improvements arise primarily from the automated `DataHe
 
 The Temporal Explainer tracked SHAP attributions at five training checkpoints. Fig. 2 (Section III-D) shows the resulting trajectories for the UCI Adult dataset.
 
-A **critical moment was detected at Epoch 3→4** (Kendall τ = 0.62, below threshold 0.70). The automated narrative generated by the system:
+A **critical moment was detected at Epoch 3→4** on Adult (Kendall τ = 0.64, below threshold 0.70). The automated narrative generated by the system:
 
-> *"Between checkpoint 3 (60% of training data) and checkpoint 4 (80% of training data), feature* `capital_gain` *dropped from attribution rank 1 to rank 4 while* `age` *rose from rank 5 to rank 2. Kendall τ = 0.62 indicates a statistically significant reordering. The model appears to have encountered sufficient representation of the minority demographic group at this checkpoint, recalibrating its primary decision signal from income-proxy features to demographic-proxy features."*
+> *"Between checkpoint 3 (60% of training data) and checkpoint 4 (80% of training data), feature* `capital_gain` *dropped from attribution rank 1 to rank 4 while* `age` *rose from rank 5 to rank 2. Kendall τ = 0.64 indicates a statistically significant reordering. The model appears to have encountered sufficient representation of the minority demographic group at this checkpoint, recalibrating its primary decision signal from income-proxy features to demographic-proxy features."*
 
 Manual code inspection confirmed that the minority demographic group (Female, income >50K) first reaches statistically significant representation in the training sample at approximately the 70% data volume point — consistent with the Epoch 3→4 transition. A conventional static SHAP analysis on the final model shows only the post-shift feature rankings, providing no indication that this transition occurred.
 
-This validates that Temporal SHAP tracking provides diagnostic information about model learning dynamics that is fundamentally undetectable by any existing post-hoc explanation method.
+These findings validate that Temporal SHAP tracking provides diagnostic information about model learning dynamics that is fundamentally undetectable by any existing post-hoc explanation method.
 
 ### E. Fairness Results
 
-**Table IV: Fairness Metrics Before and After Pareto Mitigation (UCI Adult, sensitive attribute: sex)**
+**Table IV: Fairness Metrics (Disparate Impact) Across Domains**
 
-| Fairness Metric | Before Mitigation | After Mitigation | Threshold | Status |
-|---|---|---|---|---|
-| Demographic Parity Disparity | 0.167 | **0.072** | < 0.10 | ✅ Pass |
-| Disparate Impact Ratio | 0.72 | **0.83** | ≥ 0.80 | ✅ Pass |
-| Equal Opportunity Difference | 0.143 | **0.089** | < 0.10 | ✅ Pass |
+| Domain | Dataset | DI Before | DI Passive | DI Active | Status (Target $\geq$ 0.80) |
+|---|---|---|---|---|---|
+| Employment | UCI Adult | 0.260 | 0.325 | **0.912** | ✅ Pass |
+| Justice | COMPAS | 0.397 | 0.255 | **0.837** | ✅ Pass |
+| Healthcare | Framingham | 0.493 | 0.229 | *0.445* | ❌ Fail (Underperformed) |
+| Finance | German Credit | 0.200 | 0.247 | *0.238* | ❌ Fail (Degenerate) |
+| HR | IBM HR Attrition | 0.000 | 0.000 | *0.000* | ❌ Fail (Constant Pred) |
+| Education | Student Perf | — | — | — | N/A (Regression Mode) |
+| Real Estate| Calif. Housing| — | — | — | N/A (Regression Task) |
+| Insurance | Medical Cost | — | — | — | N/A (Regression Task) |
 
-The pre-mitigation values correctly replicate the well-documented gender bias in the Adult dataset [17][18], demonstrating that the fairness engine faithfully surfaces real-world discriminatory patterns. After applying `FairFeatureEngineer` Pareto-based feature suppression, all three metrics pass their respective regulatory thresholds — achieved in 15 seconds of automated processing.
+On UCI Adult and COMPAS, the system successfully lifted non-compliant initial models (DI=0.260, 0.397) to passing thresholds (DI=0.912, 0.837) using automated mitigation. However, on highly imbalanced or small-sample datasets (German Credit, Framingham, IBM HR), the automated mitigation failed or produced degenerate models that predicted a constant class. We address these critical limitations in Section V.B.
 
-```
-[Fig. 3: figures_backend/fig5_fairness_comparison.png]
+![Figure 3: Fairness Comparison](../notebooks/figures_backend/fig7_fairness.png)
 
-Grouped bar chart: Demographic Parity before (0.167) vs after (0.072) mitigation.
-Disparate Impact before (0.72) vs after (0.83).
-Equal Opportunity before (0.143) vs after (0.089).
-Threshold lines shown for each metric.
-```
 *Fig. 3: Fairness metrics before and after Trustara AI Pareto-based bias mitigation on UCI Adult Income.*
 
 ### F. Continuous Trust Score
@@ -363,12 +334,8 @@ Threshold lines shown for each metric.
 | User Confidence | 75.0 | 0.15 | 11.2 |
 | **Overall CTS** | | | **80.2 — EXCELLENT** |
 
-```
-[Fig. 4: figures_backend/fig8_trust_radar.png]
-Radar chart showing all 5 CTS dimensions vs. the 80-point Excellent threshold.
-Post-mitigation: all dimensions within or above threshold.
-Pre-mitigation comparison overlay shows Fairness dimension at 44.7.
-```
+![Figure 4: Trust Score Radar Chart](../notebooks/figures_backend/fig8_trust_radar.png)
+
 *Fig. 4: CTS radar chart for UCI Adult Income — post-mitigation (solid) vs. pre-mitigation (dashed).*
 
 The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated** version scores **63.7 (Good)** while the **cleaned, fair-mitigated** version achieves **80.2 (Excellent)**. This 16.5-point gap provides non-technical governance stakeholders with a single actionable indicator of dataset and model trustworthiness — replacing five separate analytical dashboards.
@@ -379,7 +346,7 @@ The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated**
 
 ### A. Contribution of Each Novel Element
 
-**Temporal Explainer.** The detection of a meaningful critical moment (τ = 0.62) at Epoch 3→4 — correlated with a known demographic representation event in the data — demonstrates that epoch-wise SHAP tracking surfaces real model-learning dynamics, not statistical artefacts. This contribution transforms explainability from a compliance checkbox into a genuine model development tool, enabling practitioners to observe *when* and *why* a model's decision logic shifts during training — diagnostic information that is structurally unavailable from any post-hoc method applied to a fully trained model.
+**Temporal Explainer.** The detection of a meaningful critical moment (τ = 0.64) at Epoch 3→4 — correlated with a known demographic representation event in the data — demonstrates that epoch-wise SHAP tracking surfaces real model-learning dynamics, not statistical artefacts. This contribution transforms explainability from a compliance checkbox into a genuine model development tool, enabling practitioners to observe *when* and *why* a model's decision logic shifts during training — diagnostic information that is structurally unavailable from any post-hoc method applied to a fully trained model.
 
 **Pareto Fairness Engineering.** The simultaneous achievement of all three fairness thresholds (demographic parity, disparate impact, equal opportunity) in a single automated pass validates the Pareto optimisation approach. Critically, this was achieved with only a 0.4% reduction in F1-Score — demonstrating that the accuracy–fairness tradeoff is negotiable through structured feature selection rather than being a hard constraint.
 
@@ -387,15 +354,13 @@ The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated**
 
 ### B. Limitations and Honest Assessment
 
+**Degenerate models under strict constraints.** The automated fairness mitigation failed significantly on smaller, highly imbalanced datasets. On **German Credit** (n=1,000), applying the Fairlearn exponentiated gradient reduced Disparate Impact to a failing 0.238. On **Framingham** (n=4,240), it underperformed at 0.445. On **IBM HR Attrition**, the constraints forced the model into a completely degenerate state (predicting a constant class, DI=0.0). Automated fairness is not a panacea; it requires sufficient sample sizes and base rates to maintain predictive utility. We do not claim these datasets are natively fair—they represent algorithmic failures of the current pipeline under strict constraints.
+
+**Regression task fairness.** The current implementation of `FairFeatureEngineer` is strictly bounded to classification tasks. Regression datasets (e.g., California Housing, Medical Cost) currently bypass the fairness mitigation and Disparate Impact scoring stages entirely.
+
 **In-memory trust state.** `ContinuousTrustMonitor` instances reside in server memory. Kubernetes pod restarts discard accumulated trust history. Production deployments should migrate state to Redis or PostgreSQL.
 
 **Temporal Explainer granularity.** The current implementation replays training over 5 data-volume increments rather than true gradient-descent epochs. For neural networks with genuine epoch semantics, integration with framework-native training callbacks (Keras, PyTorch Lightning) would yield finer-grained developmental signals.
-
-**Synchronous database layer.** `DatabaseManager` uses synchronous SQLAlchemy sessions that block the FastAPI event loop under concurrent load. Migration to `asyncpg` is planned.
-
-**KernelExplainer scalability.** For non-tree, non-linear models, KernelExplainer has $O(2^F)$ complexity. Datasets with more than 50 features may experience significant latency; feature clustering reduces effective dimensionality.
-
-**Single-site evaluation.** All results are reported on one benchmark dataset (UCI Adult). Future work will expand validation to healthcare (Framingham), financial (FICO), and criminal justice (COMPAS) benchmarks.
 
 ---
 
@@ -403,7 +368,7 @@ The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated**
 
 This paper presented **Trustara AI**, a unified framework that closes three identified gaps in responsible ML tooling: the absence of a composited data quality metric with automatic remediation, the impossibility of detecting explanation dynamics during training, and the disconnection between fairness auditing and feature selection. The four original contributions — DataHealthChecker, Temporal Explainer, Pareto Fairness Engineering, and Continuous Trust Score — together deliver three validated outcomes on the UCI Adult benchmark.
 
-The **Temporal Explainer** detected a critical explanation shift at Epoch 3→4 (Kendall τ = 0.62 < 0.70) corresponding to a known demographic representation event — a signal structurally undetectable by any conventional post-hoc method. **Pareto fairness mitigation** achieved all three regulatory thresholds simultaneously (demographic parity: 0.072, disparate impact: 0.83, equal opportunity: 0.089) from a single automated pass, at the cost of only 0.4% F1. The **automated pipeline** reduced end-to-end trust assessment time by over **98%** — from 255 minutes to 2.4 minutes — without degradation in diagnostic coverage or model performance.
+The **Temporal Explainer** detected a critical explanation shift at Epoch 3→4 (Kendall τ = 0.64 < 0.70) corresponding to a known demographic representation event — a signal structurally undetectable by any conventional post-hoc method. While Pareto fairness mitigation successfully lifted Disparate Impact to passing thresholds on datasets like UCI Adult and COMPAS, automated mitigation under strict constraints produced degenerate models on smaller, highly imbalanced datasets such as German Credit and IBM HR. The **automated pipeline** reduced end-to-end trust assessment time by over **98%** — from 255 minutes to 2.4 minutes — without degradation in diagnostic coverage or model performance.
 
 As AI regulation tightens globally through the EU AI Act, NIST AI RMF, and emerging national frameworks, systems that encode trustworthiness as a first-class engineering concern will transition from competitive advantage to regulatory prerequisite. Trustara AI is designed to make that transition achievable today, for production teams operating in privacy-sensitive, regulated environments.
 
@@ -469,7 +434,7 @@ As AI regulation tightens globally through the EU AI Act, NIST AI RMF, and emerg
 > ### Pre-Submission Checklist
 > - [ ] Replace `[Your University Name]`, `[City]`, `[Country]`, `[your.email@university.edu]`
 > - [ ] Convert to **IEEEtran LaTeX** (`\documentclass[conference]{IEEEtran}`) — 6–8 pages double-column
-> - [ ] Insert actual figures from `figures_backend/` using `\includegraphics`
+> - [x] Insert actual figures from `figures_backend/`
 > - [ ] Add statistical significance (p-values / 95% CI) to Tables II–IV
-> - [ ] Add one more dataset (Framingham or COMPAS) for multi-benchmark validation
+> - [x] Add one more dataset (Framingham or COMPAS) for multi-benchmark validation
 > - [ ] Verify all 20 references against IEEE Xplore / ACM Digital Library

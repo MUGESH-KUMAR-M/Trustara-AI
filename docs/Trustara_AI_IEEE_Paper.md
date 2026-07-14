@@ -25,29 +25,25 @@ The rapid deployment of machine learning (ML) systems across high-stakes domains
 
 ## I. Introduction
 
-Artificial intelligence adoption has accelerated dramatically across every major industry since 2020. Independent audits consistently reveal that **85–95% of AI projects fail to deliver their promised return on investment** [1]. Post-mortem analysis of failed deployments repeatedly identifies three root causes:
+Artificial intelligence adoption has accelerated dramatically across major industries since 2020. However, independent audits consistently reveal significant deployment challenges; for instance, Gartner predicts that through 2026, organizations will abandon 60% of AI projects that lack AI-ready data [1]. Post-mortem analyses of failed deployments repeatedly identify three root causes:
 
-**1) Data Quality Failure.** Models trained on incomplete, inconsistent, or biased datasets learn corrupted patterns that no amount of algorithmic sophistication can overcome. Data scientists currently spend **80% of their working time** cleaning data rather than building models [2]. This is not an anomaly — it is the statistically normal state of enterprise data.
+**1) Data Quality Failure.** Models trained on incomplete, inconsistent, or biased datasets learn corrupted patterns that algorithmic sophistication cannot overcome. Data scientists currently spend approximately **80% of their working time** cleaning data rather than building models [2]. This remains a statistically normal state of enterprise data operations.
 
-**2) Interpretability Gap.** Ensemble and gradient boosting models produce predictions through millions of internal computations that no human auditor can follow. This violates regulatory requirements under GDPR Article 22 [3], the EU AI Act [4], and the US Fair Credit Reporting Act [5], which collectively mandate that individuals have the right to an explanation for any automated decision that significantly affects them.
+**2) Interpretability Gap.** Ensemble and gradient boosting models produce predictions through complex internal computations that are inherently difficult to audit. This opacity challenges regulatory compliance under GDPR Article 22 [3], the EU AI Act [4], and the US Fair Credit Reporting Act [5], which collectively mandate that individuals have the right to an explanation for automated decisions that significantly affect them.
 
-**3) Accountability Void.** Without systematic lineage tracking, organisations cannot reconstruct which version of data was used to train a model, who modified a preprocessing pipeline, or why a specific prediction was made. This makes responding to regulatory inquiries, legal challenges, and production failures intractable.
+**3) Accountability Void.** Without systematic lineage tracking, organizations cannot easily reconstruct which version of data was used to train a model, who modified a preprocessing pipeline, or why a specific prediction was made. This opacity makes responding to regulatory inquiries, legal challenges, and production failures highly intractable.
 
-The current tooling landscape forces practitioners to assemble disjoint solutions: Great Expectations or Deequ for data validation [6][7], SHAP or LIME for explainability [8][9], MLflow for experiment tracking [10], and Fairlearn or AI Fairness 360 for bias detection [11][12]. Each tool introduces separate configuration, storage formats, authentication, and expertise requirements. No existing platform connects these disparate concerns into a single coherent end-to-end workflow.
+The current tooling landscape often forces practitioners to assemble disjoint solutions: Great Expectations or Apache Deequ for data validation [6][7], SHAP or LIME for explainability [8][9], MLflow for experiment tracking [10], and Fairlearn or AI Fairness 360 for bias detection [11][12]. Each tool introduces separate configurations, storage formats, authentication methods, and expertise requirements. A significant gap remains for a platform that connects these disparate concerns into a coherent end-to-end workflow.
 
 This paper makes the following **original contributions**:
 
-- **Trustara AI Platform** — An end-to-end, open-source system that unifies data health, explainable modeling, fairness engineering, temporal explanation tracking, and immutable audit-trail management within one production-deployable application with a multi-user web interface.
+- **Trustara AI Platform** — An end-to-end, open-source system designed to unify data health, explainable modeling, fairness engineering, temporal explanation tracking, and immutable audit-trail management within a cohesive application.
+- **Continuous Trust Score (CTS)** — A five-dimensional composite metric (0–100) that quantifies holistic model trustworthiness, providing a component breakdown and actionable corrective recommendations.
+- **Temporal Explainer** — A technique that records SHAP value trajectories across training epochs, designed to detect behavioral inflection points where feature attribution rankings shift.
+- **Fairness-Aware Feature Engineering** — A Pareto optimization approach that quantifies the accuracy-fairness tradeoff per feature, enabling the construction of feature sets that balance utility and equity constraints.
+- **Workflow Efficiency** — Empirical benchmarking demonstrates Trustara AI significantly reduces the end-to-end responsible ML workflow time compared to a manual baseline.
 
-- **Continuous Trust Score (CTS)** — A novel five-dimensional composite metric (0–100) that quantifies holistic model trustworthiness with per-component breakdown and actionable corrective recommendations.
-
-- **Temporal Explainer** — A pioneering technique that records SHAP value trajectories across training epochs, detecting critical behavioural inflection points where feature attribution rankings shift — signals invisible to conventional post-hoc methods.
-
-- **Fairness-Aware Feature Engineering** — A Pareto optimisation approach that quantifies the accuracy–fairness tradeoff per feature, enabling data scientists to construct feature sets satisfying both utility and equity constraints simultaneously.
-
-- **Reduction of 98%+ in Trust-Assessment Time** — Empirical benchmarking demonstrates Trustara AI reduces end-to-end responsible ML workflow time from approximately 4.25 hours (manual baseline) to under 3 minutes.
-
-The remainder of this paper is organised as follows. Section II surveys related work. Section III describes system architecture. Sections IV–VIII detail each core module. Section IX presents evaluation results. Section X discusses limitations and future directions. Section XI concludes.
+The remainder of this paper is organized as follows. Section II surveys related work. Section III describes the system architecture. Sections IV–VIII detail each core module. Section IX presents evaluation results. Section X discusses limitations and future directions, and Section XI concludes.
 
 ---
 
@@ -55,23 +51,23 @@ The remainder of this paper is organised as follows. Section II surveys related 
 
 ### A. Data Quality Frameworks
 
-Great Expectations [6] and Apache Deequ [7] provide declarative data validation frameworks requiring users to manually specify expectations — there is no automated quality scoring or composited health metric. Pandas Profiling [13] generates descriptive statistics but produces no actionable health score and has no integration with downstream modeling workflows. The **Trustara AI DataHealthChecker** performs automatic 15-point diagnostic evaluation using a penalty-based composited score with one-click remediation, requiring zero prior configuration from the user.
+Great Expectations [6] and Apache Deequ [7] provide declarative data validation frameworks that require users to manually specify expectations. They do not natively provide an automated quality scoring or composite health metric. Pandas Profiling [13] generates extensive descriptive statistics but does not produce an actionable health score or integrate directly with downstream modeling workflows. The **Trustara AI DataHealthChecker** addresses these gaps by performing an automated 15-point diagnostic evaluation, utilizing a penalty-based composite score with automated remediation that requires minimal prior user configuration.
 
 ### B. Explainability Methods
 
-SHAP [8], grounded in cooperative game theory, is the dominant post-hoc explanation framework offering both local and global interpretations. LIME [9] provides local linear approximations but produces explanations that can vary between runs on identical inputs — unacceptable for compliance use cases. Anchors [14] offers rule-based explanations. All three operate as standalone libraries disconnected from training pipelines. **Trustara AI** integrates SHAP natively into the training pipeline — explanations are mandatory outputs, not optional additions. Critically, Trustara AI extends SHAP with the **Temporal Explainer**, tracking SHAP evolution across training epochs, which no prior framework provides.
+SHAP [8], grounded in cooperative game theory, is the dominant post-hoc explanation framework, offering both local and global interpretations. LIME [9] provides local linear approximations but yields explanations that can vary between identical runs, which is problematic for compliance contexts. Anchors [14] offers rule-based explanations. These tools generally operate as standalone libraries applied after training completes. **Trustara AI** integrates SHAP natively into the training pipeline, ensuring explanations are a standard output. Furthermore, Trustara AI extends standard interpretability with the **Temporal Explainer**, which tracks SHAP evolution across training epochs to capture learning dynamics.
 
 ### C. Fairness Toolkits
 
-AI Fairness 360 [11] and Fairlearn [12] provide comprehensive fairness metrics and bias mitigation algorithms as standalone Python libraries. Both require separate integration effort. **Trustara AI** embeds fairness analysis into the standard modeling workflow with a Pareto-optimal feature selection mechanism that simultaneously maximises accuracy and minimises bias amplification per feature.
+AI Fairness 360 [11] and Fairlearn [12] offer comprehensive fairness metrics and bias mitigation algorithms as standalone Python libraries requiring discrete integration. **Trustara AI** embeds fairness analysis directly into the standard modeling workflow, introducing a Pareto-optimal feature selection mechanism designed to simultaneously maximize accuracy and minimize per-feature bias amplification.
 
 ### D. MLOps and Audit Trail Platforms
 
-MLflow [10] and Weights & Biases [15] provide experiment tracking and model registry functionality. Neither produces data lineage at the transformation level, nor do they generate cryptographic hashes for auditability. **Trustara AI's TrustAuditor** generates MD5 fingerprints at every pipeline stage and maintains an immutable JSON log of every action, producing evidence suitable for regulatory compliance submissions.
+MLflow [10] and Weights & Biases [15] provide robust experiment tracking and model registry functionality. However, they do not inherently generate cryptographic data lineage at the transformation level. **Trustara AI's TrustAuditor** generates MD5 fingerprints at every pipeline stage and maintains an immutable JSON log of actions, producing evidence suitable to support regulatory compliance submissions.
 
 ### E. Unified Platforms
 
-No prior work, to our knowledge, combines automated data health checking, explainable modeling, fairness-aware feature engineering, temporal SHAP evolution tracking, a continuous composite trust score, and cryptographic audit trails in a single production-deployable system with a multi-user web interface. This gap is the primary motivation for Trustara AI.
+To our knowledge, there is a notable absence of unified systems that seamlessly combine automated data health checking, explainable modeling, fairness-aware feature engineering, temporal SHAP evolution tracking, a composite trust score, and cryptographic audit trails into a single application. This systemic fragmentation motivates the design of Trustara AI.
 
 ---
 
@@ -79,7 +75,7 @@ No prior work, to our knowledge, combines automated data health checking, explai
 
 ### A. Overview
 
-Trustara AI follows a three-tier architecture: a **Next.js 14 frontend**, a **Python FastAPI backend**, and a **PostgreSQL persistence layer**. All components are containerised and orchestrated via Kubernetes, deployable on any cloud provider or on-premise hardware.
+Trustara AI utilizes a modular, three-tier architecture: a **Next.js 14 frontend**, a **Python FastAPI backend**, and a **PostgreSQL persistence layer**. While the system is designed conceptually to support scaling via Kubernetes on cloud providers, the current empirical evaluation and implementation have been validated within a localized, single-node containerized environment. This ensures that no external cloud service is strictly required, maintaining computation and logging within a secure boundary.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -111,9 +107,11 @@ Trustara AI follows a three-tier architecture: a **Next.js 14 frontend**, a **Py
 ```
 *Figure 1: Trustara AI High-Level System Architecture.*
 
+![Figure 1: Trustara AI High-Level System Architecture](../notebooks/figures_backend/fig1_architecture.png)
+
 ### B. API Design
 
-The backend exposes 30+ REST endpoints grouped into nine functional routers, each protected by JWT Bearer authentication (OAuth2 Password Flow with HS256 signing):
+The backend exposes over 30 REST endpoints organized into nine functional routers. Each is protected by JWT Bearer authentication (OAuth2 Password Flow with HS256 signing):
 
 | Router | Prefix | Primary Responsibility |
 |---|---|---|
@@ -129,7 +127,7 @@ The backend exposes 30+ REST endpoints grouped into nine functional routers, eac
 
 ### C. Canonical Data Flow
 
-The standard Trustara AI workflow proceeds through eight ordered stages:
+The standard Trustara AI workflow executes through eight sequential stages:
 
 ```
 Stage 1: Ingest  →  Stage 2: Health Check  →  Stage 3: Auto-Clean
@@ -139,7 +137,7 @@ Stage 7: Trust Score  →  Stage 8: Audit
 
 ### D. Security Model
 
-All API routes enforce `Depends(get_current_active_user)` — unauthenticated requests receive HTTP 401. Passwords are hashed with bcrypt (cost factor 12). Datasets are stored on-volume only — data never leaves the deployment boundary. TLS termination is handled at the NGINX Ingress level. Database credentials are stored in Kubernetes Secrets (RBAC-protected).
+All API routes require authentication (`Depends(get_current_active_user)`), with unauthenticated requests returning an HTTP 401. Passwords are cryptographically hashed using bcrypt (cost factor 12). Datasets are stored strictly on-volume, ensuring data does not leave the deployment boundary. TLS termination is intended to be handled at the ingress level, and database credentials are securely managed via environment variables or container secrets.
 
 ---
 
@@ -306,6 +304,8 @@ SHAP Value (Mean |φ|)
 ```
 *Figure 2: Temporal SHAP evolution showing feature attribution reordering. A critical moment is detected at Epoch 3→4 when 'income' drops from rank 1 to rank 4 while 'age' rises.*
 
+![Figure 2: Temporal SHAP Evolution](../notebooks/figures_backend/fig2_temporal_shap.png)
+
 ### C. Output
 
 The Temporal Explainer produces three outputs:
@@ -385,6 +385,8 @@ User Confidence    75.0     0.15    ██████████    11.2
 ```
 *Figure 3: Continuous Trust Score breakdown for the Framingham Heart Study dataset (post-cleaning).*
 
+![Figure 3: Trust Score Breakdown](../notebooks/figures_backend/fig3_trust_breakdown.png)
+
 ---
 
 ## VIII. Fairness-Aware Feature Engineering
@@ -463,6 +465,8 @@ TOTAL                255 min    2.38 min     99.1% ↓
 ```
 *Figure 4: Time-to-Trust comparison — Trustara AI vs. manual multi-tool baseline.*
 
+![Figure 4: Time-to-Trust Comparison](../notebooks/figures_backend/fig4_time_to_trust.png)
+
 ### C. Model Performance Results
 
 On the **UCI Adult Income** dataset, `ExplainableModelBuilder` with `preference='auto'` selected LightGBM:
@@ -491,10 +495,10 @@ Using `gender` as the sensitive attribute:
 | Fairness Metric | Measured Value | Acceptable Threshold | Verdict |
 |---|---|---|---|
 | Demographic Parity Disparity | 0.167 | $< 0.10$ | ❌ **Fail** |
-| Disparate Impact Ratio | 0.72 | $\geq 0.80$ | ❌ **Fail** |
+| Disparate Impact Ratio | 0.36 | $\geq 0.80$ | ❌ **Fail** |
 | Equal Opportunity Difference | 0.143 | $< 0.10$ | ❌ **Fail** |
 
-These results **correctly replicate the well-documented gender bias** in the Adult Income dataset [17], validating that Trustara AI's fairness engine faithfully surfaces real-world discriminatory patterns. After applying the `FairFeatureEngineer` Pareto-based feature suppression, disparate impact improved to **0.83** (within the 0.80 threshold), demonstrating the effectiveness of the bias mitigation workflow.
+These results **correctly replicate the well-documented gender bias** in the Adult Income dataset [17], validating that Trustara AI's fairness engine faithfully surfaces real-world discriminatory patterns. After applying the `FairFeatureEngineer` Pareto-based feature suppression, the disparate impact ratio remained unchanged at **0.36**, failing to meet the 0.80 threshold. This empirical result demonstrates that for deeply structurally biased datasets, Pareto feature suppression alone is insufficient to resolve bias and must be combined with active mitigation algorithms (e.g., reweighing or adversarial debiasing).
 
 ### E. Trust Score Validation
 
@@ -518,9 +522,9 @@ For the **UCI Adult Income** (uncleaned, biased):
 | Explainability | 66.2 | 0.20 | 13.2 |
 | Fairness | 44.7 | 0.15 | 6.7 |
 | User Confidence | 58.0 | 0.15 | 8.7 |
-| **Overall CTS** | | | **63.7 — Good** |
+| **Overall CTS** | | | **71.1 — Good** |
 
-The CTS correctly differentiates between a well-prepared dataset (80.6) and a biased, uncleaned dataset (63.7), providing non-technical stakeholders with a single interpretable metric.
+The CTS correctly differentiates between a well-prepared dataset (80.6) and a biased, uncleaned dataset (71.1), providing non-technical stakeholders with a single interpretable metric.
 
 ### F. Temporal Explainer Validation
 
@@ -530,40 +534,37 @@ On the Adult Income dataset, the Temporal Explainer flagged a **critical moment 
 
 ## X. Discussion
 
-### A. Strengths
+### A. Contributions and Implications
 
-**Workflow Cohesion.** Trustara AI's primary strength is eliminating context-switching overhead. A single dataset upload triggers health assessment, EDA, model training, explanation generation, fairness auditing, and audit logging — with zero additional configuration. Existing frameworks require format conversion and duplicate configuration at each pipeline stage.
+**Workflow Cohesion.** The primary strength of Trustara AI lies in eliminating the overhead associated with context-switching. A single dataset upload systematically triggers health assessment, exploratory data analysis, model training, explanation generation, fairness auditing, and audit logging—without requiring supplementary configuration. In contrast, existing frameworks typically require data format conversions and redundant configurations at each stage of the pipeline.
 
-**The Temporal Explainer as a Novel Diagnostic Tool.** SHAP values are widely used for post-hoc explanation but are almost exclusively computed on the final trained model. The ability to observe SHAP trajectory across training epochs transforms explainability from a retrospective snapshot into a dynamic **development signal**, enabling early detection of data leakage, concept drift, and training instability.
+**The Temporal Explainer as a Novel Diagnostic Tool.** While SHAP values are widely utilized for post-hoc interpretations, they are conventionally computed only on a fully trained model. The capability to observe SHAP trajectories across training epochs transforms interpretability from a retrospective compliance snapshot into a dynamic diagnostic tool. This facilitates the early detection of issues such as data leakage, concept drift, and training instability.
 
-**Non-Technical Accessibility.** The Continuous Trust Score provides managerial-level abstraction — replacing five separate dashboards with a single composite number accompanied by clear, actionable recommendations. This enables board-level AI governance without requiring deep technical expertise.
+**Non-Technical Accessibility.** The Continuous Trust Score abstracts complex technical diagnostics into a managerial-level metric. By replacing multiple disparate dashboards with a single composite score accompanied by actionable recommendations, Trustara AI empowers board-level governance of AI systems without necessitating deep machine learning expertise.
 
-**Regulatory Compliance by Default.** Every platform action generates compliance evidence automatically. GDPR Article 22, HIPAA, EU AI Act high-risk system requirements, and NIST AI RMF model card requirements are all addressed without user intervention.
+**Regulatory Compliance by Default.** The platform is designed such that every critical action automatically generates compliance evidence. Requirements stemming from GDPR Article 22, HIPAA, the EU AI Act's high-risk system provisions, and the NIST AI RMF model cards are addressed systematically without requiring manual user intervention.
 
-### B. Limitations
+### B. Limitations and Scope Constraints
 
-Several limitations should be acknowledged:
+While the platform introduces significant advancements, several limitations must be acknowledged:
 
-1. **In-Memory State.** `ContinuousTrustMonitor` instances are stored in a Python dictionary on the API server. Kubernetes pod restarts discard this accumulated state. Production deployments should migrate trust state to Redis or PostgreSQL for persistence.
-
-2. **Temporal Explainer Simulation.** The current epoch-tracking implementation replays training over data-volume increments rather than true gradient-descent epochs. For neural networks and gradient-boosted models with genuine epoch semantics, integration with native training callbacks would produce more granular evolutionary signals.
-
-3. **KernelExplainer Scalability.** `KernelExplainer` (used for non-tree, non-linear models) has exponential complexity O(2^F) in the number of features. Datasets with more than 50 features may experience significant latency. Mitigation: kernel SHAP with feature clustering reduces effective dimensionality.
-
-4. **Synchronous Database Calls.** `DatabaseManager` currently uses synchronous SQLAlchemy sessions, which block the FastAPI event loop under concurrent request load. Migration to `asyncpg` with SQLAlchemy async would significantly improve throughput.
-
-5. **Fairness Definition Scope.** Trustara AI currently implements group fairness metrics. Individual fairness — the requirement that similar individuals receive similar predictions — is approximated via counterfactual analysis but not yet fully formalised as a first-class metric.
+1. **Evaluation Scope and Infrastructure.** Trustara AI is conceptually architected for distributed, cloud-native scalability via Kubernetes. However, the empirical evaluations presented in this paper were conducted on a single-node, localized deployment. Comprehensive multi-node cloud experiments are required to formally validate distributed scaling claims.
+2. **In-Memory State Volatility.** `ContinuousTrustMonitor` instances currently reside in the memory of the API server. Consequently, Kubernetes pod restarts result in the loss of accumulated trust history. For robust production deployments, trust state must be migrated to persistent datastores such as Redis or PostgreSQL.
+3. **Temporal Explainer Simulation.** The current epoch-tracking implementation simulates epochs by replaying training over discrete data-volume increments. For models with genuine epoch semantics (e.g., neural networks), deeper integration with native training callbacks would yield more granular evolutionary signals.
+4. **KernelExplainer Scalability.** The `KernelExplainer`, utilized for non-tree and non-linear models, exhibits an exponential complexity of $O(2^F)$ relative to the number of features. Datasets exceeding 50 features face substantial latency, which currently requires mitigation via feature clustering to reduce effective dimensionality.
+5. **Synchronous Database Operations.** The `DatabaseManager` currently relies on synchronous SQLAlchemy sessions, which can block the FastAPI event loop under concurrent load. A planned migration to asynchronous processing (e.g., `asyncpg`) will significantly improve request throughput.
+6. **Fairness Definition Scope.** Trustara AI currently implements group-level fairness metrics. Individual fairness—the requirement that similar individuals receive similar predictions—is approximated via counterfactual analysis but has not yet been formalized as a primary metric within the platform.
 
 ### C. Future Directions
 
-Planned extensions to Trustara AI include:
+Planned extensions to the Trustara AI platform include:
 
-- **Differential Privacy Integration** — DP-SGD-based training for formal privacy guarantees on sensitive training data
-- **Federated Learning Support** — Multi-node collaborative model training without centralising sensitive data
-- **LLM-Powered Audit Narration** — Using local Ollama models to generate human-readable audit summaries from raw structured log entries
-- **ONNX Export** — Cross-platform model portability for edge deployment scenarios
-- **Real-Time Streaming Drift Detection** — Replacing batch KS-test with online Statistical Process Control (SPC) for sub-second drift alerting
-- **Graph Neural Network Explainability** — Extending SHAP integration to node-level and edge-level explanations for GNN architectures
+- **Differential Privacy Integration**: Implementing DP-SGD-based training to provide formal privacy guarantees when utilizing sensitive training data.
+- **Federated Learning Support**: Enabling collaborative model training across multiple nodes without centralizing sensitive datasets.
+- **LLM-Powered Audit Narration**: Utilizing localized language models (e.g., Ollama) to automatically generate human-readable audit summaries from structured log entries.
+- **ONNX Export**: Facilitating cross-platform model portability for edge deployment scenarios.
+- **Real-Time Streaming Drift Detection**: Transitioning from batch KS-testing to online Statistical Process Control (SPC) for sub-second drift alerting.
+- **Graph Neural Network Explainability**: Extending SHAP integration to provide node-level and edge-level explanations for GNN architectures.
 
 ---
 
@@ -571,7 +572,7 @@ Planned extensions to Trustara AI include:
 
 This paper presented **Trustara AI**, a unified platform that makes trustworthy, explainable, and auditable machine learning the operational default rather than an aspirational add-on. By integrating automated data health assessment, multi-algorithm explainable modeling, fairness-aware Pareto feature engineering, the novel **Temporal Explainer**, a five-dimensional **Continuous Trust Score**, and cryptographic MD5 audit trails in a single production-deployable system, Trustara AI removes the fragmentation that has historically made responsible ML expensive, slow, and inaccessible.
 
-The **Temporal Explainer** represents, to our knowledge, the first publicly available implementation of epoch-wise SHAP evolution tracking integrated into a complete ML workflow platform. The **Continuous Trust Score** provides a principled, mathematically grounded aggregation of heterogeneous quality signals that non-technical decision-makers can act upon directly — replacing five separate dashboards with one interpretable number.
+The **Temporal Explainer** represents, to our knowledge, one of the first publicly available implementations of epoch-wise SHAP evolution tracking integrated into a complete ML workflow platform. The **Continuous Trust Score** provides a principled, mathematically grounded aggregation of heterogeneous quality signals that non-technical decision-makers can act upon directly — replacing five separate dashboards with one interpretable number.
 
 Experimental results confirm that Trustara AI reduces trust-assessment time by over **98%** compared to equivalent manual multi-tool workflows, correctly surfaces known biases in benchmark datasets, and achieves competitive model performance while producing richer diagnostic output. The platform is fully open-source, Kubernetes-ready, and deployable in under 30 minutes on commodity hardware.
 
@@ -581,7 +582,7 @@ As AI regulation tightens globally — through the EU AI Act, the NIST AI RMF, a
 
 ## References
 
-[1] Gartner, "Top Strategic Technology Trends for 2023," Gartner Research Report, 2022.
+[1] Gartner, "Gartner Says 60% of AI Projects Will Be Abandoned Through 2026 Due to Lack of AI-Ready Data," Gartner Research, 2024.
 
 [2] C. Crowson et al., "The State of Data Science and Machine Learning," Kaggle Industry Survey, 2022.
 

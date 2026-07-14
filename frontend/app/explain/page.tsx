@@ -144,9 +144,9 @@ export default function ExplainPage() {
 
             {/* Configuration */}
             {!modelId ? (
-                <div className="card-custom p-6 bg-blue-50 border-blue-100">
+                <div className="card-custom p-6 bg-gray-50 border-gray-100">
                     <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                        <span className="bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+                        <span className="bg-black text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
                         Select Model & Data
                     </h2>
 
@@ -160,7 +160,7 @@ export default function ExplainPage() {
                             <div className="grid md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="label-custom flex items-center gap-2 mb-1">
-                                        <Brain className="w-4 h-4 text-blue-600" /> Select Model
+                                        <Brain className="w-4 h-4 text-black" /> Select Model
                                     </label>
                                     <select
                                         className="input-custom"
@@ -181,7 +181,7 @@ export default function ExplainPage() {
                                 </div>
                                 <div>
                                     <label className="label-custom flex items-center gap-2 mb-1">
-                                        <Database className="w-4 h-4 text-blue-600" /> Select Dataset (for Features)
+                                        <Database className="w-4 h-4 text-black" /> Select Dataset (for Features)
                                     </label>
                                     <select
                                         className="input-custom"
@@ -222,29 +222,29 @@ export default function ExplainPage() {
                     )}
                 </div>
             ) : (
-                <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-lg border border-emerald-200">
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
                     <div className="space-y-1">
-                        <span className="text-xs font-bold text-emerald-700 uppercase tracking-widest">Active Configuration</span>
+                        <span className="text-xs font-bold text-gray-700 uppercase tracking-widest">Active Configuration</span>
                         <div className="flex items-center gap-4 text-sm font-medium">
                             <span className="flex items-center gap-1.5">
-                                <Brain className="w-3.5 h-3.5 text-blue-500" />
+                                <Brain className="w-3.5 h-3.5 text-black" />
                                 {modelType || 'Model'} — <span className="font-mono text-xs">{modelId!.slice(0, 8)}</span>
                             </span>
                             <span className="text-gray-300">|</span>
                             <span className="flex items-center gap-1.5">
-                                <Database className="w-3.5 h-3.5 text-emerald-600" />
+                                <Database className="w-3.5 h-3.5 text-black" />
                                 {datasets.find(d => d.file_id === activeFileId)?.filename || 'Dataset loaded'}
                             </span>
                             {targetColumn && (
                                 <>
                                     <span className="text-gray-300">|</span>
                                     <span className="flex items-center gap-1.5">
-                                        <Target className="w-3.5 h-3.5 text-purple-500" />
-                                        Predicting: <strong className="text-purple-700">{targetColumn}</strong>
+                                        <Target className="w-3.5 h-3.5 text-black" />
+                                        Predicting: <strong className="text-black">{targetColumn}</strong>
                                     </span>
                                 </>
                             )}
-                            <span className="flex items-center gap-1.5 text-emerald-600">
+                            <span className="flex items-center gap-1.5 text-black">
                                 <Info className="w-3.5 h-3.5" />
                                 {columns.length} feature{columns.length !== 1 ? 's' : ''}
                             </span>
@@ -273,7 +273,7 @@ export default function ExplainPage() {
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-2xl font-bold">Make New Prediction</h2>
                         {targetColumn && (
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 border border-purple-200 rounded-lg text-sm font-bold text-purple-700">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-lg text-sm font-bold text-black">
                                 <Target className="w-4 h-4" />
                                 Predicting: {targetColumn}
                             </div>
@@ -381,8 +381,8 @@ export default function ExplainPage() {
                     {prediction.natural_language && (
                         <div>
                             <h3 className="text-xl font-bold mb-4">Explanation</h3>
-                            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                                <pre className="whitespace-pre-wrap font-sans text-blue-900">
+                            <div className="p-4 bg-gray-100 border border-gray-200 rounded-lg">
+                                <pre className="whitespace-pre-wrap font-sans text-black">
                                     {prediction.natural_language}
                                 </pre>
                             </div>
@@ -403,16 +403,16 @@ export default function ExplainPage() {
                                             <div className="flex-1 flex items-center gap-2">
                                                 <div className="flex-1 h-6 bg-gray-200 rounded relative">
                                                     <div
-                                                        className={`absolute h-full ${value > 0 ? 'bg-blue-500' : 'bg-red-500'}`}
+                                                        className={`absolute h-full ${value > 0 ? 'bg-black' : 'bg-red-500'}`}
                                                         style={{
                                                             width: `${Math.abs(value) * 50}%`,
                                                             [value > 0 ? 'left' : 'right']: '50%'
                                                         }}
                                                     />
-                                                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-black" />
+                                                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-gray-400" />
                                                 </div>
                                             </div>
-                                            <div className={`text-sm font-bold w-20 text-right ${value > 0 ? 'text-blue-600' : 'text-red-600'}`}>
+                                            <div className={`text-sm font-bold w-20 text-right ${value > 0 ? 'text-black' : 'text-red-600'}`}>
                                                 {value > 0 ? '↑' : '↓'} {Math.abs(value).toFixed(3)}
                                             </div>
                                         </div>

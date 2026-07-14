@@ -37,7 +37,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
     # Get user from database
     try:
         query = "SELECT id, email, full_name, is_active, is_superuser FROM users WHERE id = :id"
-        user = db_manager.fetch_one(query, {"id": int(user_id)})
+        user = await db_manager.fetch_one(query, {"id": int(user_id)})
         
         if user is None:
             raise credentials_exception
