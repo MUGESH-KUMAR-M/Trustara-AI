@@ -1,0 +1,102 @@
+{
+  "history": [
+    {
+      "overall_score": 80.14,
+      "grade": "Excellent",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 92.5656063109981,
+          "weight": 0.25,
+          "contribution": 23.141401577749527
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-03-24T17:00:03.282404",
+      "recommendations": [
+        "\u2705 All dimensions are performing well!"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.8741058587575332,
+          "accuracy": 0.8779813696386529,
+          "precision": 0.873829838602896,
+          "recall": 0.8779813696386529
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    },
+    {
+      "overall_score": 78.55,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 86.18907277866249,
+          "weight": 0.25,
+          "contribution": 21.547268194665623
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-03-24T17:01:13.478723",
+      "recommendations": [
+        "\u2705 All dimensions are performing well!"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.7902581312167017,
+          "accuracy": 0.8443396226415094,
+          "precision": 0.7860383101541142,
+          "recall": 0.8443396226415094
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    }
+  ],
+  "alerts": [],
+  "shap_history": []
+}

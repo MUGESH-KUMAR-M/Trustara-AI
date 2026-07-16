@@ -1,0 +1,177 @@
+{
+  "n_benchmarks": 15,
+  "n_drift": 10,
+  "n_controls": 5,
+  "benchmarks": [
+    {
+      "benchmark_id": "drift_001",
+      "path": "data\\synthetic_drift\\drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "affected_features": [
+        "feature_2",
+        "feature_10",
+        "feature_5",
+        "feature_12"
+      ]
+    },
+    {
+      "benchmark_id": "drift_002",
+      "path": "data\\synthetic_drift\\drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "affected_features": [
+        "feature_1",
+        "feature_8",
+        "feature_3",
+        "feature_14"
+      ]
+    },
+    {
+      "benchmark_id": "drift_003",
+      "path": "data\\synthetic_drift\\drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "affected_features": [
+        "feature_4",
+        "feature_11",
+        "feature_0",
+        "feature_6"
+      ]
+    },
+    {
+      "benchmark_id": "drift_004",
+      "path": "data\\synthetic_drift\\drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "affected_features": [
+        "feature_0",
+        "feature_6",
+        "feature_1",
+        "feature_9"
+      ]
+    },
+    {
+      "benchmark_id": "drift_005",
+      "path": "data\\synthetic_drift\\drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "affected_features": [
+        "feature_6",
+        "feature_3",
+        "feature_13",
+        "feature_7"
+      ]
+    },
+    {
+      "benchmark_id": "drift_006",
+      "path": "data\\synthetic_drift\\drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "affected_features": [
+        "feature_3",
+        "feature_12",
+        "feature_5",
+        "feature_10"
+      ]
+    },
+    {
+      "benchmark_id": "drift_007",
+      "path": "data\\synthetic_drift\\drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "affected_features": [
+        "feature_5",
+        "feature_9",
+        "feature_1",
+        "feature_8"
+      ]
+    },
+    {
+      "benchmark_id": "drift_008",
+      "path": "data\\synthetic_drift\\drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "affected_features": [
+        "feature_7",
+        "feature_14",
+        "feature_2",
+        "feature_11"
+      ]
+    },
+    {
+      "benchmark_id": "drift_009",
+      "path": "data\\synthetic_drift\\drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "affected_features": [
+        "feature_10",
+        "feature_14",
+        "feature_0",
+        "feature_4"
+      ]
+    },
+    {
+      "benchmark_id": "drift_010",
+      "path": "data\\synthetic_drift\\drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "affected_features": [
+        "feature_2",
+        "feature_13",
+        "feature_6",
+        "feature_12"
+      ]
+    },
+    {
+      "benchmark_id": "control_001",
+      "path": "data\\synthetic_drift\\control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "affected_features": []
+    },
+    {
+      "benchmark_id": "control_002",
+      "path": "data\\synthetic_drift\\control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "affected_features": []
+    },
+    {
+      "benchmark_id": "control_003",
+      "path": "data\\synthetic_drift\\control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "affected_features": []
+    },
+    {
+      "benchmark_id": "control_004",
+      "path": "data\\synthetic_drift\\control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "affected_features": []
+    },
+    {
+      "benchmark_id": "control_005",
+      "path": "data\\synthetic_drift\\control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "affected_features": []
+    }
+  ]
+}

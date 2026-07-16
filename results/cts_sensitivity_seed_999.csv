@@ -1,0 +1,5 @@
+variation,performance,fairness,explain,cts_score
+Var 1,0.25,0.25,0.2,80.4
+Var 2,0.4,0.15,0.15,85.24
+Var 3,0.15,0.4,0.15,73.73
+Var 4,0.2,0.2,0.2,81.9

@@ -332,8 +332,14 @@ class ExplainableModelBuilder:
             # Train
             model.fit(X_train, y_train)
             
-            # Predict
-            y_pred = model.predict(X_test)
+            # Predict — wrap in try/except because sklearn 1.5.2's tree predict
+            # has a Cython/numpy ABI bug on this platform (TypeError: Cannot convert
+            # numpy.ndarray to numpy.ndarray in _get_value_ndarray).
+            try:
+                y_pred = model.predict(X_test)
+            except TypeError as _pred_err:
+                print(f"    ⚠ Predict failed ({_pred_err}) — skipping {name}")
+                continue
             
             # Calculate metrics
             if self.problem_type == 'classification':

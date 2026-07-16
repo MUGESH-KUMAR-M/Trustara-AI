@@ -1,0 +1,127 @@
+{
+  "project_name": "a8b1d7d6-8163-47f9-a2ea-366926836d7a",
+  "session_id": "61d51d2a3ce6",
+  "audit_log": [
+    {
+      "timestamp": "2026-03-24T15:47:04.650516",
+      "session_id": "61d51d2a3ce6",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\c21937e0.parquet",
+      "data_hash": "e2bfd78787155dec",
+      "shape": [
+        48842,
+        15
+      ],
+      "columns": [
+        "age",
+        "workclass",
+        "fnlwgt",
+        "education",
+        "education-num",
+        "marital-status",
+        "occupation",
+        "relationship",
+        "race",
+        "sex",
+        "capital-gain",
+        "capital-loss",
+        "hours-per-week",
+        "native-country",
+        "income"
+      ],
+      "dtypes": {
+        "age": "int64",
+        "workclass": "str",
+        "fnlwgt": "int64",
+        "education": "str",
+        "education-num": "int64",
+        "marital-status": "str",
+        "occupation": "str",
+        "relationship": "str",
+        "race": "str",
+        "sex": "str",
+        "capital-gain": "int64",
+        "capital-loss": "int64",
+        "hours-per-week": "int64",
+        "native-country": "str",
+        "income": "str"
+      },
+      "memory_mb": 26.359484672546387
+    },
+    {
+      "timestamp": "2026-03-24T15:48:05.217003",
+      "session_id": "61d51d2a3ce6",
+      "action": "MODEL_TRAINING",
+      "model_hash": "ef9b4975f2c82d0a",
+      "model_type": "LightGBM",
+      "hyperparameters": {},
+      "training_data_hash": "c21937e0",
+      "performance_metrics": {
+        "accuracy": 0.8779813696386529,
+        "precision": 0.873829838602896,
+        "recall": 0.8779813696386529,
+        "f1": 0.8741058587575332,
+        "cv_mean": 0.872930123123334,
+        "cv_std": 0.0021077621560872738
+      },
+      "feature_names": [
+        "age",
+        "fnlwgt",
+        "hours-per-week",
+        "capital-gain",
+        "capital-loss",
+        "education-num",
+        "occupation",
+        "workclass",
+        "relationship",
+        "education",
+        "marital-status",
+        "native-country",
+        "race",
+        "sex"
+      ],
+      "feature_count": 14
+    }
+  ],
+  "data_lineage": {
+    "original": {
+      "hash": "e2bfd78787155dec",
+      "timestamp": "2026-03-24T15:47:04.650516",
+      "shape": [
+        48842,
+        15
+      ]
+    }
+  },
+  "model_lineage": {
+    "ef9b4975f2c82d0a": {
+      "timestamp": "2026-03-24T15:48:05.217003",
+      "model_type": "LightGBM",
+      "training_data": "c21937e0",
+      "performance": {
+        "accuracy": 0.8779813696386529,
+        "precision": 0.873829838602896,
+        "recall": 0.8779813696386529,
+        "f1": 0.8741058587575332,
+        "cv_mean": 0.872930123123334,
+        "cv_std": 0.0021077621560872738
+      }
+    }
+  },
+  "decision_log": [],
+  "version_history": [
+    {
+      "version": 1,
+      "model_hash": "ef9b4975f2c82d0a",
+      "timestamp": "2026-03-24T15:48:05.217003",
+      "performance": {
+        "accuracy": 0.8779813696386529,
+        "precision": 0.873829838602896,
+        "recall": 0.8779813696386529,
+        "f1": 0.8741058587575332,
+        "cv_mean": 0.872930123123334,
+        "cv_std": 0.0021077621560872738
+      }
+    }
+  ]
+}

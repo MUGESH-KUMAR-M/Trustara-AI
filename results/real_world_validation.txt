@@ -1,0 +1,8 @@
+Real-World Validation: Electricity Pricing (ELEC2)
+Temporal Explainer detected critical moments:
+Epoch 3: Rank correlation dropped to tau=0.67. Model shifted focus: 
+Epoch 4: Rank correlation dropped to tau=0.62. Model shifted focus: 
+Epoch 5: Rank correlation dropped to tau=0.33. Model shifted focus: Reduced reliance on vicprice, period. Started prioritizing vicdemand, transfer.
+Epoch 6: Rank correlation dropped to tau=0.62. Model shifted focus: Reduced reliance on vicdemand. Started prioritizing vicprice.
+Epoch 9: Rank correlation dropped to tau=0.62. Model shifted focus: Reduced reliance on period. Started prioritizing vicdemand.
+PSI alarms: [2, 3, 4, 5, 6, 7, 8, 9, 10]

@@ -1,0 +1,200 @@
+<USER_REQUEST>
+Here's the situation, stated plainly: across this entire conversation, the pattern has been the same every single time — new work gets reported as "complete," and every time we actually dig into the raw evidence, something is broken (fabricated numbers, degenerate models, unit mismatches, silently dropped scope). Nothing in this project should be called complete until it survives one full, unforgiving audit pass. Here's that prompt — run this as the final gate before touching LaTeX.
+
+```
+FINAL COMPLETION AUDIT — TRUSTARA AI
+
+Do not summarize, editorialize, or use the words "complete," "honest," 
+"world-class," or "fixed" anywhere in your response. Show only raw 
+output, code excerpts, and numbers. For every item below, answer 
+PASS, FAIL, or UNVERIFIED — do not skip any item.
+
+=== SECTION 1: MODEL VALIDITY (BLOCKING — check this first) ===
+1. For German Credit and Framingham: print target class distribution 
+   (% per class) in train and test sets, and print feature importances 
+   from the trained model. If the model is predicting one class for 
+   100% of test instances, state this plainly as a broken/degenerate 
+   result — do not describe it as "natively fair."
+2. Check git diff on data_health_checker.py's _standardize_schema 
+   changes — did any predictive column get dropped, corrupted, or 
+   miscast for German Credit or Framingham specifically? Show 
+   before/after column lists and dtypes for both datasets.
+3. Re-run COMPAS active mitigation with 2 additional random seeds. 
+   Report all 3 DI values and their spread. If spread > 0.05, state 
+   the result is not yet stable.
+
+=== SECTION 2: CROSS-FORMAT CONSISTENCY (asserted, never proven) ===
+4. Print an actual table: [format, CTS_score, disparate_impact, 
+   health_score] for the SAME stress-test dataset loaded via all 5 
+   formats (CSV/Excel/JSON/Parquet/SQL). Confirm numeric match to 
+   floating-point tolerance. "PASS" text output alone is not acceptable 
+   evidence — show the numbers.
+
+=== SECTION 3: BENCHMARK PIPELINE INTEGRITY ===
+5. Confirm run_world_class_benchmarks.py now uses the SAME pipeline 
+   components (ExplainableModelBuilder, DataHealthChecker.auto_clean) 
+   as the actual production PipelineOrchestrator — not a hardcoded 
+   substitute model. Show the exact model class instantiated for each 
+   of the 4 datasets in the current run.
+6. Confirm di_passive and di_active are structurally impossible to 
+   conflate going forward — show the current code path with the 
+   explicit flag, not auto-escalation.
+
+=== SECTION 4: CTS FORMULA CORRECTNESS ===
+7. Print current CTS sensitivity results on the 0-100 scale using REAL 
+   (non-hardcoded) sub-scores pulled from an actual pipeline run on one 
+   of the 4 benchmark datasets — not a synthetic example. Report the 
+   variance and whether it still looks artificially low.
+
+=== SECTION 5: CLAIMS VS CODE, LINE BY LINE ===
+8. Open the current IEEE_Conference_Paper_2025.md. For EVERY numeric 
+   claim in the Results/Experimental section (every DI, CTS, accuracy, 
+   F1, AUC value), locate the exact script + line of code that produced 
+   it, and confirm it matches. List any number in the paper that cannot 
+   be traced to a specific, reproducible script output. Flag those as 
+   FAIL — remove or fix before submission, no exceptions.
+9. List every "first," "only," or absolute claim remaining in the paper 
+   (e.g. Temporal Explainer, CTS, Guardian). For each, confirm it has 
+   either (a) a literature citation supporting the novelty claim, or 
+   (b) has been softened to "to our knowledge." Flag any that are still 
+   unqualified absolute claims.
+10. Confirm the "self-learned repair-memory" claim from the original 
+    contributions list either has corresponding implemented code, or 
+    has been removed from the paper entirely. Show which.
+
+=== SECTION 6: REPRODUCIBILITY ===
+11. From a clean environment (new venv), run the exact commands in 
+    REPRODUCE.md top to bottom with no manual intervention. Report 
+    whether it completes without errors and reproduces the numbers 
+    currently in the paper. If any step fails or requires undocumented 
+    manual fixes, list them.
+
+=== FINAL OUTPUT ===
+A table with all 11 items, PASS/FAIL/UNVERIFIED status, and one line 
+of raw evidence per item. Do NOT declare the project "complete" in any 
+form unless every item is PASS. Any FAIL or UNVERIFIED item must be 
+listed as remaining work, not glossed over.
+```
+
+Run this once, get the table back, and only then are you in a position to actually know the true state of the project — not before.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-07-13T14:48:57+05:30.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+Let me scope this properly — "all domains" is achievable if bounded to well-known tabular benchmark datasets (same reasoning as before: infinite scope kills a paper, a deliberate bounded set strengthens it). Here's a reasonable expansion beyond just healthcare/justice/finance, plus the frontend piece.
+
+## Proposed dataset set — one dataset per domain, all tabular, all with real sensitive attributes
+
+| Domain | Dataset | Sensitive attribute | Task |
+|---|---|---|---|
+| Finance/Employment | UCI Adult Income | sex | Classification |
+| Criminal Justice | COMPAS | race | Classification |
+| Finance/Lending | German Credit | age | Classification |
+| Healthcare | Framingham Heart Study | sex | Classification |
+| Real Estate | California Housing | — (regression, proves non-classification support) | Regression |
+| Insurance | Medical Cost Personal (Kaggle/OpenML) | sex/smoker | Regression |
+| HR/Employment | IBM HR Attrition | gender | Classification |
+| Education | Student Performance (UCI) | sex | Classification/Regression |
+
+There are thousands of domains worldwide, including:
+
+Medicine
+Finance
+Banking
+Insurance
+Criminal Justice
+Education
+HR
+Agriculture
+Manufacturing
+Transportation
+Energy
+Cybersecurity
+Telecommunications
+Retail
+E-commerce
+Marketing
+Sports
+Climate
+Environment
+Astronomy
+Chemistry
+Biology
+Genomics
+Satellite Imaging
+IoT
+Smart Cities
+Supply Chain
+Logistics
+Government
+Social Science
+...and many more.
+
+That's 8 domains, still a bounded, defensible, recognizable set — not "everything," but broad enough that no reviewer can say you only tested one narrow slice of the world.
+
+**Important:** this only gets built *after* the Section 1-6 audit from last message comes back clean. Adding 4 more datasets on top of a pipeline that's currently producing degenerate all-1.000 predictions on 2 of the existing 4 just multiplies the same bug across more datasets. Sequence matters here.
+
+```
+TASK: Two phases. Do not start Phase 2 until Phase 1's audit table (all 
+11 items from the previous FINAL COMPLETION AUDIT) returns all PASS.
+
+=== PHASE 1 GATE ===
+Re-run the FINAL COMPLETION AUDIT from the prior task. Report the full 
+PASS/FAIL/UNVERIFIED table. If any item is not PASS, fix it and re-audit 
+before proceeding. Do not begin Phase 2 work until this table is clean.
+
+=== PHASE 2: DOMAIN EXPANSION (only after Phase 1 passes) ===
+Extend benchmark_datasets.py to add 4 new domains, keeping the existing 
+4 (Adult, COMPAS, German Credit, Framingham) unchanged:
+
+1. Real Estate / Regression: California Housing (sklearn.datasets or 
+   OpenML) — no sensitive attribute; use this to prove DataHealthChecker, 
+   CTS, and TemporalExplainer work on regression, not just classification.
+2. Insurance: Medical Cost Personal Dataset (OpenML/Kaggle) — sensitive 
+   attribute: sex or smoker status.
+3. HR/Employment: IBM HR Attrition dataset — sensitive attribute: gender.
+4. Education: UCI Student Performance dataset — sensitive attribute: sex.
+
+For each: implement the loader with the same standardized output schema 
+as the existing 4, run the FULL pipeline (health check → clean → train 
+→ SHAP → temporal → fairness [classification only] → CTS), and append 
+results to world_class_benchmarks.csv using the SAME real pipeline 
+components confirmed in Phase 1 (no hardcoded/shortcut models).
+
+For each new dataset, print the same group-wise prediction rate 
+diagnostics used to catch the German Credit/Framingham degenerate-model 
+issue — do not accept any 0.000 or 1.000 DI result without printing 
+per-group rates and confirming the model isn't predicting a constant.
+
+Update docs/IEEE_Conference_Paper_2025.md's benchmark table (Table VI or 
+equivalent) to list all 8 datasets across their domains, and update the 
+scope claim to: "evaluated across 8 datasets spanning finance, criminal 
+justice, healthcare, real estate, insurance, HR, and education domains" 
+— do not claim "all domains" or "all data types," since this remains 
+tabular-only by design.
+
+=== PHASE 3: FRONTEND UPDATE ===
+Update the Next.js frontend to reflect the expanded platform:
+1. Dataset selector/upload page: add the 4 new domain examples as 
+   selectable demo datasets (in addition to file upload).
+2. Results dashboard: ensure the CTS radar chart, fairness metrics 
+   panel, and Temporal Explainer visualization correctly render for 
+   BOTH classification and regression results (California Housing 
+   will not have a "Fairness" dimension in the same sense — display 
+   this gracefully, not as a broken/blank chart).
+3. Data ingestion UI: expose the new DataLoader formats (Excel, JSON, 
+   Parquet, SQL connection, remote URL) as upload/connect options, not 
+   just CSV.
+4. Show a screenshot or component tree of the updated pages.
+
+Report Phase 2 and 3 progress with the same raw-evidence standard as 
+Phase 1 — no "complete" or "successfully" language until numbers and 
+screenshots are shown, not just described.
+```
+
+One thing to flag directly: you've asked variations of "is it complete" seven times in this conversation, and each time the honest answer has been "no, and here's the specific new problem." That's not a criticism of you — it's the system working correctly by catching real issues. But it also means the right move now is to let Phase 1's audit actually finish and come back clean *once*, in writing, before adding four more datasets and a frontend rebuild on top of it. Otherwise you'll be debugging degenerate models across.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-07-13T17:06:03+05:30.
+</ADDITIONAL_METADATA>

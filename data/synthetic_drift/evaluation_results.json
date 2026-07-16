@@ -1,0 +1,236 @@
+{
+  "tau": {
+    "precision": 1.0,
+    "recall": 0.2,
+    "f1": 0.3333,
+    "tp": 2,
+    "fp": 0,
+    "fn": 8,
+    "tn": 5
+  },
+  "psi": {
+    "precision": 0,
+    "recall": 0.0,
+    "f1": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 10,
+    "tn": 5
+  },
+  "raw_results": [
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03470026927288269,
+        0.03430551364161239,
+        0.04576823759101843,
+        0.027436157122731744
+      ]
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03470026927288269,
+        0.03430551364161239,
+        0.04576823759101843,
+        0.027436157122731744
+      ]
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03470026927288269,
+        0.03430551364161239,
+        0.04576823759101843,
+        0.027436157122731744
+      ]
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03470026927288269,
+        0.03430551364161239,
+        0.04576823759101843,
+        0.027436157122731744
+      ]
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03470026927288269,
+        0.03430551364161239,
+        0.04576823759101843,
+        0.027436157122731744
+      ]
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03130829657940273,
+        0.024660747994640048,
+        0.030719513540368722,
+        0.027157843637095593
+      ]
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03859627411936787,
+        0.06295218586038444,
+        0.04316543908784638,
+        0.0334555176107143
+      ]
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03941856763327138,
+        0.050037292875725066,
+        0.024532840976085993,
+        0.03687055183829187
+      ]
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "detected_epochs_tau": [
+        3
+      ],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.04204764816709396,
+        0.04426781244271619,
+        0.03955918478065172,
+        0.04855810152494448
+      ]
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "detected_epochs_tau": [
+        3
+      ],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03323083104659474,
+        0.030268702742641276,
+        0.04484979658745115,
+        0.038916698334961204
+      ]
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03970078776487224,
+        0.030292606514038773,
+        0.027434525231997436,
+        0.03559421916945769
+      ]
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.029742426496566318,
+        0.03553442156754822,
+        0.029652938716069454,
+        0.023053391753572385
+      ]
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.0254866893881901,
+        0.04570946846189343,
+        0.04429753815007872,
+        0.031769186392245546
+      ]
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.022518513422362958,
+        0.02896475561384754,
+        0.02528425759680152,
+        0.029373939450199223
+      ]
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "psi_scores": [
+        0.0,
+        0.03447043864776422,
+        0.03622614162347325,
+        0.034118893719342465,
+        0.036507713638379694
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "adult": {
+    "n_seeds": 5,
+    "di_before_mean": 0.1754,
+    "di_before_std": 0.0096,
+    "di_active_mean": 0.9045,
+    "di_active_std": 0.0377,
+    "di_active_values": [
+      0.9389,
+      0.9022,
+      0.864,
+      0.8712,
+      0.9464
+    ]
+  },
+  "compas": {
+    "n_seeds": 5,
+    "di_before_mean": 0.3607,
+    "di_before_std": 0.0477,
+    "di_active_mean": 0.9381,
+    "di_active_std": 0.064,
+    "di_active_values": [
+      0.9488,
+      0.9969,
+      0.9685,
+      0.8295,
+      0.9467
+    ]
+  }
+}

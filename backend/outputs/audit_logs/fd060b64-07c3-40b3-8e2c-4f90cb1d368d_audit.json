@@ -1,0 +1,127 @@
+{
+  "project_name": "fd060b64-07c3-40b3-8e2c-4f90cb1d368d",
+  "session_id": "ce4decb9245c",
+  "audit_log": [
+    {
+      "timestamp": "2026-03-24T15:20:00.539298",
+      "session_id": "ce4decb9245c",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\f282512a.parquet",
+      "data_hash": "e2bfd78787155dec",
+      "shape": [
+        48842,
+        15
+      ],
+      "columns": [
+        "age",
+        "workclass",
+        "fnlwgt",
+        "education",
+        "education-num",
+        "marital-status",
+        "occupation",
+        "relationship",
+        "race",
+        "sex",
+        "capital-gain",
+        "capital-loss",
+        "hours-per-week",
+        "native-country",
+        "income"
+      ],
+      "dtypes": {
+        "age": "int64",
+        "workclass": "str",
+        "fnlwgt": "int64",
+        "education": "str",
+        "education-num": "int64",
+        "marital-status": "str",
+        "occupation": "str",
+        "relationship": "str",
+        "race": "str",
+        "sex": "str",
+        "capital-gain": "int64",
+        "capital-loss": "int64",
+        "hours-per-week": "int64",
+        "native-country": "str",
+        "income": "str"
+      },
+      "memory_mb": 26.375011444091797
+    },
+    {
+      "timestamp": "2026-03-24T15:23:19.331968",
+      "session_id": "ce4decb9245c",
+      "action": "MODEL_TRAINING",
+      "model_hash": "bca2dbb713d62619",
+      "model_type": "XGBoost",
+      "hyperparameters": {},
+      "training_data_hash": "f282512a",
+      "performance_metrics": {
+        "accuracy": 0.5788719418568943,
+        "precision": 0.47204582706929693,
+        "recall": 0.5788719418568943,
+        "f1": 0.4712219785324771,
+        "cv_mean": 0.5741558935591596,
+        "cv_std": 0.002905565015839655
+      },
+      "feature_names": [
+        "relationship",
+        "marital-status",
+        "capital-gain",
+        "education-num",
+        "capital-loss",
+        "age",
+        "sex",
+        "hours-per-week",
+        "education",
+        "occupation",
+        "workclass",
+        "fnlwgt",
+        "native-country",
+        "race"
+      ],
+      "feature_count": 14
+    }
+  ],
+  "data_lineage": {
+    "original": {
+      "hash": "e2bfd78787155dec",
+      "timestamp": "2026-03-24T15:20:00.539298",
+      "shape": [
+        48842,
+        15
+      ]
+    }
+  },
+  "model_lineage": {
+    "bca2dbb713d62619": {
+      "timestamp": "2026-03-24T15:23:19.331968",
+      "model_type": "XGBoost",
+      "training_data": "f282512a",
+      "performance": {
+        "accuracy": 0.5788719418568943,
+        "precision": 0.47204582706929693,
+        "recall": 0.5788719418568943,
+        "f1": 0.4712219785324771,
+        "cv_mean": 0.5741558935591596,
+        "cv_std": 0.002905565015839655
+      }
+    }
+  },
+  "decision_log": [],
+  "version_history": [
+    {
+      "version": 1,
+      "model_hash": "bca2dbb713d62619",
+      "timestamp": "2026-03-24T15:23:19.331968",
+      "performance": {
+        "accuracy": 0.5788719418568943,
+        "precision": 0.47204582706929693,
+        "recall": 0.5788719418568943,
+        "f1": 0.4712219785324771,
+        "cv_mean": 0.5741558935591596,
+        "cv_std": 0.002905565015839655
+      }
+    }
+  ]
+}

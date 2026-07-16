@@ -1,0 +1,203 @@
+{
+  "history": [
+    {
+      "overall_score": 70.65,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 54.602668839602174,
+          "weight": 0.25,
+          "contribution": 13.650667209900543
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-03-24T16:45:08.786235",
+      "recommendations": [
+        "\u26a0\ufe0f Model performance can be improved with hyperparameter tuning"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.4556306272786312,
+          "accuracy": 0.5566207800721075,
+          "precision": 0.4682092310935349,
+          "recall": 0.5566207800721075
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    },
+    {
+      "overall_score": 80.14,
+      "grade": "Excellent",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 92.5656063109981,
+          "weight": 0.25,
+          "contribution": 23.141401577749527
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-03-24T16:45:33.830026",
+      "recommendations": [
+        "\u2705 All dimensions are performing well!"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "f1_score",
+          "f1_score": 0.8741058587575332,
+          "accuracy": 0.8779813696386529,
+          "precision": 0.873829838602896,
+          "recall": 0.8779813696386529
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    },
+    {
+      "overall_score": 65.72,
+      "grade": "Good",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.25,
+          "contribution": 17.5
+        },
+        "model_performance": {
+          "score": 34.86063650937187,
+          "weight": 0.25,
+          "contribution": 8.715159127342968
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.2,
+          "contribution": 14.0
+        },
+        "fairness": {
+          "score": 100.0,
+          "weight": 0.15,
+          "contribution": 15.0
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.15,
+          "contribution": 10.5
+        }
+      },
+      "timestamp": "2026-03-24T16:51:58.633285",
+      "recommendations": [
+        "\ud83d\udea8 URGENT: Model performance is poor - retrain or try different models"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "r2_score",
+          "r2_score": 0.29860636509371874,
+          "rmse": 7.255112396436455,
+          "mae": 5.826122725646362
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    },
+    {
+      "overall_score": 52.52,
+      "grade": "Fair",
+      "breakdown": {
+        "data_quality": {
+          "score": 70.0,
+          "weight": 0.29411764705882354,
+          "contribution": 20.58823529411765
+        },
+        "model_performance": {
+          "score": 10.56782909103044,
+          "weight": 0.29411764705882354,
+          "contribution": 3.108185026773659
+        },
+        "explainability": {
+          "score": 70.0,
+          "weight": 0.23529411764705882,
+          "contribution": 16.470588235294116
+        },
+        "user_confidence": {
+          "score": 70.0,
+          "weight": 0.1764705882352941,
+          "contribution": 12.352941176470587
+        }
+      },
+      "timestamp": "2026-07-13T18:34:54.573301",
+      "recommendations": [
+        "\ud83d\udea8 URGENT: Model performance is poor - retrain or try different models"
+      ],
+      "detailed_breakdown": {
+        "data_quality": {},
+        "model_performance": {
+          "primary_metric": "r2_score",
+          "r2_score": 0.05567829091030441,
+          "rmse": 1.9495584440346112,
+          "mae": 1.7364151845190492
+        },
+        "explainability": {},
+        "fairness": {},
+        "user_confidence": {}
+      }
+    }
+  ],
+  "alerts": [
+    {
+      "id": "alert_1783947894.579856",
+      "type": "low_trust",
+      "severity": "medium",
+      "message": "Trust score has dropped to 52.5",
+      "timestamp": "2026-07-13T18:34:54.579856",
+      "read": false,
+      "recommendations": [
+        "\ud83d\udea8 URGENT: Model performance is poor - retrain or try different models"
+      ]
+    }
+  ],
+  "shap_history": []
+}

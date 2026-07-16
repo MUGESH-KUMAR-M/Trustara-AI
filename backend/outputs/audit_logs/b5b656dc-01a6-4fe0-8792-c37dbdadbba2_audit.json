@@ -1,0 +1,249 @@
+{
+  "project_name": "b5b656dc-01a6-4fe0-8792-c37dbdadbba2",
+  "session_id": "dea287959ab2",
+  "audit_log": [
+    {
+      "timestamp": "2026-03-24T17:10:15.311045",
+      "session_id": "dea287959ab2",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\4d01b445.parquet",
+      "data_hash": "e2bfd78787155dec",
+      "shape": [
+        48842,
+        15
+      ],
+      "columns": [
+        "age",
+        "workclass",
+        "fnlwgt",
+        "education",
+        "education-num",
+        "marital-status",
+        "occupation",
+        "relationship",
+        "race",
+        "sex",
+        "capital-gain",
+        "capital-loss",
+        "hours-per-week",
+        "native-country",
+        "income"
+      ],
+      "dtypes": {
+        "age": "int64",
+        "workclass": "str",
+        "fnlwgt": "int64",
+        "education": "str",
+        "education-num": "int64",
+        "marital-status": "str",
+        "occupation": "str",
+        "relationship": "str",
+        "race": "str",
+        "sex": "str",
+        "capital-gain": "int64",
+        "capital-loss": "int64",
+        "hours-per-week": "int64",
+        "native-country": "str",
+        "income": "str"
+      },
+      "memory_mb": 26.359484672546387
+    },
+    {
+      "timestamp": "2026-03-24T17:10:43.922782",
+      "session_id": "dea287959ab2",
+      "action": "MODEL_TRAINING",
+      "model_hash": "9c597666569dbaaf",
+      "model_type": "LightGBM",
+      "hyperparameters": {},
+      "training_data_hash": "4d01b445",
+      "performance_metrics": {
+        "accuracy": 0.8779813696386529,
+        "precision": 0.873829838602896,
+        "recall": 0.8779813696386529,
+        "f1": 0.8741058587575332,
+        "cv_mean": 0.872930123123334,
+        "cv_std": 0.0021077621560872738
+      },
+      "feature_names": [
+        "age",
+        "fnlwgt",
+        "hours-per-week",
+        "capital-gain",
+        "capital-loss",
+        "education-num",
+        "occupation",
+        "workclass",
+        "relationship",
+        "education",
+        "marital-status",
+        "native-country",
+        "race",
+        "sex"
+      ],
+      "feature_count": 14
+    },
+    {
+      "timestamp": "2026-03-24T17:12:14.368333",
+      "session_id": "dea287959ab2",
+      "action": "DATA_UPLOAD",
+      "filepath": "data\\processed\\9dc7ab21.parquet",
+      "data_hash": "18426c7bcb1e178c",
+      "shape": [
+        4240,
+        16
+      ],
+      "columns": [
+        "male",
+        "age",
+        "education",
+        "currentSmoker",
+        "cigsPerDay",
+        "BPMeds",
+        "prevalentStroke",
+        "prevalentHyp",
+        "diabetes",
+        "totChol",
+        "sysBP",
+        "diaBP",
+        "BMI",
+        "heartRate",
+        "glucose",
+        "TenYearCHD"
+      ],
+      "dtypes": {
+        "male": "int64",
+        "age": "int64",
+        "education": "float64",
+        "currentSmoker": "int64",
+        "cigsPerDay": "float64",
+        "BPMeds": "float64",
+        "prevalentStroke": "int64",
+        "prevalentHyp": "int64",
+        "diabetes": "int64",
+        "totChol": "float64",
+        "sysBP": "float64",
+        "diaBP": "float64",
+        "BMI": "float64",
+        "heartRate": "float64",
+        "glucose": "float64",
+        "TenYearCHD": "int64"
+      },
+      "memory_mb": 0.5177040100097656
+    },
+    {
+      "timestamp": "2026-03-24T17:12:16.519149",
+      "session_id": "dea287959ab2",
+      "action": "BIAS_CHECK",
+      "data_hash": "9dc7ab21",
+      "bias_metrics": {
+        "missing_total": 645,
+        "outlier_columns": 11,
+        "duplicate_rows": 0,
+        "total_issues": 0
+      },
+      "fairness_status": "OK"
+    },
+    {
+      "timestamp": "2026-03-24T17:12:22.162493",
+      "session_id": "dea287959ab2",
+      "action": "MODEL_TRAINING",
+      "model_hash": "e97ddc2c8fb650c6",
+      "model_type": "Logistic Regression",
+      "hyperparameters": {},
+      "training_data_hash": "9dc7ab21",
+      "performance_metrics": {
+        "accuracy": 0.8443396226415094,
+        "precision": 0.7860383101541142,
+        "recall": 0.8443396226415094,
+        "f1": 0.7902581312167017,
+        "cv_mean": 0.8546539462423051,
+        "cv_std": 0.006248771063927594
+      },
+      "feature_names": [
+        "age",
+        "sysBP",
+        "cigsPerDay",
+        "male",
+        "glucose",
+        "totChol",
+        "prevalentStroke",
+        "prevalentHyp",
+        "BPMeds",
+        "heartRate",
+        "diabetes",
+        "diaBP",
+        "education",
+        "BMI",
+        "currentSmoker"
+      ],
+      "feature_count": 15
+    }
+  ],
+  "data_lineage": {
+    "original": {
+      "hash": "18426c7bcb1e178c",
+      "timestamp": "2026-03-24T17:12:14.368333",
+      "shape": [
+        4240,
+        16
+      ]
+    }
+  },
+  "model_lineage": {
+    "9c597666569dbaaf": {
+      "timestamp": "2026-03-24T17:10:43.922782",
+      "model_type": "LightGBM",
+      "training_data": "4d01b445",
+      "performance": {
+        "accuracy": 0.8779813696386529,
+        "precision": 0.873829838602896,
+        "recall": 0.8779813696386529,
+        "f1": 0.8741058587575332,
+        "cv_mean": 0.872930123123334,
+        "cv_std": 0.0021077621560872738
+      }
+    },
+    "e97ddc2c8fb650c6": {
+      "timestamp": "2026-03-24T17:12:22.162493",
+      "model_type": "Logistic Regression",
+      "training_data": "9dc7ab21",
+      "performance": {
+        "accuracy": 0.8443396226415094,
+        "precision": 0.7860383101541142,
+        "recall": 0.8443396226415094,
+        "f1": 0.7902581312167017,
+        "cv_mean": 0.8546539462423051,
+        "cv_std": 0.006248771063927594
+      }
+    }
+  },
+  "decision_log": [],
+  "version_history": [
+    {
+      "version": 1,
+      "model_hash": "9c597666569dbaaf",
+      "timestamp": "2026-03-24T17:10:43.922782",
+      "performance": {
+        "accuracy": 0.8779813696386529,
+        "precision": 0.873829838602896,
+        "recall": 0.8779813696386529,
+        "f1": 0.8741058587575332,
+        "cv_mean": 0.872930123123334,
+        "cv_std": 0.0021077621560872738
+      }
+    },
+    {
+      "version": 2,
+      "model_hash": "e97ddc2c8fb650c6",
+      "timestamp": "2026-03-24T17:12:22.162493",
+      "performance": {
+        "accuracy": 0.8443396226415094,
+        "precision": 0.7860383101541142,
+        "recall": 0.8443396226415094,
+        "f1": 0.7902581312167017,
+        "cv_mean": 0.8546539462423051,
+        "cv_std": 0.006248771063927594
+      }
+    }
+  ]
+}
