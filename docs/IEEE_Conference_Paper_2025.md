@@ -30,7 +30,7 @@
 
 ## Abstract
 
-Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark across 5-seed multi-run validation, Trustara AI reliably detects critical explanation shifts during training (e.g., Epoch 3→4), improves Disparate Impact (DI) from a baseline of 0.308 ± 0.010 to a compliant 0.897 ± 0.045 through active mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
+Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. A primary contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark across 5-seed multi-run validation, Trustara AI reliably detects critical explanation shifts during training (e.g., Epoch 3→4), improves Disparate Impact (DI) from a baseline of 0.308 ± 0.010 to a compliant 0.897 ± 0.045 through active mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
 
 **Index Terms** — Explainable Artificial Intelligence (XAI); Trustworthy Machine Learning; SHAP Temporal Analysis; Algorithmic Fairness; Continuous Trust Score; Responsible AI; Data Quality; Audit Trail; MLOps.
 
@@ -54,7 +54,7 @@ This paper presents **Trustara AI**, a platform that closes all three gaps throu
 
 1. **DataHealthChecker** — a 15-point penalty-based health scoring engine that produces a single composited quality metric (0–100) with automatic remediation when the score falls below threshold, requiring zero user configuration.
 
-2. **Temporal Explainer** — the first published implementation of epoch-wise SHAP value trajectory tracking with Kendall rank-correlation-based critical moment detection, providing a developmental diagnostic rather than a retrospective snapshot.
+2. **Temporal Explainer** — an implementation of epoch-wise SHAP value trajectory tracking with Kendall rank-correlation-based critical moment detection, providing a developmental diagnostic rather than a retrospective snapshot.
 
 3. **Fairness-Aware Feature Engineering** — a Pareto bi-objective optimisation that simultaneously maximises model accuracy and minimises bias amplification per feature, achieving all three regulatory fairness thresholds on the UCI Adult dataset.
 
@@ -76,7 +76,7 @@ This paper presents **Trustara AI**, a platform that closes all three gaps throu
 
 *Critical gap shared by all — and how prior work has begun to address it:* Demšar and Bosnić [23] proposed ExStream, which detects concept drift in data streams by monitoring changes in attribute-level model explanations over time. Fumagalli et al. [24] introduced incremental Permutation Feature Importance (iPFI) for online FI under concept drift, and Muschalik et al. [25] developed iSAGE for incremental SAGE-based explanations in dynamic environments. Stodt et al. [26] proposed a SHAP-centric approach for identifying evolving data distributions via concept drift. These contributions demonstrate growing recognition that explanation dynamics carry diagnostic value.
 
-*Gap remaining — and closed by Trustara AI:* The above methods address data-stream settings where the model is incrementally updated over time. None tracks epoch-wise SHAP value trajectories within a single batch training run using rank-correlation to detect critical inflection points — the specific form of temporal blindness addressed by the **Temporal Explainer**, which records SHAP trajectories at five checkpoint epochs and applies Kendall rank-correlation to flag critical moments where the model's internal feature weighting fundamentally shifts.
+*Gap remaining — and closed by Trustara AI:* The above methods address data-stream settings where the model is incrementally updated over time. While prior methods track drift over deployment time (concept drift), Trustara AI tracks it over training epochs specifically — addressing the temporal blindness of existing methods during the learning phase itself. The **Temporal Explainer** records SHAP trajectories at five checkpoint epochs and applies Kendall rank-correlation to flag critical moments where the model's internal feature weighting fundamentally shifts.
 
 ### C. Fairness Auditing Toolkits
 
@@ -84,7 +84,7 @@ This paper presents **Trustara AI**, a platform that closes all three gaps throu
 
 *Gap shared by all — and how prior work has begun to address it:* Brookhouse and Freitas [27] proposed genetic algorithms for fair feature selection using both Pareto-dominance and lexicographic multi-objective optimisation, demonstrating that feature selection can actively improve fairness without sacrificing accuracy. Njoku et al. [28] introduced Many-Objective Feature Selection (MOFS), simultaneously optimising model complexity, performance, and fairness via evolutionary search. These works establish that fairness-aware feature selection is a viable strategy.
 
-*Gap remaining — and closed by Trustara AI:* The above approaches require users to specify optimisation objectives, termination criteria, and feature subsets as a separate pre-processing step. They are not embedded in an end-to-end pipeline that automatically coordinates feature selection, model training, and fairness auditing in a single automated pass. The `FairFeatureEngineer` computes a per-feature utility–fairness tradeoff score and frames feature selection as a Pareto bi-objective optimisation at training time, simultaneously maximising accuracy and minimising bias amplification without manual iteration between engineering and audit stages.
+*Gap remaining — and closed by Trustara AI:* Pareto fairness/accuracy feature selection is an established paradigm; our contribution is the specific Feature Fairness Score (FFS) formulation integrated into a single automated pass. The `FairFeatureEngineer` computes a per-feature utility–fairness tradeoff score and frames feature selection as a Pareto bi-objective optimisation at training time, simultaneously maximising accuracy and minimising bias amplification without manual iteration between engineering and audit stages.
 
 ### D. MLOps and Audit Platforms
 
@@ -94,7 +94,7 @@ This paper presents **Trustara AI**, a platform that closes all three gaps throu
 
 ### E. Composited Trust Metrics
 
-No prior published work, to our knowledge, defines a mathematically grounded composite trust score that simultaneously accounts for data quality, model performance, explanation stability, fairness compliance, and user confidence in a single interpretable metric suitable for governance stakeholders. This gap motivates the Continuous Trust Score.
+While frameworks like NIST AI RMF, IBM Watson OpenScale, and Evidently AI provide robust composite-metric approaches for model monitoring, Trustara AI frames the Continuous Trust Score (CTS) as a specific open-pipeline formulation that simultaneously accounts for data quality, model performance, explanation stability, fairness compliance, and user confidence in a single interpretable metric suitable for governance stakeholders. This gap motivates the Continuous Trust Score.
 
 ### F. Privacy-Preserving Machine Learning
 
@@ -115,14 +115,14 @@ Regulatory frameworks increasingly demand structured model risk management. The 
 | Auto data quality score | ❌ | ❌ | ❌ | ❌ | ✅ |
 | One-click auto-remediation | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Mandatory SHAP explanations | ❌ | Optional | ❌ | ❌ | ✅ |
-| **Temporal SHAP tracking** | ❌ | ❌ | ❌ | ❌ | **✅ Novel** |
+| **Temporal SHAP tracking** | ❌ | ❌ | ❌ | ❌ | **✅ Yes** |
 | Pareto fairness feature selection | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Composite trust score (0–100) | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Cryptographic audit trail | ❌ | ❌ | ❌ | Partial | ✅ |
 | Unified single platform | ❌ | ❌ | ❌ | Partial | ✅ |
 | Zero cloud dependency | ✅ | ✅ | ✅ | Partial | ✅ |
 
-*Table I: Feature comparison of Trustara AI against leading single-purpose tools. Existing tools address subsets of these capability dimensions; Trustara AI is designed to cover all eight within a single unified deployment.*
+*Table I: Feature comparison of Trustara AI against leading single-purpose tools. Trustara AI integrates these eight capabilities within a single deployment; to our knowledge, no other open system combines all of them, though individual capabilities exist elsewhere (see Related Work).*
 
 ---
 
@@ -139,7 +139,7 @@ Trustara AI follows a three-tier architecture: a **Next.js 14 frontend** for int
 
 The **AI Guardian** (`pipeline_orchestrator.py`) is the master coordinator of the entire ML workflow. It manages the ordered execution of all 10 pipeline stages, enforces health-gated progression (Stage 2 cannot begin until Stage 1 produces a valid health report), and decides autonomously whether to invoke `AutoCleaner`.
 
-The Guardian exposes a single `run_complete_pipeline()` entry point — uploading a CSV is the only user action required. This design choice directly addresses Gap 1 from Section II: the practitioner never needs to manually judge data readiness or decide which cleaning steps to apply.
+The Guardian exposes a single `run_complete_pipeline()` entry point — uploading a CSV is the primary user action required. This design choice directly addresses Gap 1 from Section II: the practitioner never needs to manually judge data readiness or decide which cleaning steps to apply.
 
 From a system design perspective, the AI Guardian implements the **Mediator pattern**: each module (DataHealthChecker, ExplainableModelBuilder, TemporalExplainer, etc.) communicates only with the Guardian, never directly with other modules. This enforces pipeline integrity and enables independent module testing.
 
@@ -176,7 +176,7 @@ $$\Phi_j = \frac{1}{N} \sum_{i=1}^{N} |\phi_{ij}| \tag{5}$$
 
 ### D. Temporal Explainer
 
-The **Temporal Explainer** is the primary novel contribution of this paper. It addresses Gap 2 identified in Section II-B: the complete inability of existing XAI frameworks to detect how a model's internal decision logic evolves during training.
+The **Temporal Explainer** is a key contribution of this paper. It addresses Gap 2 identified in Section II-B: the complete inability of existing XAI frameworks to detect how a model's internal decision logic evolves during training.
 
 **Method.** Training is replayed at five data-volume checkpoints: 20%, 40%, 60%, 80%, and 100% of the training corpus. At each checkpoint $t$, mean absolute SHAP per feature is recorded:
 
