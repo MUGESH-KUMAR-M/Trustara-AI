@@ -11,6 +11,7 @@ from typing import Optional, Dict, List
 from datetime import datetime
 import logging
 import os
+from pathlib import Path
 import boto3
 from sqlalchemy import text
 from database.db_manager import db_manager
@@ -20,6 +21,11 @@ logger = logging.getLogger(__name__)
 from api.services.project_service import project_service
 from api.services.audit_service import audit_service
 from src.utils.serialization import to_json_serializable
+
+# Storage Configuration
+USE_CLOUD_STORAGE = os.getenv('USE_CLOUD_STORAGE', 'false').lower() == 'true'
+LOCAL_STORAGE_DIR = Path('outputs/datasets')
+LOCAL_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 # S3 Configuration
 S3_BUCKET = os.getenv('S3_BUCKET_NAME', 'trustai-datasets')
@@ -53,17 +59,21 @@ class DataService:
         file_id = self._generate_id()
         s3_key = f"{project_id}/{file_id}.parquet"
         
-        # Save DataFrame to parquet buffer and upload to S3
-        if s3_client:
+        # Save DataFrame to parquet buffer and upload to S3 or locally
+        if USE_CLOUD_STORAGE and s3_client:
             buffer = io.BytesIO()
             df.to_parquet(buffer, index=False)
             buffer.seek(0)
             s3_client.upload_fileobj(buffer, S3_BUCKET, s3_key)
             file_path = f"s3://{S3_BUCKET}/{s3_key}"
         else:
-            file_path = f"local_mock://{s3_key}"
+            local_path = LOCAL_STORAGE_DIR / s3_key
+            local_path.parent.mkdir(parents=True, exist_ok=True)
+            df.to_parquet(local_path, index=False)
+            file_path = f"local://{local_path.as_posix()}"
         
         try:
+            await project_service.ensure_project(project_id, user_id, name=f"Project {project_id}")
             async with self.db.get_session() as session:
                 preview_converted = json.loads(df.head(10).to_json(orient='records', date_format='iso'))
                 
@@ -114,15 +124,20 @@ class DataService:
             result = await self.db.fetch_one(query, {"file_id": file_id})
             if not result:
                 return None
-            
+            file_path = result[0]
             s3_key = f"{result[1]}/{file_id}.parquet"
             
-            if s3_client:
+            if file_path.startswith("s3://") and s3_client:
                 obj = s3_client.get_object(Bucket=S3_BUCKET, Key=s3_key)
                 buffer = io.BytesIO(obj['Body'].read())
                 df = pd.read_parquet(buffer)
                 return df
-            return pd.DataFrame() # Mock return if no S3
+            elif file_path.startswith("local://"):
+                local_path = file_path.replace("local://", "")
+                if os.path.exists(local_path):
+                    return pd.read_parquet(local_path)
+                    
+            return pd.DataFrame() # Mock return if no file found
         except Exception as e:
             logger.error(f"Error retrieving data from S3: {e}")
             return None
@@ -178,7 +193,10 @@ class DataService:
             result = await self.db.fetch_one(query, {'file_id': file_id})
             
             if result:
-                return json.loads(result[0])
+                report = result[0]
+                if isinstance(report, (str, bytes, bytearray)):
+                    return json.loads(report)
+                return report
             return None
         except Exception as e:
             logger.error(f"Error getting health report: {e}")

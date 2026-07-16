@@ -24,7 +24,7 @@ async def get_audit_report(project_id: str, current_user: dict = Depends(get_cur
     """
     try:
         # Verify access
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied to this project")
 
         auditor = audit_service.get_or_create_auditor(project_id)
@@ -48,7 +48,7 @@ async def get_timeline(project_id: str, current_user: dict = Depends(get_current
     Get project timeline of all events
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
             
         auditor = audit_service.get_or_create_auditor(project_id)
@@ -70,7 +70,7 @@ async def get_compliance_status(project_id: str, current_user: dict = Depends(ge
     Get compliance status for project
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
         
         auditor = audit_service.get_or_create_auditor(project_id)
@@ -92,7 +92,7 @@ async def get_data_lineage(project_id: str, data_hash: str, current_user: dict =
     Trace data lineage
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
         
         auditor = audit_service.get_or_create_auditor(project_id)
@@ -113,7 +113,7 @@ async def get_model_lineage(project_id: str, model_hash: str, current_user: dict
     Trace model lineage
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
         
         auditor = audit_service.get_or_create_auditor(project_id)

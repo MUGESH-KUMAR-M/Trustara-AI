@@ -44,7 +44,7 @@ async def track_epoch(
     try:
         # Get model (verifies access)
         model_service = ModelService()
-        builder = model_service.get_model(model_id, user_id=current_user['id'])
+        builder = await model_service.get_model(model_id, user_id=current_user['id'])
         
         if not builder:
             raise HTTPException(404, "Model not found or access denied")
@@ -52,11 +52,11 @@ async def track_epoch(
         # Get data (verify access)
         data_service = DataService()
         # Verify file access via metadata first
-        metadata = data_service.get_file_metadata(request.file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(request.file_id, current_user['id'])
         if not metadata:
              raise HTTPException(404, "Data file not found or access denied")
              
-        df = data_service.get_data(request.file_id, user_id=current_user['id'])
+        df = await data_service.get_data(request.file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "Data not found")
@@ -120,7 +120,7 @@ async def get_evolution_summary(model_id: str, current_user: dict = Depends(get_
     try:
         # Verify model access
         model_service = ModelService()
-        if not model_service.get_model(model_id, user_id=current_user['id']):
+        if not await model_service.get_model(model_id, user_id=current_user['id']):
              raise HTTPException(404, "Model not found or access denied")
 
         # Get or load explainer
@@ -149,7 +149,7 @@ async def get_critical_moments(model_id: str, current_user: dict = Depends(get_c
     """
     try:
         model_service = ModelService()
-        if not model_service.get_model(model_id, user_id=current_user['id']):
+        if not await model_service.get_model(model_id, user_id=current_user['id']):
              raise HTTPException(404, "Model not found or access denied")
 
         # Get or load explainer
@@ -175,7 +175,7 @@ async def get_explanation_consistency(model_id: str, current_user: dict = Depend
     """
     try:
         model_service = ModelService()
-        if not model_service.get_model(model_id, user_id=current_user['id']):
+        if not await model_service.get_model(model_id, user_id=current_user['id']):
              raise HTTPException(404, "Model not found or access denied")
 
         # Get or load explainer

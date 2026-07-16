@@ -304,7 +304,7 @@ export default function UploadPage() {
                   <tr key={i} className="hover:bg-gray-50/50 transition-colors">
                     {uploadData.column_names.map((col: string) => (
                       <td key={col} className="px-6 py-4 text-sm text-gray-600 font-medium">
-                        {typeof row[col] === 'number' ? row[col].toFixed(4) : row[col].toString()}
+                        {row[col] === null || row[col] === undefined ? <span className="text-gray-400 italic">null</span> : typeof row[col] === 'number' ? row[col].toFixed(4) : row[col].toString()}
                       </td>
                     ))}
                   </tr>

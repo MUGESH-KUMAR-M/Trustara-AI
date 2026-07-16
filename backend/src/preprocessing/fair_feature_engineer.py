@@ -5,6 +5,11 @@ INNOVATION: Proactively prevent bias during feature creation
 
 import numpy as np
 import pandas as pd
+import random
+
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
 from typing import Dict, List, Tuple, Optional
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
@@ -378,7 +383,7 @@ class FairFeatureEngineer:
         """
         try:
             # Sample data
-            X_sample = X.sample(n=min(sample_size, len(X)), random_state=42)
+            X_sample = X.sample(n=min(sample_size, len(X)), random_state=SEED)
 
             # Create counterfactual data by flipping the sensitive attribute
             # while keeping everything else identical (raw, before encoding)
@@ -403,6 +408,9 @@ class FairFeatureEngineer:
             if hasattr(model, 'transform') and hasattr(model, 'feature_names') and model.feature_names:
                 # Filter to only the columns the model was trained on
                 available = [f for f in model.feature_names if f in X_sample.columns]
+                if not available:
+                    raise ValueError("The provided dataset has no features matching the model's training features.")
+                    
                 X_orig_numeric = model.transform(X_sample[available])
                 X_cf_numeric = model.transform(X_counterfactual[available])
                 original_preds = model.model.predict(X_orig_numeric)

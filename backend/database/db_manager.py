@@ -146,7 +146,11 @@ class DatabaseManager:
         try:
             async with self.engine.connect() as conn:
                 result = await conn.execute(text(query), params or {})
-                return result.fetchone()
+                row = result.fetchone()
+                # In SQLAlchemy some versions fetchone is a coroutine, some it is not
+                if hasattr(row, '__await__'):
+                    row = await row
+                return row
         except Exception as e:
             logger.error(f"Fetch error: {e}")
             return None
@@ -158,7 +162,10 @@ class DatabaseManager:
         try:
             async with self.engine.connect() as conn:
                 result = await conn.execute(text(query), params or {})
-                return result.fetchall()
+                rows = result.fetchall()
+                if hasattr(rows, '__await__'):
+                    rows = await rows
+                return rows
         except Exception as e:
             logger.error(f"Fetch error: {e}")
             return []

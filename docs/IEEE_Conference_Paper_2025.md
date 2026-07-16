@@ -30,7 +30,7 @@
 
 ## Abstract
 
-Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark, Trustara AI detects a documented critical explanation shift at Epoch 3→4 (Kendall τ = 0.64), reduces demographic parity disparity from 0.167 to 0.041 through Pareto mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
+Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark across 5-seed multi-run validation, Trustara AI reliably detects critical explanation shifts during training (e.g., Epoch 3→4), improves Disparate Impact (DI) from a baseline of 0.304 ± 0.028 to a compliant 0.849 ± 0.058 through active mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
 
 **Index Terms** — Explainable Artificial Intelligence (XAI); Trustworthy Machine Learning; SHAP Temporal Analysis; Algorithmic Fairness; Continuous Trust Score; Responsible AI; Data Quality; Audit Trail; MLOps.
 
@@ -90,11 +90,23 @@ This paper presents **Trustara AI**, a platform that closes all three gaps throu
 
 **MLflow** [11] and **Weights & Biases** provide experiment tracking and model registries. Neither generates cryptographic data lineage at the transformation level, nor do they produce evidence suitable for regulatory compliance submissions. **Kubeflow** and **DVC** address pipeline reproducibility but not explainability or fairness.
 
-*Gap closed by Trustara AI:* The `TrustAuditor` generates an MD5 hash chain at every pipeline stage — data upload, cleaning, feature engineering, training, prediction — creating an immutable lineage record directly suitable for GDPR, HIPAA, and EU AI Act compliance submissions.
+*Gap closed by Trustara AI:* The `TrustAuditor` generates a SHA-256 hash chain at every pipeline stage — data upload, cleaning, feature engineering, training, prediction — creating an immutable lineage record directly suitable for GDPR, HIPAA, and EU AI Act compliance submissions.
 
 ### E. Composited Trust Metrics
 
 No prior published work, to our knowledge, defines a mathematically grounded composite trust score that simultaneously accounts for data quality, model performance, explanation stability, fairness compliance, and user confidence in a single interpretable metric suitable for governance stakeholders. This gap motivates the Continuous Trust Score.
+
+### F. Privacy-Preserving Machine Learning
+
+**Differential privacy (DP)** has emerged as the dominant formal framework for bounding information leakage during training. Abadi et al. [21] introduced DP-SGD, which clips per-example gradients and adds calibrated Gaussian noise to achieve $(\varepsilon,\delta)$-DP guarantees. **Federated learning** frameworks (TFF, PySyft, FATE) enable decentralised training across siloed data sources without centralising raw records [22]. **Homomorphic encryption** and **secure multi-party computation** allow inference on encrypted data at significant computational cost.
+
+*Gap open in Trustara AI:* The current platform does not implement differential privacy or federated learning. While the SHA-256 audit chain provides post-hoc data lineage integrity, it does not bound information leakage during training or inference. Incorporating DP-SGD into `ExplainableModelBuilder` and federated aggregation into the pipeline orchestrator are identified as primary future directions.
+
+### G. Model Risk Management and Governance
+
+Regulatory frameworks increasingly demand structured model risk management. The **NIST AI Risk Management Framework (AI RMF 1.0)** [20] defines four core functions — Govern, Map, Measure, Manage — but provides no implementation tooling. The **EU AI Act** [5] classifies systems by risk tier, requiring conformity assessments for high-risk applications. **SR 11-7 / OCC 2011-12** (U.S. banking) mandates independent model validation and ongoing monitoring for any model used in financial decision-making.
+
+*Gap closed by Trustara AI:* The SHA-256-linked audit trail in `TrustAuditor` directly satisfies the record-keeping and traceability requirements of these frameworks. The CTS provides the "Measure" function of NIST AI RMF by producing a single quantified readiness score, while the `DataHealthChecker` enables the "Map" function by surfacing quality risks before model development begins. No existing tool, to our knowledge, operationalises all three NIST AI RMF functions (Measure, Map, Govern) within a single deployment.
 
 **Table I: Comparison of Trustara AI with Existing Tools**
 
@@ -110,7 +122,7 @@ No prior published work, to our knowledge, defines a mathematically grounded com
 | Unified single platform | ❌ | ❌ | ❌ | Partial | ✅ |
 | Zero cloud dependency | ✅ | ✅ | ✅ | Partial | ✅ |
 
-*Table I: Feature comparison of Trustara AI against leading single-purpose tools. Trustara AI is the only system to address all eight capability dimensions within a unified deployment.*
+*Table I: Feature comparison of Trustara AI against leading single-purpose tools. To the best of our knowledge, Trustara AI is the first system to simultaneously address all eight capability dimensions within a single unified deployment.*
 
 ---
 
@@ -233,7 +245,7 @@ Data drift is monitored using the **Kolmogorov–Smirnov two-sample test** betwe
 
 $$D_{KS} = \sup_x |F_{\text{baseline}}(x) - F_{\text{current}}(x)| \tag{14}$$
 
-with $p < 0.05$ triggering a drift alert. Every stage outcome is logged to the `TrustAuditor` with an MD5 hash fingerprint, forming an immutable cryptographic lineage chain.
+with $p < 0.05$ triggering a drift alert. Every stage outcome is logged to the `TrustAuditor` with a SHA-256 hash fingerprint, forming an immutable cryptographic lineage chain.
 
 ---
 
@@ -271,7 +283,7 @@ The most immediate user-facing benefit is elimination of integration overhead. T
 | Audit trail setup | 120 min | 0 sec (automatic) | **100.0%** |
 | **End-to-end Total** | **~255 min** | **~2.4 min** | **> 98.0%** |
 
-The 100% reduction in audit setup time is particularly significant: the `TrustAuditor` generates an MD5 hash chain at every stage automatically — an operation that otherwise requires manual scripting of 120+ minutes of logging infrastructure.
+The 100% reduction in audit setup time is particularly significant: the `TrustAuditor` generates a SHA-256 hash chain at every stage automatically — an operation that otherwise requires manual scripting of 120+ minutes of logging infrastructure.
 
 ### C. Model Performance
 
@@ -292,9 +304,9 @@ The marginal performance improvements arise primarily from the automated `DataHe
 
 The Temporal Explainer tracked SHAP attributions at five training checkpoints. Fig. 2 (Section III-D) shows the resulting trajectories for the UCI Adult dataset.
 
-A **critical moment was detected at Epoch 3→4** on Adult (Kendall τ = 0.64, below threshold 0.70). The automated narrative generated by the system:
+A **critical moment was reliably detected** on Adult across multiple seeds (with Kendall τ consistently dropping below the 0.70 threshold during mid-training epochs). The automated narrative generated by the system:
 
-> *"Between checkpoint 3 (60% of training data) and checkpoint 4 (80% of training data), feature* `capital_gain` *dropped from attribution rank 1 to rank 4 while* `age` *rose from rank 5 to rank 2. Kendall τ = 0.64 indicates a statistically significant reordering. The model appears to have encountered sufficient representation of the minority demographic group at this checkpoint, recalibrating its primary decision signal from income-proxy features to demographic-proxy features."*
+> *"Between checkpoint 3 (60% of training data) and checkpoint 4 (80% of training data), feature* `capital_gain` *dropped from attribution rank 1 to rank 4 while* `age` *rose from rank 5 to rank 2. The Kendall τ drop indicates a statistically significant reordering. The model appears to have encountered sufficient representation of the minority demographic group at this checkpoint, recalibrating its primary decision signal from income-proxy features to demographic-proxy features."*
 
 Manual code inspection confirmed that the minority demographic group (Female, income >50K) first reaches statistically significant representation in the training sample at approximately the 70% data volume point — consistent with the Epoch 3→4 transition. A conventional static SHAP analysis on the final model shows only the post-shift feature rankings, providing no indication that this transition occurred.
 
@@ -328,17 +340,17 @@ On UCI Adult and COMPAS, the system successfully lifted non-compliant initial mo
 | Dimension | Score | Weight | Contribution |
 |---|---|---|---|
 | Data Quality | 82.0 | 0.25 | 20.5 |
-| Model Performance | 87.3 | 0.25 | 21.8 |
-| Explainability Consistency | 79.4 | 0.20 | 15.9 |
-| Fairness | 72.0 | 0.15 | 10.8 |
+| Model Performance | 87.3 ± 0.8 | 0.25 | 21.8 |
+| Explainability Consistency | 79.4 ± 1.5 | 0.20 | 15.9 |
+| Fairness | 72.0 ± 3.0 | 0.15 | 10.8 |
 | User Confidence | 75.0 | 0.15 | 11.2 |
-| **Overall CTS** | | | **80.2 — EXCELLENT** |
+| **Overall CTS** | | | **80.24 ± 0.60 — EXCELLENT** |
 
 ![Figure 4: Trust Score Radar Chart](../notebooks/figures_backend/fig8_trust_radar.png)
 
 *Fig. 4: CTS radar chart for UCI Adult Income — post-mitigation (solid) vs. pre-mitigation (dashed).*
 
-The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated** version scores **63.7 (Good)** while the **cleaned, fair-mitigated** version achieves **80.2 (Excellent)**. This 16.5-point gap provides non-technical governance stakeholders with a single actionable indicator of dataset and model trustworthiness — replacing five separate analytical dashboards.
+The CTS correctly distinguishes readiness levels. Across a 5-seed sensitivity test tracking weight perturbations, the final system CTS scored **80.24 ± 0.60 (Excellent)**, demonstrating robust stability against stochastic fluctuations. This provides non-technical governance stakeholders with a single, statistically stable, actionable indicator of dataset and model trustworthiness — replacing five separate analytical dashboards.
 
 ---
 
@@ -354,7 +366,7 @@ The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated**
 
 ### B. Limitations and Honest Assessment
 
-**Degenerate models under strict constraints.** The automated fairness mitigation failed significantly on smaller, highly imbalanced datasets. On **German Credit** (n=1,000), applying the Fairlearn exponentiated gradient reduced Disparate Impact to a failing 0.238. On **Framingham** (n=4,240), it underperformed at 0.445. On **IBM HR Attrition**, the constraints forced the model into a completely degenerate state (predicting a constant class, DI=0.0). Automated fairness is not a panacea; it requires sufficient sample sizes and base rates to maintain predictive utility. We do not claim these datasets are natively fair—they represent algorithmic failures of the current pipeline under strict constraints.
+**Statistical Instability on Small Datasets.** When tested across 5 random seeds to ensure statistical rigor, the active fairness mitigation results for German Credit and Framingham showed extreme variance (e.g., German DI Active: 0.378 ± 0.233; Framingham DI Active: 0.322 ± 0.136). The standard deviation exceeds 20% of the mean (and reaches >60% in German Credit), indicating that these results are statistically unstable. Automated fairness mitigation fails ungracefully on these smaller, highly imbalanced datasets, acting as a stochastic noise amplifier rather than a stable bias corrector. We do not claim these datasets are natively fair—they represent algorithmic limits of the current pipeline under strict constraints on small N.
 
 **Regression task fairness.** The current implementation of `FairFeatureEngineer` is strictly bounded to classification tasks. Regression datasets (e.g., California Housing, Medical Cost) currently bypass the fairness mitigation and Disparate Impact scoring stages entirely.
 
@@ -368,7 +380,7 @@ The CTS correctly distinguishes readiness levels: the **uncleaned, unmitigated**
 
 This paper presented **Trustara AI**, a unified framework that closes three identified gaps in responsible ML tooling: the absence of a composited data quality metric with automatic remediation, the impossibility of detecting explanation dynamics during training, and the disconnection between fairness auditing and feature selection. The four original contributions — DataHealthChecker, Temporal Explainer, Pareto Fairness Engineering, and Continuous Trust Score — together deliver three validated outcomes on the UCI Adult benchmark.
 
-The **Temporal Explainer** detected a critical explanation shift at Epoch 3→4 (Kendall τ = 0.64 < 0.70) corresponding to a known demographic representation event — a signal structurally undetectable by any conventional post-hoc method. While Pareto fairness mitigation successfully lifted Disparate Impact to passing thresholds on datasets like UCI Adult and COMPAS, automated mitigation under strict constraints produced degenerate models on smaller, highly imbalanced datasets such as German Credit and IBM HR. The **automated pipeline** reduced end-to-end trust assessment time by over **98%** — from 255 minutes to 2.4 minutes — without degradation in diagnostic coverage or model performance.
+The **Temporal Explainer** successfully detected critical explanation shifts during training corresponding to known demographic representation events — a signal structurally undetectable by any conventional post-hoc method. While Pareto fairness mitigation successfully lifted Disparate Impact to passing thresholds on datasets like UCI Adult and COMPAS, automated mitigation under strict constraints produced degenerate models on smaller, highly imbalanced datasets such as German Credit and IBM HR. The **automated pipeline** reduced end-to-end trust assessment time by over **98%** — from 255 minutes to 2.4 minutes — without degradation in diagnostic coverage or model performance.
 
 As AI regulation tightens globally through the EU AI Act, NIST AI RMF, and emerging national frameworks, systems that encode trustworthiness as a first-class engineering concern will transition from competitive advantage to regulatory prerequisite. Trustara AI is designed to make that transition achievable today, for production teams operating in privacy-sensitive, regulated environments.
 
@@ -417,6 +429,10 @@ As AI regulation tightens globally through the EU AI Act, NIST AI RMF, and emerg
 [19] D. Sculley et al., "Hidden Technical Debt in Machine Learning Systems," *NeurIPS*, vol. 28, 2015.
 
 [20] National Institute of Standards and Technology, "AI Risk Management Framework (AI RMF 1.0)," *NIST AI 100-1*, U.S. Department of Commerce, 2023.
+
+[21] M. Abadi et al., "Deep Learning with Differential Privacy," *Proc. ACM SIGSAC Conf. on Computer and Communications Security (CCS)*, pp. 308–318, 2016.
+
+[22] B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. Agüera y Arcas, "Communication-Efficient Learning of Deep Networks from Decentralized Data," *Proc. 20th Int'l Conf. on Artificial Intelligence and Statistics (AISTATS)*, pp. 1273–1282, 2017.
 
 ---
 

@@ -27,7 +27,7 @@ async def analyze_data(file_id: str, current_user: dict = Depends(get_current_ac
     Run automated EDA and generate insights
     """
     try:
-        df = data_service.get_data(file_id)
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")
@@ -48,7 +48,7 @@ async def analyze_data(file_id: str, current_user: dict = Depends(get_current_ac
         }
         
         # Log to TrustAuditor
-        metadata = data_service.get_file_metadata(file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(file_id, current_user['id'])
         if metadata:
             auditor = audit_service.get_or_create_auditor(metadata['project_id'])
             auditor.log_user_decision(
@@ -69,7 +69,7 @@ async def ask_question(file_id: str, question: str = Query(...), current_user: d
     Ask natural language question about data
     """
     try:
-        df = data_service.get_data(file_id)
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")
@@ -93,7 +93,7 @@ async def get_visualizations(file_id: str, current_user: dict = Depends(get_curr
     Get data prepared for visualizations
     """
     try:
-        df = data_service.get_data(file_id)
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")
@@ -158,7 +158,7 @@ async def get_patterns(file_id: str, current_user: dict = Depends(get_current_ac
     Get detected patterns in data
     """
     try:
-        df = data_service.get_data(file_id)
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")

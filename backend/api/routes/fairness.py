@@ -56,11 +56,11 @@ async def analyze_feature_fairness(
         data_service = DataService()
         
         # Verify access
-        metadata = data_service.get_file_metadata(request.file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(request.file_id, current_user['id'])
         if not metadata:
              raise HTTPException(404, "Data file not found or access denied")
              
-        df = data_service.get_data(request.file_id, user_id=current_user['id'])
+        df = await data_service.get_data(request.file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "Data not found")
@@ -119,11 +119,11 @@ async def select_fair_features(
         data_service = DataService()
         
         # Verify access
-        metadata = data_service.get_file_metadata(request.file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(request.file_id, current_user['id'])
         if not metadata:
              raise HTTPException(404, "Data file not found or access denied")
 
-        df = data_service.get_data(request.file_id, user_id=current_user['id'])
+        df = await data_service.get_data(request.file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "Data not found")
@@ -166,7 +166,7 @@ async def check_counterfactual_fairness(
     try:
         # Get model (verify access)
         model_service = ModelService()
-        builder = model_service.get_model(request.model_id, user_id=current_user['id'])
+        builder = await model_service.get_model(request.model_id, user_id=current_user['id'])
         
         if not builder:
             raise HTTPException(404, "Model not found or access denied")
@@ -174,11 +174,11 @@ async def check_counterfactual_fairness(
         # Get data (verify access)
         data_service = DataService()
         
-        metadata = data_service.get_file_metadata(request.file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(request.file_id, current_user['id'])
         if not metadata:
              raise HTTPException(404, "Data file not found or access denied")
 
-        df = data_service.get_data(request.file_id, user_id=current_user['id'])
+        df = await data_service.get_data(request.file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "Data not found")
@@ -221,11 +221,11 @@ async def get_fairness_report(
         data_service = DataService()
         
         # Verify access
-        metadata = data_service.get_file_metadata(file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(file_id, current_user['id'])
         if not metadata:
              raise HTTPException(404, "Data file not found or access denied")
 
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "Data not found")
@@ -267,11 +267,11 @@ async def detect_bias(
     try:
         data_service = DataService()
 
-        metadata = data_service.get_file_metadata(file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(file_id, current_user['id'])
         if not metadata:
             raise HTTPException(404, "Data file not found or access denied")
 
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "Data not found")

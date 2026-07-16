@@ -50,7 +50,7 @@ async def calculate_trust_score(
     """
     try:
         # Verify access
-        if not project_service.verify_project_access(request.project_id, current_user['id']):
+        if not await project_service.verify_project_access(request.project_id, current_user['id']):
             raise HTTPException(403, "Access denied to this project")
 
         monitor = get_or_create_monitor(request.project_id)
@@ -62,7 +62,7 @@ async def calculate_trust_score(
         health_report = None
         if request.file_id:
             # TODO: Verify file belongs to project/user
-            health_report = data_service.get_health_report(request.file_id)
+            health_report = await data_service.get_health_report(request.file_id)
         
         model_metrics = None
         model_problem_type = None
@@ -70,17 +70,17 @@ async def calculate_trust_score(
         
         if request.model_id:
             # TODO: Verify model belongs to project/user
-            model_info = model_service.get_model_info(request.model_id)
+            model_info = await model_service.get_model_info(request.model_id)
             if model_info:
                 model_metrics = model_info.get('performance')
                 model_problem_type = model_info.get('problem_type')
                 # Get explanations from model
-                builder = model_service.get_model(request.model_id)
+                builder = await model_service.get_model(request.model_id)
                 if builder and hasattr(builder, 'explanations'):
                     explanations = builder.explanations
         
         # Calculate trust score
-        trust_result = monitor.calculate_current_trust(
+        trust_result = await monitor.calculate_current_trust(
             health_report=health_report,
             model_metrics=model_metrics,
             model_problem_type=model_problem_type,
@@ -102,12 +102,13 @@ async def get_current_trust_score(project_id: str, current_user: dict = Depends(
     Get current trust score for project
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
 
         monitor = get_or_create_monitor(project_id)
+        history = await monitor._get_history()
         
-        if not monitor.history:
+        if not history:
             # Return empty structure instead of 404 to define schema
             return JSONResponse(content={
                 "overall_score": 0,
@@ -115,7 +116,7 @@ async def get_current_trust_score(project_id: str, current_user: dict = Depends(
                 "timestamp": None
             })
         
-        return JSONResponse(content=monitor.history[-1])
+        return JSONResponse(content=history[-1])
     
     except HTTPException:
         raise
@@ -129,11 +130,11 @@ async def get_trust_trend(project_id: str, days: int = 7, current_user: dict = D
     Get trust score trend over time
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
 
         monitor = get_or_create_monitor(project_id)
-        trend = monitor.get_trust_trend(days=days)
+        trend = await monitor.get_trust_trend(days=days)
     
         return JSONResponse(content=trend)
 
@@ -149,11 +150,11 @@ async def get_trust_alerts(project_id: str, unread_only: bool = False, current_u
     Get trust alerts
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
 
         monitor = get_or_create_monitor(project_id)
-        alerts = monitor.get_alerts(unread_only=unread_only)
+        alerts = await monitor.get_alerts(unread_only=unread_only)
             
         return JSONResponse(content={"alerts": alerts})
 
@@ -169,11 +170,11 @@ async def mark_alert_read(project_id: str, alert_id: str, current_user: dict = D
     Mark alert as read
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
 
         monitor = get_or_create_monitor(project_id)
-        monitor.mark_alert_read(alert_id)
+        await monitor.mark_alert_read(alert_id)
             
         return JSONResponse(content={"status": "success"})
 
@@ -199,7 +200,7 @@ async def submit_user_feedback(
     Submit user feedback for prediction
     """
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, "Access denied")
 
         # In a real app, we'd pass this to the monitor or save specifically
@@ -221,20 +222,23 @@ async def submit_user_feedback(
 @router.get('/visualization/dashboard/{project_id}')
 async def get_trust_dashboard(project_id: str, current_user: dict = Depends(get_current_active_user)):
     try:
-        if not project_service.verify_project_access(project_id, current_user['id']):
+        if not await project_service.verify_project_access(project_id, current_user['id']):
             raise HTTPException(403, 'Access denied')
             
         monitor = get_or_create_monitor(project_id)
         
-        if not monitor.history:
+        history = await monitor._get_history()
+        
+        if not history:
              # Return empty/default dashboard data instead of 404
             return JSONResponse(content={
                 "layout": {},
                 "data": []
             })
             
-        latest = monitor.history[-1]
-        fig = TrustVisualizer.create_comprehensive_dashboard(trust_score=latest['overall_score'], breakdown=latest['breakdown'], history=monitor.history, alerts=monitor.alerts)
+        latest = history[-1]
+        alerts = await monitor.get_alerts()
+        fig = TrustVisualizer.create_comprehensive_dashboard(trust_score=latest['overall_score'], breakdown=latest['breakdown'], history=history, alerts=alerts)
         import json
         return JSONResponse(content=json.loads(fig.to_json()))
     except HTTPException:

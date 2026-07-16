@@ -15,7 +15,14 @@ from ..utils.serialization import to_json_serializable
 
 # Redis Configuration
 REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
-redis_client = redis.from_url(REDIS_URL, decode_responses=True)
+redis_client = None
+redis_available = False
+
+try:
+    redis_client = redis.from_url(REDIS_URL, decode_responses=True)
+    redis_available = True
+except Exception as e:
+    print(f"Warning: Redis not available, using in-memory fallback: {e}")
 
 class ContinuousTrustMonitor:
     """
@@ -42,18 +49,45 @@ class ContinuousTrustMonitor:
         self.redis_alerts_key = f"trust_alerts:{self.project_id}"
         self.redis_shap_key = f"trust_shap:{self.project_id}"
         
+        # In-memory fallback storage
+        self._memory_history = []
+        self._memory_alerts = []
+        self._memory_shap = []
+        
     async def _add_to_history(self, trust_result: Dict):
-        """Append to Redis list"""
-        await redis_client.rpush(self.redis_history_key, json.dumps(trust_result))
-        # Keep last 1000 items
-        await redis_client.ltrim(self.redis_history_key, -1000, -1)
+        """Append to Redis list or in-memory fallback"""
+        global redis_available
+        if redis_available:
+            try:
+                await redis_client.rpush(self.redis_history_key, json.dumps(trust_result))
+                # Keep last 1000 items
+                await redis_client.ltrim(self.redis_history_key, -1000, -1)
+            except Exception as e:
+                print(f"Redis error, using in-memory fallback: {e}")
+                redis_available = False
+                self._memory_history.append(trust_result)
+                if len(self._memory_history) > 1000:
+                    self._memory_history.pop(0)
+        else:
+            self._memory_history.append(trust_result)
+            if len(self._memory_history) > 1000:
+                self._memory_history.pop(0)
 
     async def _get_history(self) -> List[Dict]:
-        """Fetch history from Redis"""
-        items = await redis_client.lrange(self.redis_history_key, 0, -1)
-        return [json.loads(item) for item in items]
+        """Fetch history from Redis or in-memory fallback"""
+        global redis_available
+        if redis_available:
+            try:
+                items = await redis_client.lrange(self.redis_history_key, 0, -1)
+                return [json.loads(item) for item in items]
+            except Exception as e:
+                print(f"Redis error, using in-memory fallback: {e}")
+                redis_available = False
+                return self._memory_history
+        return self._memory_history
         
     async def _check_for_alerts(self, trust_result: Dict):
+        global redis_available
         score = trust_result.get('overall_score', 0)
         if score < 70:
             alert = {
@@ -63,8 +97,20 @@ class ContinuousTrustMonitor:
                 'message': f"Trust score degraded to {score}",
                 'read': False
             }
-            await redis_client.rpush(self.redis_alerts_key, json.dumps(alert))
-            await redis_client.ltrim(self.redis_alerts_key, -100, -1)
+            if redis_available:
+                try:
+                    await redis_client.rpush(self.redis_alerts_key, json.dumps(alert))
+                    await redis_client.ltrim(self.redis_alerts_key, -100, -1)
+                except Exception as e:
+                    print(f"Redis error, using in-memory fallback: {e}")
+                    redis_available = False
+                    self._memory_alerts.append(alert)
+                    if len(self._memory_alerts) > 100:
+                        self._memory_alerts.pop(0)
+            else:
+                self._memory_alerts.append(alert)
+                if len(self._memory_alerts) > 100:
+                    self._memory_alerts.pop(0)
     
     async def calculate_current_trust(
         self,
@@ -130,18 +176,39 @@ class ContinuousTrustMonitor:
         return to_json_serializable(trust_result)
     
     async def add_shap_values(self, prediction_id: str, shap_values: Dict):
-        """Add SHAP values to Redis history"""
+        """Add SHAP values to Redis history or in-memory fallback"""
+        global redis_available
         entry = {
             'prediction_id': prediction_id,
             'timestamp': datetime.now().isoformat(),
             'shap_values': shap_values
         }
-        await redis_client.rpush(self.redis_shap_key, json.dumps(entry))
-        await redis_client.ltrim(self.redis_shap_key, -100, -1)
+        if redis_available:
+            try:
+                await redis_client.rpush(self.redis_shap_key, json.dumps(entry))
+                await redis_client.ltrim(self.redis_shap_key, -100, -1)
+            except Exception as e:
+                print(f"Redis error, using in-memory fallback: {e}")
+                redis_available = False
+                self._memory_shap.append(entry)
+                if len(self._memory_shap) > 100:
+                    self._memory_shap.pop(0)
+        else:
+            self._memory_shap.append(entry)
+            if len(self._memory_shap) > 100:
+                self._memory_shap.pop(0)
 
     async def get_shap_history(self) -> List[Dict]:
-        items = await redis_client.lrange(self.redis_shap_key, 0, -1)
-        return [json.loads(item) for item in items]
+        global redis_available
+        if redis_available:
+            try:
+                items = await redis_client.lrange(self.redis_shap_key, 0, -1)
+                return [json.loads(item) for item in items]
+            except Exception as e:
+                print(f"Redis error, using in-memory fallback: {e}")
+                redis_available = False
+                return self._memory_shap
+        return self._memory_shap
     
     async def get_trust_trend(self, days: int = 7) -> Dict:
         cutoff_date = datetime.now() - timedelta(days=days)
@@ -176,17 +243,46 @@ class ContinuousTrustMonitor:
         }
     
     async def get_alerts(self, unread_only: bool = False) -> List[Dict]:
-        items = await redis_client.lrange(self.redis_alerts_key, 0, -1)
-        alerts = [json.loads(item) for item in items]
+        global redis_available
+        if redis_available:
+            try:
+                items = await redis_client.lrange(self.redis_alerts_key, 0, -1)
+                alerts = [json.loads(item) for item in items]
+                if unread_only:
+                    return [a for a in alerts if not a.get('read', False)]
+                return alerts
+            except Exception as e:
+                print(f"Redis error, using in-memory fallback: {e}")
+                redis_available = False
+                alerts = self._memory_alerts
+                if unread_only:
+                    return [a for a in alerts if not a.get('read', False)]
+                return alerts
+        alerts = self._memory_alerts
         if unread_only:
             return [a for a in alerts if not a.get('read', False)]
         return alerts
     
     async def mark_alert_read(self, alert_id: str):
-        items = await redis_client.lrange(self.redis_alerts_key, 0, -1)
-        for i, item in enumerate(items):
-            alert = json.loads(item)
-            if alert.get('id') == alert_id:
-                alert['read'] = True
-                await redis_client.lset(self.redis_alerts_key, i, json.dumps(alert))
-                break
+        global redis_available
+        if redis_available:
+            try:
+                items = await redis_client.lrange(self.redis_alerts_key, 0, -1)
+                for i, item in enumerate(items):
+                    alert = json.loads(item)
+                    if alert.get('id') == alert_id:
+                        alert['read'] = True
+                        await redis_client.lset(self.redis_alerts_key, i, json.dumps(alert))
+                        break
+            except Exception as e:
+                print(f"Redis error, using in-memory fallback: {e}")
+                redis_available = False
+                for alert in self._memory_alerts:
+                    if alert.get('id') == alert_id:
+                        alert['read'] = True
+                        break
+        else:
+            for alert in self._memory_alerts:
+                if alert.get('id') == alert_id:
+                    alert['read'] = True
+                    break

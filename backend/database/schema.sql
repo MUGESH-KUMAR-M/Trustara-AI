@@ -39,8 +39,12 @@ CREATE TABLE IF NOT EXISTS datasets (
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     column_names JSONB,
     dtypes JSONB,
-    preview JSONB
+    preview JSONB,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Migration: add updated_at to datasets if it was created without it
+ALTER TABLE datasets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
 -- Data health reports table
 CREATE TABLE IF NOT EXISTS data_health_reports (

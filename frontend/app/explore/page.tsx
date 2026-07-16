@@ -10,9 +10,13 @@ import DriftAnalysisModal from '@/components/DriftAnalysisModal'
 import SchemaValidationModal from '@/components/SchemaValidationModal'
 
 export default function ExplorePage() {
-  const [fileId, setFileId] = useState<string>(
-    () => (typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null) || ''
-  )
+  const [fileId, setFileId] = useState<string>('')
+  
+  useEffect(() => {
+    const saved = localStorage.getItem('currentFileId')
+    if (saved) setFileId(saved)
+  }, [])
+
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState<any>(null)
   const [mounted, setMounted] = useState(false)

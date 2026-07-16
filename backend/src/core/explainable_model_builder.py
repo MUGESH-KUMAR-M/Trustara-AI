@@ -5,6 +5,11 @@ Addresses: "Black box model" and "interpretability crisis" problems
 
 import pandas as pd
 import numpy as np
+import random
+
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
 from typing import Dict, List, Optional, Tuple, Any
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.preprocessing import StandardScaler, LabelEncoder
@@ -89,11 +94,12 @@ class ExplainableModelBuilder:
         
         # 3. Train-test split — try stratified first, fall back on sparse classes
         try:
+            stratify_col = y_processed if self.problem_type == 'classification' else None
             X_train, X_test, y_train, y_test = train_test_split(
                 X_processed, y_processed,
                 test_size=test_size,
-                random_state=42,
-                stratify=y_processed if self.problem_type == 'classification' else None
+                random_state=SEED,
+                stratify=stratify_col
             )
         except ValueError as _strat_err:
             # Some classes have only 1 sample — stratification impossible; plain split
@@ -101,7 +107,7 @@ class ExplainableModelBuilder:
             X_train, X_test, y_train, y_test = train_test_split(
                 X_processed, y_processed,
                 test_size=test_size,
-                random_state=42
+                random_state=SEED
             )
 
         print(f"Training set: {len(X_train)} samples")
@@ -283,41 +289,41 @@ class ExplainableModelBuilder:
         
         if self.problem_type == 'classification':
             models = {
-                'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
-                'Decision Tree': DecisionTreeClassifier(max_depth=5, random_state=42),
-                'Random Forest': RandomForestClassifier(n_estimators=100, max_depth=10, random_state=42),
+                'Logistic Regression': LogisticRegression(max_iter=1000, random_state=SEED),
+                'Decision Tree': DecisionTreeClassifier(max_depth=5, random_state=SEED),
+                'Random Forest': RandomForestClassifier(n_estimators=100, max_depth=10, random_state=SEED),
             }
             if _XGB_AVAILABLE:
                 models['XGBoost'] = XGBClassifier(
                     n_estimators=200, max_depth=6, learning_rate=0.1,
                     subsample=0.8, colsample_bytree=0.8,
                     eval_metric='logloss',   # use_label_encoder removed in XGBoost ≥1.6
-                    random_state=42, verbosity=0
+                    random_state=SEED, verbosity=0, n_jobs=1
                 )
             if _LGB_AVAILABLE:
                 models['LightGBM'] = LGBMClassifier(
                     n_estimators=200, max_depth=6, learning_rate=0.1,
                     subsample=0.8, colsample_bytree=0.8,
-                    random_state=42, verbose=-1
+                    random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_row_wise=True
                 )
         else:
             models = {
                 'Linear Regression': LinearRegression(),
-                'Ridge Regression': Ridge(alpha=1.0, random_state=42),
-                'Decision Tree': DecisionTreeRegressor(max_depth=5, random_state=42),
-                'Random Forest': RandomForestRegressor(n_estimators=100, max_depth=10, random_state=42),
+                'Ridge Regression': Ridge(alpha=1.0, random_state=SEED),
+                'Decision Tree': DecisionTreeRegressor(max_depth=5, random_state=SEED),
+                'Random Forest': RandomForestRegressor(n_estimators=100, max_depth=10, random_state=SEED),
             }
             if _XGB_AVAILABLE:
                 models['XGBoost'] = XGBRegressor(
                     n_estimators=200, max_depth=6, learning_rate=0.1,
                     subsample=0.8, colsample_bytree=0.8,
-                    random_state=42, verbosity=0
+                    random_state=SEED, verbosity=0, n_jobs=1
                 )
             if _LGB_AVAILABLE:
                 models['LightGBM'] = LGBMRegressor(
                     n_estimators=200, max_depth=6, learning_rate=0.1,
                     subsample=0.8, colsample_bytree=0.8,
-                    random_state=42, verbose=-1
+                    random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_row_wise=True
                 )
         
         for name, model in models.items():

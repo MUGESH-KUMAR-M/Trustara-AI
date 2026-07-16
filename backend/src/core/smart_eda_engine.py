@@ -77,7 +77,7 @@ class SmartEDAEngine:
             'shape': self.df.shape,
             'memory_usage': f"{self.df.memory_usage(deep=True).sum() / 1024**2:.2f} MB",
             'numeric_columns': len(self.df.select_dtypes(include=[np.number]).columns),
-            'categorical_columns': len(self.df.select_dtypes(include=['object']).columns),
+            'categorical_columns': len(self.df.select_dtypes(include=['object', 'category', 'string']).columns),
             'datetime_columns': len(self.df.select_dtypes(include=['datetime64']).columns)
         }
         
@@ -87,7 +87,7 @@ class SmartEDAEngine:
             stats_dict['numeric_summary'] = numeric_df.describe().to_dict()
         
         # Categorical summaries
-        cat_df = self.df.select_dtypes(include=['object'])
+        cat_df = self.df.select_dtypes(include=['object', 'category', 'string'])
         if not cat_df.empty:
             cat_summary = {}
             for col in cat_df.columns:
@@ -154,7 +154,7 @@ class SmartEDAEngine:
                 })
         
         # Pattern 4: High cardinality categoricals
-        cat_cols = self.df.select_dtypes(include=['object']).columns
+        cat_cols = self.df.select_dtypes(include=['object', 'category', 'string']).columns
         for col in cat_cols:
             unique_count = self.df[col].nunique()
             if unique_count > 50:
@@ -293,7 +293,7 @@ class SmartEDAEngine:
         # For categorical target
         elif self.df[target_col].dtype == 'object' or self.df[target_col].nunique() < 20:
             # Use chi-square test for categorical features
-            cat_features = [col for col in self.df.select_dtypes(include=['object']).columns 
+            cat_features = [col for col in self.df.select_dtypes(include=['object', 'category', 'string']).columns 
                            if col != target_col]
             
             from sklearn.feature_selection import chi2
@@ -327,7 +327,7 @@ class SmartEDAEngine:
         
         if len(date_cols) == 0:
             # Try to detect date strings
-            for col in self.df.select_dtypes(include=['object']).columns:
+            for col in self.df.select_dtypes(include=['object', 'category', 'string']).columns:
                 try:
                     pd.to_datetime(self.df[col], errors='raise')
                     self.df[col] = pd.to_datetime(self.df[col])
@@ -716,7 +716,7 @@ class SmartEDAEngine:
         
         response += f"Column Types:\n"
         response += f"  Numeric: {len(self.df.select_dtypes(include=[np.number]).columns)}\n"
-        response += f"  Categorical: {len(self.df.select_dtypes(include=['object']).columns)}\n"
+        response += f"  Categorical: {len(self.df.select_dtypes(include=['object', 'category', 'string']).columns)}\n"
         response += f"  DateTime: {len(self.df.select_dtypes(include=['datetime64']).columns)}\n\n"
         
         response += f"Data Quality:\n"
@@ -815,7 +815,7 @@ def create_interactive_dashboard(self) -> go.Figure:
     """
     
     numeric_cols = self.df.select_dtypes(include=[np.number]).columns
-    cat_cols = self.df.select_dtypes(include=['object']).columns
+    cat_cols = self.df.select_dtypes(include=['object', 'category', 'string']).columns
     
     # Determine layout based on available columns
     n_plots = 0

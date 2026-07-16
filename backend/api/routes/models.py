@@ -48,13 +48,13 @@ async def train_model(
     """
     try:
         # Validate file ownership
-        metadata = data_service.get_file_metadata(request.file_id, current_user['id'])
+        metadata = await data_service.get_file_metadata(request.file_id, current_user['id'])
         if not metadata:
             raise HTTPException(404, "File not found or access denied")
         
         project_id = metadata['project_id']
         
-        df = data_service.get_data(request.file_id, user_id=current_user['id'])
+        df = await data_service.get_data(request.file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")
@@ -93,7 +93,7 @@ async def train_model(
         )
         
         # Store model
-        model_id = model_service.store_model(
+        model_id = await model_service.store_model(
             builder, 
             results,
             project_id=project_id,
@@ -135,7 +135,7 @@ async def train_model(
                     temp_model.fit(X_subset_proc, y_subset_proc)
                     
                     # Track this "epoch"
-                    explainer.track_epoch(temp_model, X_subset_df, i + 1)
+                    explainer.track_model_state(temp_model, X_subset_df, i + 1)
                 
                 temporal_explainers[model_id] = explainer
                 
@@ -179,11 +179,11 @@ async def train_model(
         try:
             import json as _json
             from sqlalchemy import text as _text
-            with model_service.db.get_session() as _sess:
-                _sess.execute(_text(
+            async with model_service.db.get_session() as _sess:
+                await _sess.execute(_text(
                     "UPDATE models SET feature_columns = :fc, target_column = :tc WHERE model_id = :mid"
                 ), {"fc": _json.dumps(builder.feature_names or []), "tc": request.target_column, "mid": model_id})
-                _sess.commit()
+                await _sess.commit()
         except Exception as _e:
             print(f"Warning: could not update feature_columns in DB: {_e}")
         
@@ -204,7 +204,7 @@ async def predict(
     Make prediction with explanation
     """
     try:
-        builder = model_service.get_model(request.model_id, user_id=current_user['id'])
+        builder = await model_service.get_model(request.model_id, user_id=current_user['id'])
         
         if builder is None:
             raise HTTPException(404, "Model not found")
@@ -221,7 +221,7 @@ async def predict(
         
         # Log to TrustAuditor
         # Need project_id - fetch from model_id
-        model_info = model_service.get_model_info(request.model_id)
+        model_info = await model_service.get_model_info(request.model_id)
         if model_info:
             auditor = audit_service.get_or_create_auditor(model_info['project_id'])
             auditor.log_prediction(
@@ -241,14 +241,16 @@ async def predict(
 
 
 @router.get("/models")
-async def list_models(current_user: dict = Depends(get_current_active_user)):
+async def list_models(
+    current_user: dict = Depends(get_current_active_user),
+    project_id: str = None
+):
     """
     List all trained models
     """
     try:
-        models = model_service.list_models(user_id=current_user['id'])
+        models = await model_service.list_models(user_id=current_user['id'], project_id=project_id)
         return JSONResponse(content={"models": models})
-    
     except Exception as e:
         raise HTTPException(500, f"Error listing models: {str(e)}")
 
@@ -259,13 +261,13 @@ async def get_model_info(model_id: str, current_user: dict = Depends(get_current
     Get detailed model information
     """
     try:
-        model_info = model_service.get_model_info(model_id)
+        model_info = await model_service.get_model_info(model_id)
 
         if model_info is None:
             raise HTTPException(404, "Model not found")
 
         # Augment with live feature_names from builder (most accurate)
-        builder = model_service.get_model(model_id, user_id=current_user['id'])
+        builder = await model_service.get_model(model_id, user_id=current_user['id'])
         if builder and builder.feature_names:
             model_info['feature_columns'] = builder.feature_names
             model_info['target_column'] = builder.target_name or model_info.get('target_column', '')

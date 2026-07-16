@@ -8,6 +8,7 @@ import pandas as pd
 import io
 from typing import Optional
 import sys
+import json
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent.parent))
@@ -154,7 +155,7 @@ async def upload_file(
             "column_names": df.columns.tolist(),
             "dtypes": {str(k): str(v) for k, v in df.dtypes.to_dict().items()},
             "memory_mb": float(df.memory_usage(deep=True).sum() / 1024**2),
-            "preview": df.head(10).to_dict('records')
+            "preview": json.loads(df.head(10).to_json(orient='records', date_format='iso'))
         }
         
         return JSONResponse(content=info)
@@ -219,13 +220,13 @@ async def clean_data(file_id: str, aggressive: bool = False, current_user: dict 
     in the same project as the source file.
     """
     try:
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
 
         if df is None:
             raise HTTPException(404, "File not found")
 
         # ── Resolve original filename + project ─────────────────────────────
-        meta = data_service.get_file_metadata(file_id, current_user['id'])
+        meta = await data_service.get_file_metadata(file_id, current_user['id'])
         original_filename = (meta or {}).get('filename', f"{file_id}.csv")
         project_id = (meta or {}).get('project_id') or f"default_{current_user['id']}"
 
@@ -239,7 +240,7 @@ async def clean_data(file_id: str, aggressive: bool = False, current_user: dict 
         cleaned_df = checker.auto_clean(df, aggressive=aggressive)
 
         # ── Persist with meaningful name in the original project ─────────────
-        cleaned_id = data_service.store_data(
+        cleaned_id = await data_service.store_data(
             cleaned_df,
             clean_filename,
             project_id=project_id,
@@ -275,7 +276,7 @@ async def get_columns(file_id: str, current_user: dict = Depends(get_current_act
     Get detailed column information
     """
     try:
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")
@@ -310,11 +311,11 @@ async def list_datasets(
     """
     try:
         if project_id == "all":
-            datasets = data_service.list_all_datasets(user_id=current_user['id'])
+            datasets = await data_service.list_all_datasets(user_id=current_user['id'])
         else:
             if project_id == "default":
                 project_id = f"default_{current_user['id']}"
-            datasets = data_service.list_datasets(project_id, user_id=current_user['id'])
+            datasets = await data_service.list_datasets(project_id, user_id=current_user['id'])
             
         if cleaned_only:
             datasets = [d for d in datasets if d.get('is_cleaned', False)]
@@ -330,7 +331,7 @@ async def get_summary(file_id: str, current_user: dict = Depends(get_current_act
     Get statistical summary of data
     """
     try:
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         
         if df is None:
             raise HTTPException(404, "File not found")
@@ -371,8 +372,8 @@ async def check_drift(file_id: str, baseline_id: str, current_user: dict = Depen
     Detect statistical drift between current dataset and baseline
     """
     try:
-        df_current = data_service.get_data(file_id, user_id=current_user['id'])
-        df_baseline = data_service.get_data(baseline_id, user_id=current_user['id'])
+        df_current = await data_service.get_data(file_id, user_id=current_user['id'])
+        df_baseline = await data_service.get_data(baseline_id, user_id=current_user['id'])
         
         if df_current is None or df_baseline is None:
             raise HTTPException(404, "One or both files not found")
@@ -392,14 +393,16 @@ async def download_report(file_id: str, format: str = 'markdown', current_user: 
     Generate and download a data quality report
     """
     try:
-        health_report = data_service.get_health_report(file_id)
+        # Check cache first
+        health_report = await data_service.get_health_report(file_id)
         if not health_report:
-            df = data_service.get_data(file_id, user_id=current_user['id'])
+            df = await data_service.get_data(file_id, user_id=current_user['id'])
             if df is None:
                 raise HTTPException(404, "File not found")
+            
             checker = DataHealthChecker()
             health_report = checker.analyze_full_health(df)
-            data_service.store_health_report(file_id, health_report)
+            await data_service.store_health_report(file_id, health_report)
             
         generator = ReportGenerator()
         report_content = generator.generate_data_quality_report(health_report, output_format=format)
@@ -427,7 +430,7 @@ async def download_dataset(
     Use ?fmt=csv  (default) or ?fmt=xlsx
     """
     try:
-        df = data_service.get_data(file_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
         if df is None:
             raise HTTPException(404, "File not found")
 
@@ -470,8 +473,8 @@ async def validate_schema(file_id: str, schema_id: str, current_user: dict = Dep
     Validate dataset against a known schema from another dataset
     """
     try:
-        df = data_service.get_data(file_id, user_id=current_user['id'])
-        df_schema_source = data_service.get_data(schema_id, user_id=current_user['id'])
+        df = await data_service.get_data(file_id, user_id=current_user['id'])
+        df_schema_source = await data_service.get_data(schema_id, user_id=current_user['id'])
         
         if df is None or df_schema_source is None:
             raise HTTPException(404, "File(s) not found")
