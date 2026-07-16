@@ -74,17 +74,17 @@ This paper presents **Trustara AI**, a platform that closes all three gaps throu
 
 **SHAP** [9], grounded in cooperative game theory, is the dominant post-hoc explanation framework offering both local and global attributions. **LIME** [10] provides local linear approximations but produces explanations that vary between identical runs — unacceptable for compliance contexts. **Anchors** [15] offers rule-based explanations. **Integrated Gradients** [16] applies to differentiable models only.
 
-*Critical gap shared by all:* Every existing XAI framework operates on a single model snapshot after training completes. None monitors how SHAP attributions evolve during training itself. This temporal blindness means that data leakage (a feature becoming suddenly dominant at a specific epoch), concept drift (ranking shifts correlated with demographic subgroup exposure), and training instability (oscillating importance rankings) all remain undetectable.
+*Critical gap shared by all — and how prior work has begun to address it:* Demšar and Bosnić [23] proposed ExStream, which detects concept drift in data streams by monitoring changes in attribute-level model explanations over time. Fumagalli et al. [24] introduced incremental Permutation Feature Importance (iPFI) for online FI under concept drift, and Muschalik et al. [25] developed iSAGE for incremental SAGE-based explanations in dynamic environments. Stodt et al. [26] proposed a SHAP-centric approach for identifying evolving data distributions via concept drift. These contributions demonstrate growing recognition that explanation dynamics carry diagnostic value.
 
-*Gap closed by Trustara AI:* The **Temporal Explainer** records SHAP trajectories at five checkpoint epochs and applies Kendall rank-correlation to flag critical moments where the model's internal feature weighting fundamentally shifts.
+*Gap remaining — and closed by Trustara AI:* The above methods address data-stream settings where the model is incrementally updated over time. None tracks epoch-wise SHAP value trajectories within a single batch training run using rank-correlation to detect critical inflection points — the specific form of temporal blindness addressed by the **Temporal Explainer**, which records SHAP trajectories at five checkpoint epochs and applies Kendall rank-correlation to flag critical moments where the model's internal feature weighting fundamentally shifts.
 
 ### C. Fairness Auditing Toolkits
 
 **IBM AI Fairness 360** [12] provides 70+ fairness metrics and bias mitigation algorithms as a standalone library requiring separate integration. **Fairlearn** [13] provides constrained optimisation and fairness metrics with scikit-learn compatibility. **What-If Tool** (Google) provides visual bias exploration. 
 
-*Gap shared by all:* These tools audit fairness after a model is trained on a fixed feature set. They identify problems but do not guide the feature selection process to prevent bias amplification during model construction. The practitioner must iterate manually between feature engineering and fairness audit.
+*Gap shared by all — and how prior work has begun to address it:* Brookhouse and Freitas [27] proposed genetic algorithms for fair feature selection using both Pareto-dominance and lexicographic multi-objective optimisation, demonstrating that feature selection can actively improve fairness without sacrificing accuracy. Njoku et al. [28] introduced Many-Objective Feature Selection (MOFS), simultaneously optimising model complexity, performance, and fairness via evolutionary search. These works establish that fairness-aware feature selection is a viable strategy.
 
-*Gap closed by Trustara AI:* The `FairFeatureEngineer` computes a per-feature utility–fairness tradeoff score and frames feature selection as a Pareto bi-objective optimisation, simultaneously maximising accuracy and minimising bias amplification in a single automated pass.
+*Gap remaining — and closed by Trustara AI:* The above approaches require users to specify optimisation objectives, termination criteria, and feature subsets as a separate pre-processing step. They are not embedded in an end-to-end pipeline that automatically coordinates feature selection, model training, and fairness auditing in a single automated pass. The `FairFeatureEngineer` computes a per-feature utility–fairness tradeoff score and frames feature selection as a Pareto bi-objective optimisation at training time, simultaneously maximising accuracy and minimising bias amplification without manual iteration between engineering and audit stages.
 
 ### D. MLOps and Audit Platforms
 
@@ -122,7 +122,7 @@ Regulatory frameworks increasingly demand structured model risk management. The 
 | Unified single platform | ❌ | ❌ | ❌ | Partial | ✅ |
 | Zero cloud dependency | ✅ | ✅ | ✅ | Partial | ✅ |
 
-*Table I: Feature comparison of Trustara AI against leading single-purpose tools. To the best of our knowledge, Trustara AI is the first system to simultaneously address all eight capability dimensions within a single unified deployment.*
+*Table I: Feature comparison of Trustara AI against leading single-purpose tools. Existing tools address subsets of these capability dimensions; Trustara AI is designed to cover all eight within a single unified deployment.*
 
 ---
 
@@ -433,6 +433,18 @@ As AI regulation tightens globally through the EU AI Act, NIST AI RMF, and emerg
 [21] M. Abadi et al., "Deep Learning with Differential Privacy," *Proc. ACM SIGSAC Conf. on Computer and Communications Security (CCS)*, pp. 308–318, 2016.
 
 [22] B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. Agüera y Arcas, "Communication-Efficient Learning of Deep Networks from Decentralized Data," *Proc. 20th Int'l Conf. on Artificial Intelligence and Statistics (AISTATS)*, pp. 1273–1282, 2017.
+
+[23] J. Demšar and Z. Bosnić, "Detecting Concept Drift in Data Streams Using Model Explanation," *Expert Systems with Applications*, vol. 92, pp. 546–559, 2018.
+
+[24] F. Fumagalli, M. Muschalik, E. Hüllermeier, and B. Hammer, "Incremental Permutation Feature Importance (iPFI): Towards Online Explanations on Data Streams," *Machine Learning*, vol. 112, pp. 4743–4776, 2023.
+
+[25] M. Muschalik, F. Fumagalli, B. Hammer, and E. Hüllermeier, "iSAGE: An Incremental Version of SAGE for Online Explanation on Data Streams," *Proc. 26th Int'l Conf. on Artificial Intelligence and Statistics (AISTATS)*, pp. 4283–4295, 2023.
+
+[26] J. Stodt, C. Reich, and H. Ziekow, "Explainable Concept Drift Detection: A SHAP-Centric Approach for Identifying Evolving Distributions," *Proc. Int'l Cross-Domain Conf. for Machine Learning and Knowledge Extraction (CD-MAKE)*, pp. 156–168, 2024.
+
+[27] J. Brookhouse and A. Freitas, "Fair Feature Selection with a Lexicographic Multi-Objective Genetic Algorithm," *Proc. 17th Int'l Conf. on Parallel Problem Solving from Nature (PPSN)*, Part II, pp. 151–163, 2022.
+
+[28] U. F. Njoku, A. Abelló, B. Bilalli, and G. Bontempi, "Towards Fair Machine Learning Using Many-Objective Feature Selection," *Applied Soft Computing*, vol. 181, art. 113411, 2025.
 
 ---
 
