@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   IEEE CONFERENCE PAPER — READY FOR SUBMISSION
   Target: IEEE BigData 2025 / IEEE DSAA 2025 / IEEE ICDM 2025
   Format: IEEE Double-Column | ~8 pages | Template: IEEEtran.cls
@@ -30,7 +30,7 @@
 
 ## Abstract
 
-Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark across 5-seed multi-run validation, Trustara AI reliably detects critical explanation shifts during training (e.g., Epoch 3→4), improves Disparate Impact (DI) from a baseline of 0.304 ± 0.028 to a compliant 0.849 ± 0.058 through active mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
+Despite rapid advances in machine learning, widespread deployment in high-stakes domains remains constrained by three unresolved challenges: poor data quality that invalidates model outputs before training begins, opaque decision logic that violates interpretability mandates, and the absence of systematic accountability mechanisms. Existing tooling addresses each concern independently, forcing practitioners to integrate five or more incompatible frameworks without coherent workflow continuity. This paper presents **Trustara AI**, a unified, end-to-end framework that integrates automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional **Continuous Trust Score (CTS)** within a single production-deployable system. The primary novel contribution is the **Temporal Explainer** — a mechanism that records SHAP value trajectories across training epochs using Kendall rank-correlation to detect critical behavioural inflection points invisible to conventional post-hoc analysis. On the UCI Adult Income benchmark across 5-seed multi-run validation, Trustara AI reliably detects critical explanation shifts during training (e.g., Epoch 3→4), improves Disparate Impact (DI) from a baseline of 0.308 ± 0.010 to a compliant 0.897 ± 0.045 through active mitigation, and reduces end-to-end trust-assessment time by over **98%** compared to a manual multi-tool baseline.
 
 **Index Terms** — Explainable Artificial Intelligence (XAI); Trustworthy Machine Learning; SHAP Temporal Analysis; Algorithmic Fairness; Continuous Trust Score; Responsible AI; Data Quality; Audit Trail; MLOps.
 
@@ -318,16 +318,16 @@ These findings validate that Temporal SHAP tracking provides diagnostic informat
 
 | Domain | Dataset | DI Before | DI Passive | DI Active | Status (Target $\geq$ 0.80) |
 |---|---|---|---|---|---|
-| Employment | UCI Adult | 0.260 | 0.325 | **0.912** | ✅ Pass |
-| Justice | COMPAS | 0.397 | 0.255 | **0.837** | ✅ Pass |
-| Healthcare | Framingham | 0.493 | 0.229 | *0.445* | ❌ Fail (Underperformed) |
-| Finance | German Credit | 0.200 | 0.247 | *0.238* | ❌ Fail (Degenerate) |
-| HR | IBM HR Attrition | 0.000 | 0.000 | *0.000* | ❌ Fail (Constant Pred) |
+| Employment | UCI Adult | 0.308±0.010 | 0.306±0.011 | **0.897±0.045** | ✅ Pass |
+| Justice | COMPAS | 0.379±0.061 | 0.287±0.050 | **0.924±0.034** | ✅ Pass |
+| Healthcare | Framingham | 0.332±0.126 | 0.170±0.103 | *0.322±0.136* | ❌ Fail (Underperformed) |
+| Finance | German Credit | 0.263±0.196 | 0.366±0.101 | *0.417±0.273* | ❌ Fail (Degenerate) |
+| HR | IBM HR Attrition | 0.000±0.000 | 0.000±0.000 | *0.000±0.000* | ❌ Fail (Constant Pred) |
 | Education | Student Perf | — | — | — | N/A (Regression Mode) |
 | Real Estate| Calif. Housing| — | — | — | N/A (Regression Task) |
 | Insurance | Medical Cost | — | — | — | N/A (Regression Task) |
 
-On UCI Adult and COMPAS, the system successfully lifted non-compliant initial models (DI=0.260, 0.397) to passing thresholds (DI=0.912, 0.837) using automated mitigation. However, on highly imbalanced or small-sample datasets (German Credit, Framingham, IBM HR), the automated mitigation failed or produced degenerate models that predicted a constant class. We address these critical limitations in Section V.B.
+On UCI Adult and COMPAS, the system successfully lifted non-compliant initial models (DI=0.308±0.010, 0.379±0.061) to passing thresholds (DI=0.897±0.045, 0.924±0.034) using automated mitigation. However, on highly imbalanced or small-sample datasets (German Credit, Framingham, IBM HR), the automated mitigation failed or produced degenerate models that predicted a constant class. We address these critical limitations in Section V.B.
 
 ![Figure 3: Fairness Comparison](../notebooks/figures_backend/fig7_fairness.png)
 
@@ -366,7 +366,7 @@ The CTS correctly distinguishes readiness levels. Across a 5-seed sensitivity te
 
 ### B. Limitations and Honest Assessment
 
-**Statistical Instability on Small Datasets.** When tested across 5 random seeds to ensure statistical rigor, the active fairness mitigation results for German Credit and Framingham showed extreme variance (e.g., German DI Active: 0.378 ± 0.233; Framingham DI Active: 0.322 ± 0.136). The standard deviation exceeds 20% of the mean (and reaches >60% in German Credit), indicating that these results are statistically unstable. Automated fairness mitigation fails ungracefully on these smaller, highly imbalanced datasets, acting as a stochastic noise amplifier rather than a stable bias corrector. We do not claim these datasets are natively fair—they represent algorithmic limits of the current pipeline under strict constraints on small N.
+**Statistical Instability on Small Datasets.** When tested across 5 random seeds to ensure statistical rigor, the active fairness mitigation results for German Credit and Framingham showed extreme variance (e.g., German DI Active: 0.417 ± 0.273; Framingham DI Active: 0.322 ± 0.136). The standard deviation exceeds 20% of the mean (and reaches >60% in German Credit), indicating that these results are statistically unstable. Automated fairness mitigation fails ungracefully on these smaller, highly imbalanced datasets, acting as a stochastic noise amplifier rather than a stable bias corrector. We do not claim these datasets are natively fair—they represent algorithmic limits of the current pipeline under strict constraints on small N.
 
 **Regression task fairness.** The current implementation of `FairFeatureEngineer` is strictly bounded to classification tasks. Regression datasets (e.g., California Housing, Medical Cost) currently bypass the fairness mitigation and Disparate Impact scoring stages entirely.
 
@@ -466,3 +466,4 @@ As AI regulation tightens globally through the EU AI Act, NIST AI RMF, and emerg
 > - [ ] Add statistical significance (p-values / 95% CI) to Tables II–IV
 > - [x] Add one more dataset (Framingham or COMPAS) for multi-benchmark validation
 > - [ ] Verify all 20 references against IEEE Xplore / ACM Digital Library
+
