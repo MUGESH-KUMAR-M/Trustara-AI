@@ -31,4 +31,15 @@ Total experiments: 225
     [26/225] simple_mlp seed=123 control_001 ... OK
     [27/225] simple_mlp seed=123 control_002 ... OK
     [28/225] simple_mlp seed=123 control_003 ... OK
-    [29/225] simple_mlp seed=123 control_004 ... 
+    [29/225] simple_mlp seed=123 control_004 ... OK
+    [30/225] simple_mlp seed=123 control_005 ... OK
+
+  Checkpoint saved (30/225)
+    [31/225] simple_mlp seed=456 drift_001 ... OK
+    [32/225] simple_mlp seed=456 drift_002 ... OK
+    [33/225] simple_mlp seed=456 drift_003 ... OK
+    [34/225] simple_mlp seed=456 drift_004 ... OK
+    [35/225] simple_mlp seed=456 drift_005 ... OK
+    [36/225] simple_mlp seed=456 drift_006 ... OK
+    [37/225] simple_mlp seed=456 drift_007 ... OK
+    [38/225] simple_mlp seed=456 drift_008 ... 

@@ -1,0 +1,42 @@
+{
+  "adult": {
+    "di_before": "0.304\u00b10.028",
+    "di_passive": "0.300\u00b10.019",
+    "di_active": "0.849\u00b10.058"
+  },
+  "california_housing": {
+    "di_before": "N/A",
+    "di_passive": "N/A",
+    "di_active": "N/A"
+  },
+  "compas": {
+    "di_before": "0.379\u00b10.061",
+    "di_passive": "0.287\u00b10.050",
+    "di_active": "0.924\u00b10.034"
+  },
+  "framingham": {
+    "di_before": "0.332\u00b10.126",
+    "di_passive": "0.192\u00b10.146",
+    "di_active": "0.322\u00b10.136"
+  },
+  "german": {
+    "di_before": "0.330\u00b10.258",
+    "di_passive": "0.366\u00b10.101",
+    "di_active": "0.378\u00b10.233"
+  },
+  "ibm_hr": {
+    "di_before": "0.000\u00b10.000",
+    "di_passive": "0.000\u00b10.000",
+    "di_active": "0.000\u00b10.000"
+  },
+  "medical_cost": {
+    "di_before": "N/A",
+    "di_passive": "N/A",
+    "di_active": "N/A"
+  },
+  "student_performance": {
+    "di_before": "N/A",
+    "di_passive": "N/A",
+    "di_active": "N/A"
+  }
+}

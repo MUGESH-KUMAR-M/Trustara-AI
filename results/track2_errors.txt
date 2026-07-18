@@ -4,3 +4,5 @@ WARNING:src.core.temporal_explainer:⚠️ Critical moment detected at epoch 2 (
 WARNING:src.core.temporal_explainer:⚠️ Critical moment detected at epoch 2 (tau=0.39)
 WARNING:src.core.temporal_explainer:⚠️ Critical moment detected at epoch 2 (tau=0.70)
 WARNING:src.core.temporal_explainer:⚠️ Critical moment detected at epoch 2 (tau=0.68)
+WARNING:src.core.temporal_explainer:⚠️ Critical moment detected at epoch 3 (tau=0.70)
+WARNING:src.core.temporal_explainer:⚠️ Critical moment detected at epoch 2 (tau=0.68)

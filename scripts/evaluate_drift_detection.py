@@ -38,7 +38,18 @@ def load_raw_results() -> List[Dict]:
         raise FileNotFoundError(f"Run run_drift_detection.py first — missing {path}")
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
-    return data["results"], data.get("config", {})
+    results = data["results"]
+    
+    fc_path = RESULTS_DIR / "faircanary_raw.json"
+    if fc_path.exists():
+        with open(fc_path, encoding="utf-8") as f:
+            fc_data = json.load(f)
+        fc_map = {(r["benchmark_id"], r["architecture"], r["seed"]): r.get("detected_epochs_faircanary", []) for r in fc_data}
+        for r in results:
+            key = (r["benchmark_id"], r["architecture"], r["seed"])
+            r["detected_epochs_faircanary"] = fc_map.get(key, [])
+            
+    return results, data.get("config", {})
 
 
 def evaluate_run(
@@ -123,10 +134,11 @@ def compute_metrics_by_group(
     results: List[Dict], tau_threshold: float, group_key: str
 ) -> pd.DataFrame:
     """Compute metrics broken down by group_key (architecture or injection_type)."""
-    groups = sorted(set(r.get(group_key, "unknown") for r in results))
+    raw_groups = set(r.get(group_key) for r in results)
+    groups = sorted(str(g) if g is not None else "none" for g in raw_groups)
     rows = []
     for g in groups:
-        subset = [r for r in results if r.get(group_key) == g]
+        subset = [r for r in results if (str(r.get(group_key)) if r.get(group_key) is not None else "none") == g]
         m = compute_metrics(subset, tau_threshold, key="tau")
         m[group_key] = g
         rows.append(m)
@@ -164,9 +176,10 @@ def run_threshold_sweep(
 
 
 def wilcoxon_comparison(results: List[Dict], best_tau_thresh: float) -> Dict:
-    """Paired Wilcoxon signed-rank test: Kendall-tau F1 vs PSI F1 per run."""
+    """Paired Wilcoxon signed-rank test: Kendall-tau F1 vs PSI and FairCanary F1 per run."""
     tau_f1_scores = []
     psi_f1_scores = []
+    fc_f1_scores = []
 
     for r in results:
         per_epoch = r.get("per_epoch_tau", {})
@@ -174,6 +187,7 @@ def wilcoxon_comparison(results: List[Dict], best_tau_thresh: float) -> Dict:
             int(ep) for ep, tv in per_epoch.items() if tv < best_tau_thresh
         ]
         detected_psi = r.get("detected_epochs_psi", [])
+        detected_fc = r.get("detected_epochs_faircanary", [])
 
         def run_f1(true_drift, inj_ep, detected):
             tp = fp = fn = 0
@@ -192,48 +206,54 @@ def wilcoxon_comparison(results: List[Dict], best_tau_thresh: float) -> Dict:
 
         tau_f1 = run_f1(r["has_drift"], r["injection_epoch"], detected_tau)
         psi_f1 = run_f1(r["has_drift"], r["injection_epoch"], detected_psi)
+        fc_f1 = run_f1(r["has_drift"], r["injection_epoch"], detected_fc)
+        
         tau_f1_scores.append(tau_f1)
         psi_f1_scores.append(psi_f1)
+        fc_f1_scores.append(fc_f1)
 
     tau_f1_scores = np.array(tau_f1_scores)
     psi_f1_scores = np.array(psi_f1_scores)
-    diff = tau_f1_scores - psi_f1_scores
+    fc_f1_scores = np.array(fc_f1_scores)
+    
+    diff_psi = tau_f1_scores - psi_f1_scores
+    diff_fc = tau_f1_scores - fc_f1_scores
 
     mean_tau_f1 = float(np.mean(tau_f1_scores))
     mean_psi_f1 = float(np.mean(psi_f1_scores))
-    n_improved = int(np.sum(diff > 1e-6))
-    n_tied = int(np.sum(np.abs(diff) <= 1e-6))
-    n_worse = int(np.sum(diff < -1e-6))
+    mean_fc_f1 = float(np.mean(fc_f1_scores))
+    
+    def do_wilcoxon(diff):
+        nonzero_mask = np.abs(diff) > 1e-10
+        if nonzero_mask.sum() >= 5:
+            stat, p_value = wilcoxon(diff[nonzero_mask])
+        elif nonzero_mask.sum() > 0:
+            stat, p_value = wilcoxon(diff[nonzero_mask], method="exact")
+        else:
+            stat, p_value = 0.0, 1.0
+        return stat, p_value
 
-    # Wilcoxon signed-rank test
-    nonzero_mask = np.abs(diff) > 1e-10
-    if nonzero_mask.sum() >= 5:
-        stat, p_value = wilcoxon(diff[nonzero_mask])
-    elif nonzero_mask.sum() > 0:
-        stat, p_value = wilcoxon(diff[nonzero_mask], method="exact")
+    stat_psi, p_value_psi = do_wilcoxon(diff_psi)
+    stat_fc, p_value_fc = do_wilcoxon(diff_fc)
+
+    # Determine verdict
+    if (p_value_psi < 0.05 and mean_tau_f1 > mean_psi_f1) and (p_value_fc < 0.05 and mean_tau_f1 > mean_fc_f1):
+        verdict = "Kendall-tau significantly outperforms both PSI and FairCanary"
+    elif p_value_psi >= 0.05 and p_value_fc >= 0.05:
+        verdict = "Kendall-tau is statistically indistinguishable from both baselines"
+    elif p_value_psi < 0.05 and mean_psi_f1 > mean_tau_f1:
+        verdict = "PSI significantly outperforms Kendall-tau"
     else:
-        stat, p_value = 0.0, 1.0
+        verdict = "Mixed results (see p-values)"
 
     return {
         "n_runs": len(tau_f1_scores),
         "mean_tau_f1": round(mean_tau_f1, 4),
         "mean_psi_f1": round(mean_psi_f1, 4),
-        "mean_difference": round(float(np.mean(diff)), 4),
-        "n_improved": n_improved,
-        "n_tied": n_tied,
-        "n_worse": n_worse,
-        "wilcoxon_statistic": round(float(stat), 4),
-        "wilcoxon_p_value": round(float(p_value), 6),
-        "significant_at_005": p_value < 0.05,
-        "verdict": (
-            "Kendall-tau significantly outperforms PSI"
-            if (p_value < 0.05 and mean_tau_f1 > mean_psi_f1)
-            else (
-                "PSI significantly outperforms Kendall-tau"
-                if (p_value < 0.05 and mean_psi_f1 > mean_tau_f1)
-                else "Kendall-tau and PSI are statistically indistinguishable"
-            )
-        ),
+        "mean_fc_f1": round(mean_fc_f1, 4),
+        "wilcoxon_psi_p_value": round(float(p_value_psi), 6),
+        "wilcoxon_fc_p_value": round(float(p_value_fc), 6),
+        "verdict": verdict,
     }
 
 
@@ -258,10 +278,12 @@ def main():
 
     # Step 4: Wilcoxon comparison
     wilcoxon_result = wilcoxon_comparison(results, best_thresh)
-    print(f"\nWilcoxon comparison (tau={best_thresh} vs PSI={PSI_THRESHOLD}):")
+    print(f"\nWilcoxon comparison:")
     print(f"  Mean tau F1: {wilcoxon_result['mean_tau_f1']:.4f}")
     print(f"  Mean PSI F1: {wilcoxon_result['mean_psi_f1']:.4f}")
-    print(f"  p-value:     {wilcoxon_result['wilcoxon_p_value']:.6f}")
+    print(f"  Mean FairCanary F1: {wilcoxon_result['mean_fc_f1']:.4f}")
+    print(f"  p-value (tau vs PSI): {wilcoxon_result['wilcoxon_psi_p_value']:.6f}")
+    print(f"  p-value (tau vs FC):  {wilcoxon_result['wilcoxon_fc_p_value']:.6f}")
     print(f"  Verdict:     {wilcoxon_result['verdict']}")
 
     # Per-seed summary
