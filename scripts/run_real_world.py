@@ -155,7 +155,7 @@ def run_real_world_pipeline(dataset_name: str):
         
     # Analyze detected drifts
     tau_trajectory = compute_tau_trajectory(explainer.shap_history)
-    detected_tau = [i + 2 for i, tau in enumerate(tau_trajectory) if tau < 0.95]
+    detected_tau = [i + 2 for i, tau in enumerate(tau_trajectory) if tau < 0.60]
     detected_psi = [i + 2 for i, psi in enumerate(psi_trajectory) if psi > 0.01]
     
     # FairCanary peak detection
@@ -179,7 +179,7 @@ def run_real_world_pipeline(dataset_name: str):
     }
     
     print("\n--- RESULTS ---")
-    print(f"Kendall-tau detections (threshold=0.95): {detected_tau}")
+    print(f"Kendall-tau detections (threshold=0.60): {detected_tau}")
     print(f"PSI detections (threshold=0.01): {detected_psi}")
     print(f"FairCanary detections: {detected_fc}")
     

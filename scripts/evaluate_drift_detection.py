@@ -29,8 +29,8 @@ HELDOUT_SET = {
 }
 
 # Sweep ranges
-TAU_THRESHOLDS = [round(t, 2) for t in np.arange(0.30, 0.96, 0.05)]
-PSI_THRESHOLDS = [round(t, 2) for t in np.arange(0.01, 0.21, 0.01)]
+TAU_THRESHOLDS = [round(t, 2) for t in np.arange(0.10, 0.96, 0.05)]
+PSI_THRESHOLDS = [round(t, 2) for t in np.arange(0.01, 1.01, 0.05)]
 
 def load_raw_results() -> List[Dict]:
     path = RESULTS_DIR / "drift_detection_raw.json"
@@ -95,13 +95,19 @@ def compute_metrics(
     precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
     recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
+    
+    tpr = recall
+    fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+    youden_j = tpr - fpr
 
     return {
         "threshold": threshold,
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
         "precision": precision,
         "recall": recall,
-        "f1": f1
+        "f1": f1,
+        "fpr": fpr,
+        "youden_j": youden_j
     }
 
 def compute_fpr(results: List[Dict], threshold: float, key: str) -> float:
@@ -188,26 +194,32 @@ def main():
     print(f"Held-out Set (Reporting): {len(held_results)} runs")
 
     # Tune Tau
-    best_tau_f1 = -1
+    best_tau_metric = -999.0
     best_tau = None
     for t in TAU_THRESHOLDS:
         m = compute_metrics(sel_results, t, "tau")
-        if m["f1"] > best_tau_f1:
-            best_tau_f1 = m["f1"]
+        print(f"TAU {t:.2f} -> J: {m['youden_j']:.4f}, TPR: {m['recall']:.4f}, FPR: {m['fpr']:.4f}")
+        if m["youden_j"] > best_tau_metric:
+            best_tau_metric = m["youden_j"]
             best_tau = t
             
     # Tune PSI
-    best_psi_f1 = -1
+    best_psi_metric = -999.0
     best_psi = None
-    for p in PSI_THRESHOLDS:
-        m = compute_metrics(sel_results, p, "psi")
-        if m["f1"] > best_psi_f1:
-            best_psi_f1 = m["f1"]
-            best_psi = p
+    for t in PSI_THRESHOLDS:
+        m = compute_metrics(sel_results, t, "psi")
+        print(f"PSI {t:.2f} -> J: {m['youden_j']:.4f}, TPR: {m['recall']:.4f}, FPR: {m['fpr']:.4f}")
+        if m["youden_j"] > best_psi_metric:
+            best_psi_metric = m["youden_j"]
+            best_psi = t
+
+    # Final metrics for display
+    tau_m = compute_metrics(sel_results, best_tau, "tau")
+    psi_m = compute_metrics(sel_results, best_psi, "psi")
 
     print(f"\n--- THRESHOLD TUNING (SELECTION SET) ---")
-    print(f"Optimal Kendall-tau Threshold: {best_tau} (F1: {best_tau_f1:.4f})")
-    print(f"Optimal PSI Threshold: {best_psi} (F1: {best_psi_f1:.4f})")
+    print(f"Optimal Kendall-tau Threshold: {best_tau} (F1: {tau_m['f1']:.4f})")
+    print(f"Optimal PSI Threshold: {best_psi} (F1: {psi_m['f1']:.4f})")
 
     # Evaluate on Held-out Set
     eval_tau = compute_metrics(held_results, best_tau, "tau")

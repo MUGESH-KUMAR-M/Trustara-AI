@@ -39,7 +39,7 @@ SEEDS = [42, 123, 456, 789, 999]
 N_EPOCHS = 20
 BATCH_SIZE = 256
 LR = 0.001
-VAL_SIZE = 200  # fixed validation subset for SHAP
+VAL_SIZE = 50  # fixed validation subset for SHAP
 
 ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_DIR = ROOT / "data" / "synthetic_drift"
@@ -84,7 +84,23 @@ def compute_psi_trajectory(shap_history: List[Dict]) -> List[float]:
         all_features = list(set(prev_imp.keys()) | set(curr_imp.keys()))
         prev_arr = np.array([prev_imp.get(f, 0.0) for f in all_features])
         curr_arr = np.array([curr_imp.get(f, 0.0) for f in all_features])
-        psi = calculate_psi(prev_arr, curr_arr, buckets=10)
+        
+        # Normalize to create probability distributions
+        prev_sum = np.sum(prev_arr)
+        curr_sum = np.sum(curr_arr)
+        
+        if prev_sum == 0 or curr_sum == 0:
+            psi = 0.0
+        else:
+            prev_pct = prev_arr / prev_sum
+            curr_pct = curr_arr / curr_sum
+            
+            # Replace zeros with small epsilon
+            prev_pct = np.where(prev_pct == 0, 0.0001, prev_pct)
+            curr_pct = np.where(curr_pct == 0, 0.0001, curr_pct)
+            
+            psi = float(np.sum((curr_pct - prev_pct) * np.log(curr_pct / prev_pct)))
+            
         psi_scores.append(psi)
     return psi_scores
 
@@ -110,16 +126,15 @@ def run_single_experiment(
     scaler = StandardScaler()
     X = scaler.fit_transform(X)
 
-    split = int(len(X) * 0.8)
-    X_train, X_test = X[:split], X[split:]
-    y_train, y_test = y[:split], y[split:]
-
-    X_val = X_test[:VAL_SIZE]
-    y_val = y_test[:VAL_SIZE]
-
-    if len(X_train) == 0:
-        X_train, y_train = X_test, y_test
-
+    # The dataset has 5000 samples, generated as 5 chunks of 1000 samples.
+    # To simulate online learning and drift at specific epochs, we must NOT shuffle across chunks.
+    chunk_size = 1000
+    
+    # Validation set is fixed (e.g. from the first chunk or separate)
+    # Let's take the first 50 samples of the first chunk as validation, to ensure it doesn't contain future drift
+    X_val = X[:VAL_SIZE]
+    y_val = y[:VAL_SIZE]
+    
     model = arch_class(input_dim=X.shape[1]).to(DEVICE)
     criterion = nn.BCEWithLogitsLoss()
     optimizer = optim.Adam(model.parameters(), lr=LR)
@@ -132,26 +147,46 @@ def run_single_experiment(
         device=DEVICE,
     )
 
-    # Training loop
     model.train()
-    dataset_size = len(X_train)
-    for epoch in range(N_EPOCHS):
-        permutation = np.random.permutation(dataset_size)
-        X_shuffled = X_train[permutation]
-        y_shuffled = y_train[permutation]
-
-        for start in range(0, dataset_size, BATCH_SIZE):
-            end = min(start + BATCH_SIZE, dataset_size)
-            X_batch = torch.FloatTensor(X_shuffled[start:end]).to(DEVICE)
-            y_batch = torch.FloatTensor(y_shuffled[start:end]).to(DEVICE).unsqueeze(1)
-
+    
+    # 1. Pre-train on Chunk 1 (samples 50 to 999) to converge the model (Burn-in)
+    X_chunk0 = X[VAL_SIZE:chunk_size]
+    y_chunk0 = y[VAL_SIZE:chunk_size]
+    
+    for _ in range(10): # Pre-train for 10 epochs to stabilize
+        perm = np.random.permutation(len(X_chunk0))
+        for start in range(0, len(X_chunk0), BATCH_SIZE):
+            end = min(start + BATCH_SIZE, len(X_chunk0))
+            X_b = torch.FloatTensor(X_chunk0[perm[start:end]]).to(DEVICE)
+            y_b = torch.FloatTensor(y_chunk0[perm[start:end]]).to(DEVICE).unsqueeze(1)
             optimizer.zero_grad()
-            outputs = model(X_batch)
-            loss = criterion(outputs, y_batch)
+            loss = criterion(model(X_b), y_b)
             loss.backward()
             optimizer.step()
-
-        callback.on_epoch_end(model, epoch)
+            
+    # Record baseline SHAP at "Epoch 1"
+    callback.on_epoch_end(model, 0)
+    
+    # 2. Online training loop for Chunks 2 to 5 (Epochs 2 to 5)
+    for epoch_idx in range(1, 5):
+        start_idx = epoch_idx * chunk_size
+        end_idx = (epoch_idx + 1) * chunk_size
+        X_chunk = X[start_idx:end_idx]
+        y_chunk = y[start_idx:end_idx]
+        
+        # Train for 1 pass on the new chunk
+        perm = np.random.permutation(len(X_chunk))
+        for start in range(0, len(X_chunk), BATCH_SIZE):
+            end = min(start + BATCH_SIZE, len(X_chunk))
+            X_b = torch.FloatTensor(X_chunk[perm[start:end]]).to(DEVICE)
+            y_b = torch.FloatTensor(y_chunk[perm[start:end]]).to(DEVICE).unsqueeze(1)
+            optimizer.zero_grad()
+            loss = criterion(model(X_b), y_b)
+            loss.backward()
+            optimizer.step()
+            
+        # Record SHAP at this epoch
+        callback.on_epoch_end(model, epoch_idx)
 
     # Compute Kendall-tau trajectory from saved SHAP history
     tau_trajectory, _ = compute_tau_trajectory(explainer.shap_history)
@@ -240,6 +275,21 @@ def main():
                     )
                     all_results.append(result)
                     print("OK")
+                    
+                    # Save checkpoint incrementally
+                    with open(OUTPUT_DIR / "drift_detection_raw.json", "w", encoding="utf-8") as f:
+                        json.dump({
+                            "config": {"seeds": SEEDS, "n_epochs": N_EPOCHS},
+                            "results": all_results,
+                            "errors": errors
+                        }, f, indent=2)
+                        
+                    # Clean up memory to avoid segfaults in large loops
+                    import gc
+                    gc.collect()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                        
                 except Exception as e:
                     print(f"ERROR: {e}")
                     import traceback

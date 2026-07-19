@@ -57,13 +57,9 @@ def run_single_experiment(benchmark_id: str, ground_truth: Dict, arch_name: str,
     scaler = StandardScaler()
     X = scaler.fit_transform(X)
 
-    split = int(len(X) * 0.8)
-    X_train, X_test = X[:split], X[split:]
-    y_train, y_test = y[:split], y[split:]
-    s_test = sensitive[split:]
-
-    X_val = X_test[:VAL_SIZE]
-    s_val = s_test[:VAL_SIZE]
+    chunk_size = 1000
+    X_val = X[:VAL_SIZE]
+    s_val = sensitive[:VAL_SIZE]
 
     model = arch_class(input_dim=X.shape[1]).to(DEVICE)
     criterion = nn.BCEWithLogitsLoss()
@@ -72,20 +68,46 @@ def run_single_experiment(benchmark_id: str, ground_truth: Dict, arch_name: str,
     divergence_trajectory = []
 
     model.train()
-    dataset_size = len(X_train)
-    for epoch in range(N_EPOCHS):
-        permutation = np.random.permutation(dataset_size)
-        X_shuffled = X_train[permutation]
-        y_shuffled = y_train[permutation]
-
-        for start in range(0, dataset_size, BATCH_SIZE):
-            end = min(start + BATCH_SIZE, dataset_size)
-            X_batch = torch.FloatTensor(X_shuffled[start:end]).to(DEVICE)
-            y_batch = torch.FloatTensor(y_shuffled[start:end]).to(DEVICE).unsqueeze(1)
-
+    
+    # 1. Pre-train on Chunk 1
+    X_chunk0 = X[VAL_SIZE:chunk_size]
+    y_chunk0 = y[VAL_SIZE:chunk_size]
+    
+    for _ in range(10):
+        perm = np.random.permutation(len(X_chunk0))
+        for start in range(0, len(X_chunk0), BATCH_SIZE):
+            end = min(start + BATCH_SIZE, len(X_chunk0))
+            X_b = torch.FloatTensor(X_chunk0[perm[start:end]]).to(DEVICE)
+            y_b = torch.FloatTensor(y_chunk0[perm[start:end]]).to(DEVICE).unsqueeze(1)
             optimizer.zero_grad()
-            outputs = model(X_batch)
-            loss = criterion(outputs, y_batch)
+            loss = criterion(model(X_b), y_b)
+            loss.backward()
+            optimizer.step()
+            
+    # Record baseline divergence at "Epoch 1"
+    model.eval()
+    with torch.no_grad():
+        preds = torch.sigmoid(model(torch.FloatTensor(X_val).to(DEVICE))).cpu().numpy().flatten()
+        mask_g1 = (s_val == 1)
+        mask_g0 = (s_val == 0)
+        div = abs(preds[mask_g1].mean() - preds[mask_g0].mean()) if (mask_g1.sum() > 0 and mask_g0.sum() > 0) else 0.0
+        divergence_trajectory.append(float(div))
+    model.train()
+    
+    # 2. Online training loop for Chunks 2 to 5
+    for epoch_idx in range(1, 5):
+        start_idx = epoch_idx * chunk_size
+        end_idx = (epoch_idx + 1) * chunk_size
+        X_chunk = X[start_idx:end_idx]
+        y_chunk = y[start_idx:end_idx]
+        
+        perm = np.random.permutation(len(X_chunk))
+        for start in range(0, len(X_chunk), BATCH_SIZE):
+            end = min(start + BATCH_SIZE, len(X_chunk))
+            X_b = torch.FloatTensor(X_chunk[perm[start:end]]).to(DEVICE)
+            y_b = torch.FloatTensor(y_chunk[perm[start:end]]).to(DEVICE).unsqueeze(1)
+            optimizer.zero_grad()
+            loss = criterion(model(X_b), y_b)
             loss.backward()
             optimizer.step()
 
@@ -93,16 +115,7 @@ def run_single_experiment(benchmark_id: str, ground_truth: Dict, arch_name: str,
         model.eval()
         with torch.no_grad():
             preds = torch.sigmoid(model(torch.FloatTensor(X_val).to(DEVICE))).cpu().numpy().flatten()
-            
-            # Divergence: absolute difference in mean prediction between groups
-            mask_g1 = (s_val == 1)
-            mask_g0 = (s_val == 0)
-            if mask_g1.sum() > 0 and mask_g0.sum() > 0:
-                mean_g1 = preds[mask_g1].mean()
-                mean_g0 = preds[mask_g0].mean()
-                div = abs(mean_g1 - mean_g0)
-            else:
-                div = 0.0
+            div = abs(preds[mask_g1].mean() - preds[mask_g0].mean()) if (mask_g1.sum() > 0 and mask_g0.sum() > 0) else 0.0
             divergence_trajectory.append(float(div))
         model.train()
 
