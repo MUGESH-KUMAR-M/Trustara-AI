@@ -1,0 +1,5 @@
+
+# Large data files (exceed GitHub 100MB limit)
+data/real_world/airlines/checkpoint_*.csv
+data/real_world/airlines/*.csv
+*.csv.gz
