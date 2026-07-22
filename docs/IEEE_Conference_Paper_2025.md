@@ -195,7 +195,7 @@ A low $\tau$ indicates a significant reordering of feature attribution rankings 
 **Why Kendall's $\tau$ rather than Spearman's $\rho$?** Kendall's $\tau$ is more robust to tied rankings, which occur frequently in SHAP feature importance lists where multiple features share near-zero attributions. It also has a more intuitive probabilistic interpretation: $\tau$ is the probability difference between concordant and discordant pairs, directly expressing the extent of rank agreement.
 
 ![Figure 2: Temporal SHAP Evolution](../notebooks/figures_backend/fig2_temporal_shap.png)
-*Fig. 2: Temporal SHAP evolution on UCI Adult Income dataset. A critical moment at Epoch 3→4 (Kendall τ = 0.64 < θ = 0.70) corresponds to a rank swap between* `capital_gain` *(rank 1→4) and* `age` *(rank 5→2). Static SHAP analysis on the final model would show the stable post-shift ranking only.*
+*Fig. 2: Illustrative single-dataset example of Temporal SHAP evolution on UCI Adult Income. The bottom panel shows Kendall $\tau$ values at each epoch transition (E1→2: 0.91, E2→3: 0.87, E3→4: **0.64**, E4→5: 0.96), with the critical threshold set at $\tau = 0.70$ (dashed line). The drop to $\tau = 0.64$ at E3→4 flags a rank swap: `capital_gain` (rank 1→4) displaced by `age` (rank 5→2). Note: this figure uses the default $\tau = 0.70$ threshold and the UCI Adult dataset for illustrative clarity. The full 225-run synthetic benchmark (Table IV) uses the tuned threshold $\tau = 0.90$ calibrated via Youden's J on the 75-run selection set. Static SHAP analysis on the final model would show the stable post-shift ranking only — the developmental trajectory is invisible without temporal tracking.*
 
 ### E. Continuous Trust Score
 
@@ -332,7 +332,7 @@ Having validated the detection signal, we investigated whether it could power au
 
 **Guard Audit:** The sample-size guard allowed the intervention to fire in **35/35** pairs (0 skipped), confirming the negative result was obtained under fully resourced conditions.
 
-**Table IV-B: Online Closed-Loop Dynamic Mitigation (35 matched pairs, 5 seeds each)**
+**Table V: Online Closed-Loop Dynamic Mitigation (35 matched pairs, 5 seeds each)**
 
 | Dataset | Online Passive Monitoring DI | Online Active Intervention DI |
 |---|---|---|
@@ -349,21 +349,23 @@ The active feature-dropping intervention caused a statistically significant ($p=
 
 ### E. Fairness Results
 
-**Table IV: Fairness Metrics (Disparate Impact) Across Domains**
+**Table VI: Fairness Metrics — Disparate Impact (DI) Across Domains**
+
+*Note: DI = Disparate Impact Ratio, computed as $P(\hat{y}=1 \mid G=\text{minority}) / P(\hat{y}=1 \mid G=\text{majority})$. Target: DI $\geq 0.80$ (EEOC four-fifths rule). These results are from the single-shot pipeline evaluation; Table V covers the separate online closed-loop training protocol.*
 
 | Domain | Dataset | DI Before | DI Passive | DI Active | Status (Target $\geq$ 0.80) |
 |---|---|---|---|---|---|
 | Employment | UCI Adult | 0.304±0.028 | 0.300±0.019 | **0.849±0.058** | ✅ Pass |
 | Justice | COMPAS | 0.379±0.061 | 0.287±0.050 | **0.924±0.034** | ✅ Pass |
-| Synthetic (Small N) | drift_001 | 0.500±0.000 | 0.624±0.100 | *0.552±0.098* | ❌ Fail (Degraded) |
+| Synthetic (Small N) | drift\_001 | 0.500±0.000 | 0.624±0.100 | *0.552±0.098* | ❌ Fail (Degraded) |
 | Healthcare | Framingham | 0.332±0.126 | 0.192±0.146 | *0.322±0.136* | ❌ Fail (Underperformed) |
 | Finance | German Credit | 0.330±0.258 | 0.366±0.101 | *0.378±0.233* | ❌ Fail (Degenerate) |
 | HR | IBM HR Attrition | 0.000±0.000 | 0.000±0.000 | *0.000±0.000* | ❌ Fail (Constant Pred) |
 | Education | Student Perf | — | — | — | N/A (Regression Mode) |
-| Real Estate| Calif. Housing| — | — | — | N/A (Regression Task) |
+| Real Estate | Calif. Housing | — | — | — | N/A (Regression Task) |
 | Insurance | Medical Cost | — | — | — | N/A (Regression Task) |
 
-On UCI Adult and COMPAS, the system successfully lifted non-compliant initial models (DI=0.304±0.028, 0.379±0.061) to passing thresholds (DI=0.849±0.058, 0.924±0.034) using automated mitigation. However, on highly imbalanced or small-sample datasets (German Credit, Framingham, IBM HR, and Synthetic drift_001), the active mitigation failed or actively degraded performance. On the synthetic continuous dataset (N=5000, 15 features), active mitigation significantly lowered Disparate Impact from 0.624±0.100 to 0.552±0.098, demonstrating that forceful Pareto feature removal acts as a stochastic noise amplifier on small $N$. We address these critical limitations in Section V.B.
+As shown in Table VI, on UCI Adult and COMPAS, the system successfully lifted non-compliant initial models (DI=0.304±0.028, 0.379±0.061) to passing thresholds (DI=0.849±0.058, 0.924±0.034) using automated mitigation. However, on highly imbalanced or small-sample datasets (German Credit, Framingham, IBM HR, and Synthetic drift_001), the active mitigation failed or actively degraded performance. On the synthetic continuous dataset (N=5000, 15 features), active mitigation significantly lowered Disparate Impact from 0.624±0.100 to 0.552±0.098, demonstrating that forceful Pareto feature removal acts as a stochastic noise amplifier on small $N$. We address these critical limitations in Section V.B.
 
 ![Figure 3: Fairness Comparison](../notebooks/figures_backend/fig7_fairness.png)
 
@@ -371,7 +373,7 @@ On UCI Adult and COMPAS, the system successfully lifted non-compliant initial mo
 
 ### F. Continuous Trust Score
 
-**Table V: CTS Breakdown — UCI Adult Income (Post-Mitigation)**
+**Table VII: CTS Breakdown — UCI Adult Income (Post-Mitigation)**
 
 | Dimension | Score | Weight | Contribution |
 |---|---|---|---|
@@ -386,7 +388,7 @@ On UCI Adult and COMPAS, the system successfully lifted non-compliant initial mo
 
 *Fig. 4: CTS radar chart for UCI Adult Income — post-mitigation (solid) vs. pre-mitigation (dashed).*
 
-The CTS correctly distinguishes readiness levels. Across a 5-seed sensitivity test tracking weight perturbations, the final system CTS scored **80.24 ± 0.60 (Excellent)**, demonstrating robust stability against stochastic fluctuations. This provides non-technical governance stakeholders with a single, statistically stable, actionable indicator of dataset and model trustworthiness — replacing five separate analytical dashboards.
+As shown in Table VII, across a 5-seed sensitivity test tracking weight perturbations, the final system CTS scored **80.24 ± 0.60 (Excellent)**, demonstrating robust stability against stochastic fluctuations. This provides non-technical governance stakeholders with a single, statistically stable, actionable indicator of dataset and model trustworthiness — replacing five separate analytical dashboards.
 
 ---
 
