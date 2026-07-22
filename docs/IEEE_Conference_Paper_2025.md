@@ -117,69 +117,36 @@ Regulatory frameworks increasingly demand structured model risk management. The 
 
 ---
 
-## III. Proposed Framework Architecture
+## III. Experimental Platform and Methods
 
-### A. System Overview
+### A. Platform Infrastructure (Engineering Context)
 
-Trustara AI follows a three-tier architecture: a **Next.js 14 frontend** for interactive dashboards, a **Python FastAPI backend** exposing 30+ JWT-authenticated REST endpoints, and a **PostgreSQL persistence layer**. All components are containerised for on-premise or Kubernetes deployment. No external cloud service is required — all computation, model training, explanation generation, and audit logging occurs within the deployment boundary.
+Trustara AI follows a three-tier architecture: a Next.js 14 frontend, a Python FastAPI backend (30+ REST endpoints), and a PostgreSQL persistence layer, containerised for on-premise deployment. The **AI Guardian** orchestrator manages 10 pipeline stages with health-gated progression; the **DataHealthChecker** produces a penalty-based quality score (0–100) and triggers automatic remediation below threshold 70. The **ExplainableModelBuilder** supports 6 classifiers and 6 regressors with a 2% margin rule for model selection and mandatory SHAP explanations. The **TrustAuditor** generates a SHA-256 hash chain at every pipeline stage for regulatory compliance. These components are operational infrastructure supporting the experiments below; their engineering details are not the paper's scientific contribution.
 
 ![Figure 1: Trustara AI Three-Tier System Architecture](../notebooks/figures_backend/fig1_architecture.png)
-*Fig. 1: Trustara AI Three-Tier System Architecture with 10-Stage ML Pipeline.*
+*Fig. 1: Trustara AI system architecture. The 10-stage pipeline is orchestrated by the AI Guardian; scientific contributions (Sections III.B–C, IV.D–D.1) concern the Temporal Explainer and closed-loop mitigation modules specifically.*
 
-### B. AI Guardian — Pipeline Orchestrator
+SHAP explanations follow the Shapley value decomposition:
 
-The **AI Guardian** (`pipeline_orchestrator.py`) is the master coordinator of the entire ML workflow. It manages the ordered execution of all 10 pipeline stages, enforces health-gated progression (Stage 2 cannot begin until Stage 1 produces a valid health report), and decides autonomously whether to invoke `AutoCleaner`.
+$$\phi_i = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|!(|F|-|S|-1)!}{|F|!} \Big[f(S \cup \{i\}) - f(S)\Big] \tag{1}$$
 
-The Guardian exposes a single `run_complete_pipeline()` entry point — uploading a CSV is the primary user action required. This design choice directly addresses Gap 1 from Section II: the practitioner never needs to manually judge data readiness or decide which cleaning steps to apply.
+Global feature importance is aggregated as mean absolute SHAP: $\Phi_j = \frac{1}{N} \sum_{i=1}^{N} |\phi_{ij}|$.
 
-From a system design perspective, the AI Guardian implements the **Mediator pattern**: each module (DataHealthChecker, ExplainableModelBuilder, TemporalExplainer, etc.) communicates only with the Guardian, never directly with other modules. This enforces pipeline integrity and enables independent module testing.
+### B. Temporal Explainer: Data-Volume Checkpoint Protocol
 
-### C. Explainable Model Builder
+The **Temporal Explainer** addresses Gap 2: the inability of existing XAI frameworks to detect how a model's internal decision logic evolves as it is exposed to increasing amounts of training data. We emphasize that this protocol measures **data-volume learning-curve effects** — how feature reliance changes as the model sees 20%, 40%, 60%, 80%, and 100% of the training corpus — rather than optimizer-epoch dynamics. For tree-based models (which have no gradient epochs), this is the natural granularity; for neural networks, it could be extended to true epoch callbacks.
 
-The `ExplainableModelBuilder` automatically detects problem type from target cardinality:
+**Method.** Training is replayed at five data-volume checkpoints. At each checkpoint $t$, mean absolute SHAP per feature is recorded:
 
-$$\text{task} = \begin{cases} \text{classification} & \text{if } |\text{unique}(y)| < 20 \text{ or } y.\text{dtype} = \text{object} \\ \text{regression} & \text{otherwise} \end{cases} \tag{1}$$
+$$\bar{\phi}_j^{(t)} = \frac{1}{N_t} \sum_{i=1}^{N_t} \left|\phi_{ij}^{(t)}\right| \tag{2}$$
 
-**Supported algorithms (Classification):** Logistic Regression, Decision Tree, Random Forest, XGBoost, LightGBM.
-**Supported algorithms (Regression):** Linear Regression, Ridge Regression, Decision Tree, Random Forest, XGBoost, LightGBM.
+Rank stability between consecutive checkpoints is quantified via Kendall's $\tau$:
 
-Model selection applies a **2% margin rule** aligned with Occam's Razor: when the top two candidates perform within 2% F1/R², the simpler model is preferred. This reduces the risk of deploying unjustifiably complex models in regulated contexts.
-
-$$m^* = \begin{cases} m_{\text{interpretable}} & \text{if preference} = \texttt{interpretable} \\ \arg\max_i\; s_i & \text{if preference} = \texttt{performance} \\ m_{\text{simpler}} & \text{if } |s_1 - s_2| < 0.02 \text{ (auto)} \\ m_1 & \text{otherwise} \end{cases} \tag{2}$$
-
-Explanations are **mandatory outputs**, not optional additions. For every trained model, SHAP explanations are automatically selected and computed:
-
-| Model Architecture | SHAP Explainer Variant | Complexity |
-|---|---|---|
-| Tree / Ensemble / XGBoost / LightGBM | `TreeExplainer` | $O(TLD)$ |
-| Linear / Logistic Regression | `LinearExplainer` | $O(N \cdot F)$ |
-| All others | `KernelExplainer` | $O(2^F)$ |
-
-The SHAP decomposition follows cooperative game theory (Shapley values):
-
-$$\hat{f}(x) = \phi_0 + \sum_{i=1}^{M} \phi_i \tag{3}$$
-
-$$\phi_i = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|!(|F|-|S|-1)!}{|F|!} \Big[f(S \cup \{i\}) - f(S)\Big] \tag{4}$$
-
-Global feature importance is aggregated as mean absolute SHAP across the test set:
-
-$$\Phi_j = \frac{1}{N} \sum_{i=1}^{N} |\phi_{ij}| \tag{5}$$
-
-### D. Temporal Explainer
-
-The **Temporal Explainer** is a key contribution of this paper. It addresses Gap 2 identified in Section II-B: the complete inability of existing XAI frameworks to detect how a model's internal decision logic evolves during training.
-
-**Method.** Training is replayed at five data-volume checkpoints: 20%, 40%, 60%, 80%, and 100% of the training corpus. At each checkpoint $t$, mean absolute SHAP per feature is recorded:
-
-$$\bar{\phi}_j^{(t)} = \frac{1}{N_t} \sum_{i=1}^{N_t} \left|\phi_{ij}^{(t)}\right| \tag{6}$$
-
-Rank stability between consecutive checkpoints is quantified via Kendall's $\tau$ rank correlation:
-
-$$\tau\!\left(\text{rank}^{(t-1)},\;\text{rank}^{(t)}\right) = \frac{C - D}{\frac{1}{2}n(n-1)} \tag{7}$$
+$$\tau\!\left(\text{rank}^{(t-1)},\;\text{rank}^{(t)}\right) = \frac{C - D}{\frac{1}{2}n(n-1)} \tag{3}$$
 
 where $C$ = concordant pairs and $D$ = discordant pairs. A **critical moment** is flagged when:
 
-$$\tau < \theta_{\tau}, \quad \theta_{\tau} = 0.70 \text{ (default, configurable)} \tag{8}$$
+$$\tau < \theta_{\tau}, \quad \theta_{\tau} = 0.70 \text{ (default, configurable)} \tag{4}$$
 
 A low $\tau$ indicates a significant reordering of feature attribution rankings — the model has fundamentally changed the weights it assigns to its inputs between checkpoints. The system automatically generates a natural-language diagnostic narrative corresponding to each flagged moment.
 
@@ -188,11 +155,11 @@ A low $\tau$ indicates a significant reordering of feature attribution rankings 
 ![Figure 2: Temporal SHAP Evolution](../notebooks/figures_backend/fig2_temporal_shap.png)
 *Fig. 2: Illustrative single-dataset example of Temporal SHAP evolution on UCI Adult Income. The bottom panel shows Kendall $\tau$ values at each checkpoint transition (C1→2: 0.91, C2→3: 0.87, C3→4: **0.64**, C4→5: 0.96), with the critical threshold set at $\tau = 0.70$ (dashed line). The drop to $\tau = 0.64$ at C3→4 flags a rank swap: `capital_gain` (rank 1→4) displaced by `age` (rank 5→2). Here, C1-C5 denote training-progress checkpoints rather than literal optimizer epochs. The full 225-run synthetic benchmark (Table IV) uses the tuned threshold $\tau = 0.90$ calibrated via Youden's J on the 75-run selection set. Static SHAP analysis on the final model would show the stable post-shift ranking only — the developmental trajectory is invisible without temporal tracking.*
 
-### E. Continuous Trust Score
+### C. Continuous Trust Score
 
-The **CTS** closes Gap 1 (no composited trust metric) by aggregating five independently scored dimensions:
+The **CTS** aggregates five independently scored dimensions:
 
-$$T = \sum_{d \in \mathcal{D}} w_d \cdot S_d \tag{9}$$
+$$T = \sum_{d \in \mathcal{D}} w_d \cdot S_d \tag{5}$$
 
 where $\mathcal{D} = \{\text{quality}, \text{performance}, \text{explainability}, \text{fairness}, \text{confidence}\}$.
 
@@ -206,23 +173,23 @@ where $\mathcal{D} = \{\text{quality}, \text{performance}, \text{explainability}
 
 The Data Health Score $H$ is computed as:
 
-$$H = \max\!\left(0,\;100 - P_{\text{missing}} - P_{\text{critical}} - P_{\text{dup}}\right) \tag{10}$$
+$$H = \max\!\left(0,\;100 - P_{\text{missing}} - P_{\text{critical}} - P_{\text{dup}}\right) \tag{6}$$
 
-$$P_{\text{missing}} = \min\!\left(\bar{m} \times 100,\; 30\right), \quad P_{\text{critical}} = 15 \times |\mathcal{C}_{\text{critical}}|, \quad P_{\text{dup}} = \min\!\left(\frac{N_{\text{dup}}}{N} \times 100,\; 20\right) \tag{11}$$
+$$P_{\text{missing}} = \min\!\left(\bar{m} \times 100,\; 30\right), \quad P_{\text{critical}} = 15 \times |\mathcal{C}_{\text{critical}}|, \quad P_{\text{dup}} = \min\!\left(\frac{N_{\text{dup}}}{N} \times 100,\; 20\right) \tag{7}$$
 
 CTS grade thresholds: **Excellent** $T \geq 80$; **Good** $T \in [60,80)$; **Fair** $T \in [40,60)$; **Poor** $T < 40$.
 
-### F. Fairness Engineering
+### D. Fairness Engineering
 
-The `FairFeatureEngineer` closes Gap 3 (fairness disconnected from feature selection) by computing a **Feature Fairness Score (FFS)** per candidate feature:
+The `FairFeatureEngineer` computes a **Feature Fairness Score (FFS)** per candidate feature:
 
-$$\text{FFS}(f) = \rho(f, y) \cdot (1 - \rho(f, s)) \tag{12}$$
+$$\text{FFS}(f) = \rho(f, y) \cdot (1 - \rho(f, s)) \tag{8}$$
 
 where $\rho(f, y)$ is the absolute Pearson correlation of feature $f$ with target $y$, and $\rho(f, s)$ is the correlation with the sensitive attribute $s$. A high FFS indicates strong predictive utility combined with low bias amplification.
 
 Feature selection is then framed as a **Pareto bi-objective optimisation**:
 
-$$\max_{F' \subseteq F}\;\Big(\text{Accuracy}(F'),\;\;\text{FairnessScore}(F')\Big) \tag{13}$$
+$$\max_{F' \subseteq F}\;\Big(\text{Accuracy}(F'),\;\;\text{FairnessScore}(F')\Big) \tag{9}$$
 
 Features below the Pareto frontier receive specific recommendations: suppress direct use, engineer a bias-neutralised proxy, or apply differential weighting. Three fairness metrics are reported:
 
@@ -234,7 +201,7 @@ Features below the Pareto frontier receive specific recommendations: suppress di
 
 Data drift is monitored using the **Kolmogorov–Smirnov two-sample test** between baseline and incoming data distributions:
 
-$$D_{KS} = \sup_x |F_{\text{baseline}}(x) - F_{\text{current}}(x)| \tag{14}$$
+$$D_{KS} = \sup_x |F_{\text{baseline}}(x) - F_{\text{current}}(x)| \tag{10}$$
 
 with $p < 0.05$ triggering a drift alert. Every stage outcome is logged to the `TrustAuditor` with a SHA-256 hash fingerprint, forming an immutable cryptographic lineage chain.
 
@@ -336,7 +303,9 @@ Having validated the detection signal, we investigated whether it could power au
 | COMPAS (Real-World) | 0.453 ± 0.319 | 0.416 ± 0.043 |
 | **Overall (N=35 pairs)** | **0.706** | **0.628** |
 
-The active feature-dropping intervention caused a statistically significant ($p=0.036$, Wilcoxon) but modest degradation, consistent in direction across all 7 tested datasets (synthetic and real-world). Even under favorable, adequately-sized conditions, dropping features mid-training destabilizes learned representations more than it corrects localized bias. This is a genuine, honest, reportable negative finding: automated closed-loop correction via feature ablation does not outperform passive monitoring.
+The active feature-dropping intervention caused a statistically significant ($p=0.036$, Wilcoxon) but modest degradation, consistent in direction across all 7 tested datasets (synthetic and real-world). Even under favorable, adequately-sized conditions, dropping features mid-training destabilizes learned representations more than it corrects localized bias. This is a genuine negative finding: automated closed-loop correction via feature ablation does not outperform passive monitoring.
+
+**Important distinction from Table VI below.** Table V reports results from the *online closed-loop protocol* (continuous 5-chunk training with mid-stream feature dropping). Table VI reports results from the *single-shot pipeline* (full training with pre-training Pareto feature selection). These are fundamentally different interventions: Table VI's active mitigation selects features *before* training begins, while Table V's active mitigation drops features *during* training. The opposing outcomes — Table VI shows DI improvements on Adult/COMPAS, Table V shows DI degradation — are not contradictory but reflect the difference between pre-training feature selection (safe) and mid-training feature ablation (unsafe).
 
 ### E. Fairness Results
 
@@ -420,6 +389,10 @@ The 12-point swing between profiles (73.0 → 85.5) demonstrates that CTS is a *
 **Regression task fairness.** `FairFeatureEngineer` is bounded to classification tasks; regression datasets bypass fairness mitigation entirely.
 
 **In-memory trust state.** `ContinuousTrustMonitor` instances reside in server memory; production deployments should migrate state to Redis or PostgreSQL.
+
+**Synthetic-heavy benchmark.** The 225-run drift benchmark uses 15 simulated data streams with controlled injection, which enables precise ground-truth labeling but limits ecological validity. Real-world drift evidence comes from only two datasets (UCI Adult, Airlines; $n=1$ each), which is anecdotal rather than systematic. Future work should incorporate established real-world drift streams (e.g., Electricity, Covertype, Weather) to strengthen external validity.
+
+**Data-volume subsampling vs. true training dynamics.** Our checkpoint protocol measures how SHAP feature reliance changes across data-volume increments, which is technically a learning-curve effect rather than optimizer-epoch drift. We have been explicit about this throughout, but acknowledge that this framing is the paper's most contestable claim. The diagnostic value is real (rank swaps and magnitude shifts are detected), but the mechanism being measured is data accumulation, not training instability.
 
 ---
 
