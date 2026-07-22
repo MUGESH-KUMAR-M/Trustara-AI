@@ -127,11 +127,19 @@ def compute_metrics(model, X_test, y_test, sens_test):
     y_test_np = y_test.cpu().numpy().squeeze()
     sens_np = sens_test.cpu().numpy()
     
+    # Binarize continuous sensitive attribute around its median for metric evaluation
+    threshold = np.median(sens_np)
+    sens_bin = (sens_np > threshold).astype(int)
+    
     acc = np.mean(preds_bin == y_test_np)
     
     # DI: P(y_hat=1 | S=0) / P(y_hat=1 | S=1)
-    p_s0 = np.mean(preds_bin[sens_np == 0])
-    p_s1 = np.mean(preds_bin[sens_np == 1])
+    p_s0 = np.mean(preds_bin[sens_bin == 0])
+    p_s1 = np.mean(preds_bin[sens_bin == 1])
+    
+    # Debug info for transparency
+    print(f"DEBUG DI - p_s0: {p_s0:.4f}, p_s1: {p_s1:.4f}, acc: {acc:.4f}, total_pos: {np.sum(preds_bin)}")
+    
     di = p_s0 / p_s1 if p_s1 > 0 else 0.0
     di = min(di, 1/di) if di > 0 else 0.0
     
@@ -158,7 +166,7 @@ def run_experiment(benchmark_id: str, seed: int):
     y_val = y_test[:VAL_SIZE]
     
     def train_model(is_active: bool):
-        model = MaskedMLP(input_dim=len(cols))
+        model = MaskedMLP(input_dim=len(cols)).to("cpu")
         optimizer = optim.Adam(model.parameters(), lr=LR)
         criterion = nn.BCEWithLogitsLoss()
         
@@ -167,15 +175,37 @@ def run_experiment(benchmark_id: str, seed: int):
             explainer, X_val, y_val, cols, sens_attr, is_active=is_active
         )
         
-        for epoch in range(N_EPOCHS):
+        chunk_size = 1000
+        
+        # 1. Pre-train on Chunk 1
+        X_chunk0 = X[VAL_SIZE:chunk_size]
+        y_chunk0 = y[VAL_SIZE:chunk_size]
+        
+        for _ in range(10):
             model.train()
             optimizer.zero_grad()
-            out = model(X_train)
-            loss = criterion(out, y_train)
+            out = model(X_chunk0)
+            loss = criterion(out, y_chunk0)
             loss.backward()
             optimizer.step()
             
-            callback.on_epoch_end(model, epoch)
+        callback.on_epoch_end(model, 0)
+        
+        # 2. Online training loop for Chunks 2 to 5
+        for epoch_idx in range(1, 5):
+            start_idx = epoch_idx * chunk_size
+            end_idx = (epoch_idx + 1) * chunk_size
+            X_chunk = X[start_idx:end_idx]
+            y_chunk = y[start_idx:end_idx]
+            
+            model.train()
+            optimizer.zero_grad()
+            out = model(X_chunk)
+            loss = criterion(out, y_chunk)
+            loss.backward()
+            optimizer.step()
+            
+            callback.on_epoch_end(model, epoch_idx)
             
         sens_test = X_test[:, 0]
         return compute_metrics(model, X_test, y_test, sens_test)

@@ -1,0 +1,6876 @@
+{
+  "config": {
+    "n_architectures": 3,
+    "architectures": [
+      "simple_mlp",
+      "deep_mlp",
+      "tabular_resnet"
+    ],
+    "n_benchmarks": 15,
+    "n_seeds": 5,
+    "seeds": [
+      42,
+      123,
+      456,
+      789,
+      999
+    ],
+    "n_epochs": 20,
+    "batch_size": 256,
+    "val_size": 50,
+    "device": "cpu"
+  },
+  "results": [
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.004591137572506627,
+        0.011784026719952578,
+        0.020991199791670346,
+        0.01809286801269146
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.9428571428571428,
+        "4": 0.8857142857142857,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.004700703831156298,
+        0.005402078716441028,
+        0.009185591641868362,
+        0.006926871697053335
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.961904761904762,
+        0.8666666666666667,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.002943548827186693,
+        0.003285859116463169,
+        0.004925180224385889,
+        0.00410789549505004
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.961904761904762,
+        "4": 0.8666666666666667,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.8666666666666667,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0016813733800304668,
+        0.0035333949718776123,
+        0.005349822626407891,
+        0.0035969790551733734
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.8666666666666667,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9047619047619049,
+        0.8857142857142857,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0035599764711666277,
+        0.005412590403026184,
+        0.005518000667626267,
+        0.01048812145250135
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9047619047619049,
+        "4": 0.8857142857142857,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.980952380952381,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0016364023263801587,
+        0.0019577768200802624,
+        0.0030989586425560697,
+        0.003814019978302599
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.980952380952381,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9238095238095239,
+        0.8476190476190477,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.002523942161193462,
+        0.0021123123335876222,
+        0.012741476619420081,
+        0.014769698402654196
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9238095238095239,
+        "4": 0.8476190476190477,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.961904761904762,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.004516767565228708,
+        0.005475901153028662,
+        0.0035687791373491375,
+        0.00707285841108364
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.961904761904762,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0026791872354866636,
+        0.004256682733315348,
+        0.004651199829000106,
+        0.007289580664655081
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9428571428571428,
+        0.9428571428571428,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0021703519110836842,
+        0.0024486194084124106,
+        0.0017506723275484961,
+        0.0073510430514281844
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9428571428571428,
+        "4": 0.9428571428571428,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8666666666666667,
+        0.9047619047619049,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0029787537514736487,
+        0.0030482419524395705,
+        0.004469325058450407,
+        0.003810145163205415
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8666666666666667,
+        "4": 0.9047619047619049,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8666666666666667,
+        0.9047619047619049,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0029787537514736487,
+        0.0030482419524395705,
+        0.004469325058450407,
+        0.003810145163205415
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8666666666666667,
+        "4": 0.9047619047619049,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8666666666666667,
+        0.9047619047619049,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0029787537514736487,
+        0.0030482419524395705,
+        0.004469325058450407,
+        0.003810145163205415
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8666666666666667,
+        "4": 0.9047619047619049,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8666666666666667,
+        0.9047619047619049,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0029787537514736487,
+        0.0030482419524395705,
+        0.004469325058450407,
+        0.003810145163205415
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8666666666666667,
+        "4": 0.9047619047619049,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8666666666666667,
+        0.9047619047619049,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.0029787537514736487,
+        0.0030482419524395705,
+        0.004469325058450407,
+        0.003810145163205415
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8666666666666667,
+        "4": 0.9047619047619049,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.7333333333333334,
+        0.9428571428571428,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.008770812014840328,
+        0.022991288820272272,
+        0.030670360843355043,
+        0.04822680900917758
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.7333333333333334,
+        "4": 0.9428571428571428,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.8285714285714286,
+        0.8857142857142857,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004349862686440435,
+        0.009052551660715289,
+        0.00978974958301124,
+        0.015148925276263799
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.8285714285714286,
+        "4": 0.8857142857142857,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        1.0,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.0023571630425985365,
+        0.002150346859498426,
+        0.0042102483438168576,
+        0.0037985593033440846
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 1.0,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.9047619047619049,
+        0.8666666666666667,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0025424229164542032,
+        0.004782109023809974,
+        0.008474517244408012,
+        0.011345277160142067
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.9047619047619049,
+        "4": 0.8666666666666667,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8476190476190477,
+        0.980952380952381,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0021631646493854286,
+        0.005347107625810863,
+        0.007562579921068884,
+        0.012389758177485584
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8476190476190477,
+        "4": 0.980952380952381,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9428571428571428,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.002064924465217383,
+        0.003186725294967205,
+        0.006429371979773946,
+        0.008599119426054447
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9428571428571428,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8666666666666667,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0019385380568180156,
+        0.004154881270090199,
+        0.005276109624355146,
+        0.00946469191142794
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8666666666666667,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9428571428571428,
+        0.961904761904762,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.001955702444749539,
+        0.003558093555004768,
+        0.0049140335151944105,
+        0.00927066035430485
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9428571428571428,
+        "4": 0.961904761904762,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0014307324277853678,
+        0.0030911369072158705,
+        0.0028359721299721055,
+        0.004796077119146503
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9428571428571428,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0012501466671190789,
+        0.002604561056971666,
+        0.0016183755843074562,
+        0.004165846080555959
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9428571428571428,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0007982126826794483,
+        0.0012213004396668247,
+        0.003067927438580214,
+        0.0028696723580478537
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0007982126826794483,
+        0.0012213004396668247,
+        0.003067927438580214,
+        0.0028696723580478537
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0007982126826794483,
+        0.0012213004396668247,
+        0.003067927438580214,
+        0.0028696723580478537
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0007982126826794483,
+        0.0012213004396668247,
+        0.003067927438580214,
+        0.0028696723580478537
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0007982126826794483,
+        0.0012213004396668247,
+        0.003067927438580214,
+        0.0028696723580478537
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9047619047619049,
+        0.9238095238095239,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.005073324169870596,
+        0.013261527375340577,
+        0.02202673453907504,
+        0.027481155659251338
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9047619047619049,
+        "4": 0.9238095238095239,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.8666666666666667,
+        0.9428571428571428,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0032090139576465776,
+        0.005704940513155299,
+        0.005505341749571021,
+        0.010114037085684001
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.8666666666666667,
+        "4": 0.9428571428571428,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9428571428571428,
+        0.9238095238095239,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.0029692531011762772,
+        0.00509954839147145,
+        0.0031652909866067007,
+        0.005207483353048038
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9428571428571428,
+        "4": 0.9238095238095239,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.0037441853907459657,
+        0.006869087028908375,
+        0.007424182476987132,
+        0.012477028946250468
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.8476190476190477,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.002252547319043394,
+        0.0038932187705239003,
+        0.008994833368567693,
+        0.010002881877546875
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.8476190476190477,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8476190476190477,
+        0.8857142857142857,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003690913265652085,
+        0.005576165086406599,
+        0.009849093352978521,
+        0.01080006805743991
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8476190476190477,
+        "4": 0.8857142857142857,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.9428571428571428,
+        0.9428571428571428,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.002552391683012302,
+        0.0067535166912609254,
+        0.008133240325054903,
+        0.013623324420913933
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.9428571428571428,
+        "4": 0.9428571428571428,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.980952380952381,
+        0.980952380952381,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.004532245965170299,
+        0.004207435834759417,
+        0.005720082277137898,
+        0.008597053262507115
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        1.0,
+        0.9238095238095239,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.00310001271549041,
+        0.002423665852696853,
+        0.005453671894022225,
+        0.009614511154979518
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 1.0,
+        "4": 0.9238095238095239,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.961904761904762,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.003388853716393677,
+        0.003673655786953369,
+        0.0035208196179620575,
+        0.009301379834252835
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.961904761904762,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004599530786241331,
+        0.005060140903844963,
+        0.004742505892370132,
+        0.004045345558189747
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004599530786241331,
+        0.005060140903844963,
+        0.004742505892370132,
+        0.004045345558189747
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004599530786241331,
+        0.005060140903844963,
+        0.004742505892370132,
+        0.004045345558189747
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004599530786241331,
+        0.005060140903844963,
+        0.004742505892370132,
+        0.004045345558189747
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004599530786241331,
+        0.005060140903844963,
+        0.004742505892370132,
+        0.004045345558189747
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8857142857142857,
+        0.9428571428571428,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.004784648120337907,
+        0.01571404077490384,
+        0.0270676119332336,
+        0.048444975222490964
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8857142857142857,
+        "4": 0.9428571428571428,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.980952380952381,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.007159889631450453,
+        0.008141466301775854,
+        0.010979151250100091,
+        0.015882777663447204
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9428571428571428,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0020191013883912993,
+        0.003569733244052441,
+        0.0028982437588292442,
+        0.003480847801414318
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9428571428571428,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8857142857142857,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.003041953001557148,
+        0.0064898181938432,
+        0.007257972893135043,
+        0.011006688730190537
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9047619047619049,
+        "4": 0.8857142857142857,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8285714285714286,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0021712045432381462,
+        0.00593961562466131,
+        0.008150402606826809,
+        0.010701812625566921
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8285714285714286,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.0027588785243646084,
+        0.0046170597543508185,
+        0.007830201813447301,
+        0.009674895711099172
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8476190476190477,
+        0.8857142857142857,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.0013309022002764611,
+        0.006284392223978412,
+        0.007251906925970125,
+        0.022073176050148663
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8476190476190477,
+        "4": 0.8857142857142857,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.003733999719934388,
+        0.002556360672431117,
+        0.008185205341259282,
+        0.008928842003629815
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9047619047619049,
+        0.9428571428571428,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0028150081351623114,
+        0.00336554013692026,
+        0.004206383429459889,
+        0.007207799524134808
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9047619047619049,
+        "4": 0.9428571428571428,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003153567183045568,
+        0.003214899282340373,
+        0.006392331796522025,
+        0.006211624406712018
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9238095238095239,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0013489341320886794,
+        0.0026319156435385305,
+        0.002651006683646556,
+        0.0015913198808024077
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9238095238095239,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0013489341320886794,
+        0.0026319156435385305,
+        0.002651006683646556,
+        0.0015913198808024077
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9238095238095239,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0013489341320886794,
+        0.0026319156435385305,
+        0.002651006683646556,
+        0.0015913198808024077
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9238095238095239,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0013489341320886794,
+        0.0026319156435385305,
+        0.002651006683646556,
+        0.0015913198808024077
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9238095238095239,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0013489341320886794,
+        0.0026319156435385305,
+        0.002651006683646556,
+        0.0015913198808024077
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8095238095238096,
+        0.7142857142857143,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.009712446697767382,
+        0.019062824748557774,
+        0.0227267209660593,
+        0.03064951516343312
+      ],
+      "per_epoch_tau": {
+        "2": 0.8095238095238096,
+        "3": 0.7142857142857143,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.002515895233349624,
+        0.005017187244138454,
+        0.006029471699508222,
+        0.009097051297007917
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8857142857142857,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.002350868772934789,
+        0.003332376902739624,
+        0.003432327270122779,
+        0.0028923937873059848
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8857142857142857,
+        "4": 0.8857142857142857,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9428571428571428,
+        0.961904761904762,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.003341626759221955,
+        0.004411221141510086,
+        0.004124015239068188,
+        0.009095919580848327
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9428571428571428,
+        "4": 0.961904761904762,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.0026335784543437446,
+        0.006115318832283836,
+        0.008237760896618774,
+        0.01940205541932439
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9428571428571428,
+        "4": 0.8857142857142857,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.9238095238095239,
+        0.961904761904762,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.005994183283139032,
+        0.004809568592625166,
+        0.007748631798421477,
+        0.007965497635271249
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.9238095238095239,
+        "4": 0.961904761904762,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.961904761904762,
+        0.8857142857142857,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0014819785971358678,
+        0.004274032096548776,
+        0.01280194665691797,
+        0.0049833675530344
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.961904761904762,
+        "4": 0.8857142857142857,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.004058262196258746,
+        0.0062533664769948835,
+        0.011105788439582247,
+        0.011448856209517692
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9238095238095239,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.002068345443733332,
+        0.003544190360222427,
+        0.0041544664577980285,
+        0.0054962384653428125
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9428571428571428,
+        "4": 0.961904761904762,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.9428571428571428,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.001449491006950804,
+        0.003721633261860402,
+        0.0028194575461474936,
+        0.0019477983412796128
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.9428571428571428,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003094866668228744,
+        0.002568216978617737,
+        0.0029262485724472695,
+        0.0026380869554025197
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.8857142857142857,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003094866668228744,
+        0.002568216978617737,
+        0.0029262485724472695,
+        0.0026380869554025197
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.8857142857142857,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003094866668228744,
+        0.002568216978617737,
+        0.0029262485724472695,
+        0.0026380869554025197
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.8857142857142857,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003094866668228744,
+        0.002568216978617737,
+        0.0029262485724472695,
+        0.0026380869554025197
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.8857142857142857,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "simple_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.003094866668228744,
+        0.002568216978617737,
+        0.0029262485724472695,
+        0.0026380869554025197
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.8857142857142857,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [
+        4
+      ],
+      "detected_epochs_psi": [
+        4
+      ],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8476190476190477,
+        0.6000000000000001,
+        0.7714285714285715
+      ],
+      "psi_trajectory": [
+        0.019031862648574985,
+        0.03299191413971843,
+        0.10030905320282538,
+        0.047540060926763134
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8476190476190477,
+        "4": 0.6000000000000001,
+        "5": 0.7714285714285715
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3,
+        4
+      ],
+      "tau_trajectory": [
+        0.8476190476190477,
+        0.9047619047619049,
+        0.9047619047619049,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.021692826350725652,
+        0.055652123399008435,
+        0.06065208031929682,
+        0.041730798806238624
+      ],
+      "per_epoch_tau": {
+        "2": 0.8476190476190477,
+        "3": 0.9047619047619049,
+        "4": 0.9047619047619049,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8476190476190477,
+        0.8857142857142857,
+        0.8857142857142857,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.017337268949146247,
+        0.027988863622855662,
+        0.016944176351571062,
+        0.008552566382869749
+      ],
+      "per_epoch_tau": {
+        "2": 0.8476190476190477,
+        "3": 0.8857142857142857,
+        "4": 0.8857142857142857,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.7904761904761906,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.003975618336689762,
+        0.02062396630218303,
+        0.03236147004327023,
+        0.031012131525317368
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.7904761904761906,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8476190476190477,
+        0.8285714285714286,
+        0.8285714285714286,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.01202723364387734,
+        0.014126352185641091,
+        0.014739251010037969,
+        0.02906744994815901
+      ],
+      "per_epoch_tau": {
+        "2": 0.8476190476190477,
+        "3": 0.8285714285714286,
+        "4": 0.8285714285714286,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9238095238095239,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.0057963541600148235,
+        0.011671750419354648,
+        0.026781085739505835,
+        0.03546773866744714
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8476190476190477,
+        0.8666666666666667,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.0018900469087305876,
+        0.01954097895045197,
+        0.08400720564273315,
+        0.0679236296983495
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8476190476190477,
+        "4": 0.8666666666666667,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9428571428571428,
+        0.961904761904762,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.003180742283856914,
+        0.00553368736145503,
+        0.010655759617611357,
+        0.025986071942240285
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9428571428571428,
+        "4": 0.961904761904762,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9428571428571428,
+        0.961904761904762,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.003355351912008724,
+        0.00169550393614882,
+        0.012354884214915209,
+        0.037398041347226275
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9428571428571428,
+        "4": 0.961904761904762,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.980952380952381,
+        0.8666666666666667,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.006915723861589989,
+        0.006226051673662446,
+        0.024186210530304657,
+        0.04304621010937155
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.980952380952381,
+        "4": 0.8666666666666667,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.961904761904762,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0029636475493860677,
+        0.003244747366587433,
+        0.0024737913763892496,
+        0.005893519921512565
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.961904761904762,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0029636475493860677,
+        0.003244747366587433,
+        0.0024737913763892496,
+        0.005893519921512565
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.961904761904762,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0029636475493860677,
+        0.003244747366587433,
+        0.0024737913763892496,
+        0.005893519921512565
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.961904761904762,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0029636475493860677,
+        0.003244747366587433,
+        0.0024737913763892496,
+        0.005893519921512565
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.961904761904762,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0029636475493860677,
+        0.003244747366587433,
+        0.0024737913763892496,
+        0.005893519921512565
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3
+      ],
+      "tau_trajectory": [
+        0.7904761904761906,
+        0.7523809523809525,
+        0.8857142857142857,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.035648305808574955,
+        0.09181679051981445,
+        0.01914861853986486,
+        0.021245088006093853
+      ],
+      "per_epoch_tau": {
+        "2": 0.7904761904761906,
+        "3": 0.7523809523809525,
+        "4": 0.8857142857142857,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8857142857142857,
+        0.8857142857142857,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.03263482384018304,
+        0.03399177466041341,
+        0.03894743368118162,
+        0.030369711552554253
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8857142857142857,
+        "4": 0.8857142857142857,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8095238095238096,
+        0.9238095238095239,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.017421233707778937,
+        0.030716129278153908,
+        0.023562241565239977,
+        0.00940839750484715
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8095238095238096,
+        "4": 0.9238095238095239,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [
+        5
+      ],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8095238095238096,
+        0.7714285714285715,
+        0.561904761904762
+      ],
+      "psi_trajectory": [
+        0.004252676848516965,
+        0.021992787768851822,
+        0.08737315969519988,
+        0.10902917672478897
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8095238095238096,
+        "4": 0.7714285714285715,
+        "5": 0.561904761904762
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [
+        4
+      ],
+      "detected_epochs_psi": [
+        4
+      ],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8285714285714286,
+        0.6952380952380953,
+        0.7333333333333334
+      ],
+      "psi_trajectory": [
+        0.0037774421827433016,
+        0.048094294190425914,
+        0.09227898772261102,
+        0.04781448101895014
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8285714285714286,
+        "4": 0.6952380952380953,
+        "5": 0.7333333333333334
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3,
+        5
+      ],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8285714285714286,
+        0.9047619047619049,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.0034665313094836545,
+        0.06691793047880909,
+        0.042334859485248635,
+        0.050239277225253884
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8285714285714286,
+        "4": 0.9047619047619049,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8476190476190477,
+        0.8666666666666667,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.0025081582222356777,
+        0.026671013673533226,
+        0.06499733373891307,
+        0.06950199740536557
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8476190476190477,
+        "4": 0.8666666666666667,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8666666666666667,
+        0.7714285714285715,
+        0.9238095238095239,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.00818655274347242,
+        0.012715703881431013,
+        0.02731467261388058,
+        0.03546477955243324
+      ],
+      "per_epoch_tau": {
+        "2": 0.8666666666666667,
+        "3": 0.7714285714285715,
+        "4": 0.9238095238095239,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9047619047619049,
+        0.980952380952381,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0020674972774700124,
+        0.004469042717335716,
+        0.014153779524036247,
+        0.03165588450770283
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9047619047619049,
+        "4": 0.980952380952381,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9238095238095239,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.006840210344434525,
+        0.006769278297494865,
+        0.029796844504276204,
+        0.034364556322339236
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.9238095238095239,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004163350420435458,
+        0.004964282757150015,
+        0.0032963847622495394,
+        0.006838555067135305
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004163350420435458,
+        0.004964282757150015,
+        0.0032963847622495394,
+        0.006838555067135305
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004163350420435458,
+        0.004964282757150015,
+        0.0032963847622495394,
+        0.006838555067135305
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004163350420435458,
+        0.004964282757150015,
+        0.0032963847622495394,
+        0.006838555067135305
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004163350420435458,
+        0.004964282757150015,
+        0.0032963847622495394,
+        0.006838555067135305
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.8285714285714286,
+        0.8666666666666667,
+        0.7523809523809525,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.01458997116525131,
+        0.04563466094517749,
+        0.08755734015445188,
+        0.06113424278751018
+      ],
+      "per_epoch_tau": {
+        "2": 0.8285714285714286,
+        "3": 0.8666666666666667,
+        "4": 0.7523809523809525,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [
+        5
+      ],
+      "detected_epochs_psi": [
+        3,
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8285714285714286,
+        0.6571428571428571
+      ],
+      "psi_trajectory": [
+        0.024043062547020825,
+        0.07418358566565217,
+        0.07356228839376595,
+        0.08622149410789763
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8857142857142857,
+        "4": 0.8285714285714286,
+        "5": 0.6571428571428571
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 3
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8476190476190477,
+        0.8476190476190477,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.00931168048462509,
+        0.036311819665345434,
+        0.02096237014480222,
+        0.007032813405906379
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8476190476190477,
+        "4": 0.8476190476190477,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        5
+      ],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9238095238095239,
+        0.8095238095238096,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.011537315976245341,
+        0.02010748074313028,
+        0.03283499918982748,
+        0.0569746478243833
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9238095238095239,
+        "4": 0.8095238095238096,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.7333333333333334,
+        0.8476190476190477,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.005131282587212682,
+        0.011018174171294248,
+        0.024079467865417183,
+        0.04368582844702724
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.7333333333333334,
+        "4": 0.8476190476190477,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.004801156341024114,
+        0.01708561059374451,
+        0.05067113057643402,
+        0.06732051075916798
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8857142857142857,
+        "4": 0.8857142857142857,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.8857142857142857,
+        0.8095238095238096,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.0032988070390996315,
+        0.01494292764921191,
+        0.09385882554457894,
+        0.06387938670556323
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.8857142857142857,
+        "4": 0.8095238095238096,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8857142857142857,
+        0.8857142857142857,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.004524684294645634,
+        0.006028017461590492,
+        0.009938626315159115,
+        0.020813709567905233
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8857142857142857,
+        "4": 0.8857142857142857,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8476190476190477,
+        0.9238095238095239,
+        0.8857142857142857,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.007048096375536705,
+        0.007270766357331836,
+        0.01680130706399707,
+        0.033378700273322744
+      ],
+      "per_epoch_tau": {
+        "2": 0.8476190476190477,
+        "3": 0.9238095238095239,
+        "4": 0.8857142857142857,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        5
+      ],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.9047619047619049,
+        0.7714285714285715
+      ],
+      "psi_trajectory": [
+        0.005661624367514352,
+        0.005899001712337072,
+        0.03534759651315006,
+        0.05628652518279079
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.9047619047619049,
+        "5": 0.7714285714285715
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.007047292053961161,
+        0.0077266839514404115,
+        0.005445642676319242,
+        0.004365921391435635
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.007047292053961161,
+        0.0077266839514404115,
+        0.005445642676319242,
+        0.004365921391435635
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.007047292053961161,
+        0.0077266839514404115,
+        0.005445642676319242,
+        0.004365921391435635
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.007047292053961161,
+        0.0077266839514404115,
+        0.005445642676319242,
+        0.004365921391435635
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.980952380952381,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.007047292053961161,
+        0.0077266839514404115,
+        0.005445642676319242,
+        0.004365921391435635
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3,
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.8285714285714286,
+        0.7904761904761906,
+        0.8095238095238096,
+        0.7142857142857143
+      ],
+      "psi_trajectory": [
+        0.020829746266144224,
+        0.06282761793147838,
+        0.07790041354736243,
+        0.12381568613450476
+      ],
+      "per_epoch_tau": {
+        "2": 0.8285714285714286,
+        "3": 0.7904761904761906,
+        "4": 0.8095238095238096,
+        "5": 0.7142857142857143
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 3
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8285714285714286,
+        0.9047619047619049,
+        0.7333333333333334
+      ],
+      "psi_trajectory": [
+        0.02284253473929593,
+        0.06532590969200423,
+        0.043747168084323225,
+        0.04194658394194742
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8285714285714286,
+        "4": 0.9047619047619049,
+        "5": 0.7333333333333334
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8285714285714286,
+        0.9047619047619049,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.012395202327561132,
+        0.03795451019390527,
+        0.02244762279187138,
+        0.010823735377990041
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8285714285714286,
+        "4": 0.9047619047619049,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.961904761904762,
+        0.8095238095238096,
+        0.7523809523809525
+      ],
+      "psi_trajectory": [
+        0.009027343817975224,
+        0.010592195463090634,
+        0.020533284100618193,
+        0.027814874581480055
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.961904761904762,
+        "4": 0.8095238095238096,
+        "5": 0.7523809523809525
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8857142857142857,
+        0.8476190476190477,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.0033868511635168556,
+        0.01130578198592043,
+        0.03078693246676682,
+        0.03010164761417052
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8857142857142857,
+        "4": 0.8476190476190477,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.9047619047619049,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.004540524417939619,
+        0.013717722985264021,
+        0.034104176748028875,
+        0.04314182179582081
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.9047619047619049,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9238095238095239,
+        0.8095238095238096,
+        0.7714285714285715
+      ],
+      "psi_trajectory": [
+        0.003099351621795357,
+        0.009854010210336798,
+        0.07014238135080986,
+        0.09643155357840613
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9238095238095239,
+        "4": 0.8095238095238096,
+        "5": 0.7714285714285715
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.961904761904762,
+        0.7904761904761906,
+        0.7714285714285715
+      ],
+      "psi_trajectory": [
+        0.0038518763989393297,
+        0.005019381318326061,
+        0.061680474936849555,
+        0.06432585433981076
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.961904761904762,
+        "4": 0.7904761904761906,
+        "5": 0.7714285714285715
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.961904761904762,
+        0.9428571428571428,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.00601344333047079,
+        0.00559531779629774,
+        0.0186540413613105,
+        0.027930544861132847
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.8666666666666667,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.0036232709056976268,
+        0.0040828452039040905,
+        0.03540501358215538,
+        0.041377168464392315
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.8666666666666667,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0036211254648247084,
+        0.005025939528592097,
+        0.0022997794538675634,
+        0.0012373244008129702
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0036211254648247084,
+        0.005025939528592097,
+        0.0022997794538675634,
+        0.0012373244008129702
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0036211254648247084,
+        0.005025939528592097,
+        0.0022997794538675634,
+        0.0012373244008129702
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0036211254648247084,
+        0.005025939528592097,
+        0.0022997794538675634,
+        0.0012373244008129702
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.980952380952381,
+        0.980952380952381,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.0036211254648247084,
+        0.005025939528592097,
+        0.0022997794538675634,
+        0.0012373244008129702
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.980952380952381,
+        "4": 0.980952380952381,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [
+        3
+      ],
+      "detected_epochs_psi": [
+        2,
+        3
+      ],
+      "tau_trajectory": [
+        0.7142857142857143,
+        0.580952380952381,
+        0.8857142857142857,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.07912079302359583,
+        0.07259300477810737,
+        0.020145616647159477,
+        0.02575913658967503
+      ],
+      "per_epoch_tau": {
+        "2": 0.7142857142857143,
+        "3": 0.580952380952381,
+        "4": 0.8857142857142857,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        5
+      ],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8476190476190477,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.022066418418903843,
+        0.044676155314062216,
+        0.04504892976380796,
+        0.05609579488019468
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8857142857142857,
+        "4": 0.8476190476190477,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.8285714285714286,
+        0.8857142857142857,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.020795058973962,
+        0.02983465106906512,
+        0.0183762932145327,
+        0.008083390483619038
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.8285714285714286,
+        "4": 0.8857142857142857,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [
+        5
+      ],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.7904761904761906,
+        0.6000000000000001
+      ],
+      "psi_trajectory": [
+        0.003172889761835963,
+        0.013664420392107884,
+        0.06482084992417629,
+        0.056188080463417535
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.7904761904761906,
+        "5": 0.6000000000000001
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [
+        4
+      ],
+      "detected_epochs_psi": [
+        4
+      ],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8666666666666667,
+        0.6952380952380953,
+        0.7142857142857143
+      ],
+      "psi_trajectory": [
+        0.003644834924926464,
+        0.02056956566297563,
+        0.08181661258905241,
+        0.03844571728639243
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8666666666666667,
+        "4": 0.6952380952380953,
+        "5": 0.7142857142857143
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3
+      ],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.7523809523809525,
+        0.961904761904762,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.006005873848464367,
+        0.05208478249268204,
+        0.04033425720691566,
+        0.032120754492361486
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.7523809523809525,
+        "4": 0.961904761904762,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8285714285714286,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.003266110582209249,
+        0.013620166796774889,
+        0.062305216657415306,
+        0.054095022187601025
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8857142857142857,
+        "4": 0.8285714285714286,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 2
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.961904761904762,
+        0.9047619047619049,
+        0.7523809523809525
+      ],
+      "psi_trajectory": [
+        0.00490814037133312,
+        0.00683492397880522,
+        0.058087468259329735,
+        0.037709777094667225
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.961904761904762,
+        "4": 0.9047619047619049,
+        "5": 0.7523809523809525
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.8857142857142857,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.005498987726172506,
+        0.007499871017466211,
+        0.01789045636921166,
+        0.03982961759487437
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.8857142857142857,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9238095238095239,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.006712829174539441,
+        0.004054612888849974,
+        0.022079755486109572,
+        0.03035381718768507
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9238095238095239,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        1.0,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0035187168736197016,
+        0.0019731303982094424,
+        0.004468211666414881,
+        0.005477538109309075
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 1.0,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        1.0,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0035187168736197016,
+        0.0019731303982094424,
+        0.004468211666414881,
+        0.005477538109309075
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 1.0,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        1.0,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0035187168736197016,
+        0.0019731303982094424,
+        0.004468211666414881,
+        0.005477538109309075
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 1.0,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        1.0,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0035187168736197016,
+        0.0019731303982094424,
+        0.004468211666414881,
+        0.005477538109309075
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 1.0,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "deep_mlp",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        1.0,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0035187168736197016,
+        0.0019731303982094424,
+        0.004468211666414881,
+        0.005477538109309075
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 1.0,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8666666666666667,
+        0.8666666666666667,
+        0.8857142857142857,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.010838676557174355,
+        0.01815282695916337,
+        0.021010821242450073,
+        0.030591149955287694
+      ],
+      "per_epoch_tau": {
+        "2": 0.8666666666666667,
+        "3": 0.8666666666666667,
+        "4": 0.8857142857142857,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9238095238095239,
+        0.980952380952381,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.008612890666610709,
+        0.017222220675668188,
+        0.022741393913419363,
+        0.016377700427883016
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9238095238095239,
+        "4": 0.980952380952381,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.9047619047619049,
+        0.8095238095238096,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.006750899790383583,
+        0.017082575924148708,
+        0.020610738028323944,
+        0.007164873555918296
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.9047619047619049,
+        "4": 0.8095238095238096,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.980952380952381,
+        0.9047619047619049,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.00881602486622611,
+        0.010027026682985447,
+        0.008450401615624376,
+        0.004342098017806202
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.980952380952381,
+        "4": 0.9047619047619049,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8285714285714286,
+        0.8666666666666667,
+        0.8095238095238096,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.01351459539630047,
+        0.006814338330197686,
+        0.01447878893604597,
+        0.01418327199249149
+      ],
+      "per_epoch_tau": {
+        "2": 0.8285714285714286,
+        "3": 0.8666666666666667,
+        "4": 0.8095238095238096,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.004237394530163957,
+        0.004681669744625445,
+        0.010590942371787303,
+        0.012182620556270717
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.7904761904761906,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.002766969318633636,
+        0.005901006531683463,
+        0.048122410409232146,
+        0.03715520997577727
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.7904761904761906,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8857142857142857,
+        0.9428571428571428,
+        0.9238095238095239,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.004527685856857135,
+        0.003946567320857477,
+        0.008161770236429979,
+        0.013469201873291238
+      ],
+      "per_epoch_tau": {
+        "2": 0.8857142857142857,
+        "3": 0.9428571428571428,
+        "4": 0.9238095238095239,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.005301670820373562,
+        0.003536498377360815,
+        0.006327466006098908,
+        0.015730826996892752
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9428571428571428,
+        "4": 0.9238095238095239,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.961904761904762,
+        0.9238095238095239,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.00384041432456167,
+        0.0045490537481164455,
+        0.00516067250013873,
+        0.01740006747815648
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.961904761904762,
+        "4": 0.9238095238095239,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.00297763130423685,
+        0.002849939786508756,
+        0.0031525940632688185,
+        0.004062574594330088
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.00297763130423685,
+        0.002849939786508756,
+        0.0031525940632688185,
+        0.004062574594330088
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.00297763130423685,
+        0.002849939786508756,
+        0.0031525940632688185,
+        0.004062574594330088
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.00297763130423685,
+        0.002849939786508756,
+        0.0031525940632688185,
+        0.004062574594330088
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 42,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.961904761904762,
+        0.9428571428571428,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.00297763130423685,
+        0.002849939786508756,
+        0.0031525940632688185,
+        0.004062574594330088
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.961904761904762,
+        "4": 0.9428571428571428,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8666666666666667,
+        0.7333333333333334,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.016118265602774018,
+        0.037960715895443455,
+        0.05863708270462201,
+        0.02591161097415499
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8666666666666667,
+        "4": 0.7333333333333334,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8666666666666667,
+        0.9238095238095239,
+        0.8476190476190477,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.027938500994957784,
+        0.038481070951261395,
+        0.0462931123975488,
+        0.03851983981997047
+      ],
+      "per_epoch_tau": {
+        "2": 0.8666666666666667,
+        "3": 0.9238095238095239,
+        "4": 0.8476190476190477,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9238095238095239,
+        0.8666666666666667,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.005943830513582066,
+        0.017843210196604425,
+        0.01424708438562948,
+        0.008495864414766088
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9238095238095239,
+        "4": 0.8666666666666667,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8476190476190477,
+        0.9047619047619049,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.00469215677132037,
+        0.012965887179192104,
+        0.01656256807291238,
+        0.020662221417091425
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8476190476190477,
+        "4": 0.9047619047619049,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [
+        5
+      ],
+      "detected_epochs_psi": [
+        5
+      ],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8285714285714286,
+        0.8095238095238096,
+        0.6761904761904762
+      ],
+      "psi_trajectory": [
+        0.005950713645831755,
+        0.012685681333728806,
+        0.03432163077952565,
+        0.05582828713282236
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8285714285714286,
+        "4": 0.8095238095238096,
+        "5": 0.6761904761904762
+      },
+      "n_critical_moments_tau": 1,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8285714285714286,
+        0.9428571428571428,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.00812543626998464,
+        0.0188697353176857,
+        0.020038270151313656,
+        0.02600291281384923
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8285714285714286,
+        "4": 0.9428571428571428,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8857142857142857,
+        0.8857142857142857,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.003087793021235644,
+        0.013733951038472194,
+        0.03079716010607703,
+        0.04350885102108114
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8857142857142857,
+        "4": 0.8857142857142857,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.9047619047619049,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.003968070070329828,
+        0.0019920737422785212,
+        0.007379781120675271,
+        0.02136604952750911
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.9047619047619049,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.980952380952381,
+        0.9238095238095239,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.0023124119175992677,
+        0.00482777255593816,
+        0.010400189298061559,
+        0.014507047364822962
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.980952380952381,
+        "4": 0.9238095238095239,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.961904761904762,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004510558957134965,
+        0.0038925265668875338,
+        0.009620561846241861,
+        0.014297115386718746
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.961904761904762,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.00740957282866401,
+        0.008741300352326585,
+        0.009405048006238691,
+        0.006696202223524231
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.00740957282866401,
+        0.008741300352326585,
+        0.009405048006238691,
+        0.006696202223524231
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.00740957282866401,
+        0.008741300352326585,
+        0.009405048006238691,
+        0.006696202223524231
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.00740957282866401,
+        0.008741300352326585,
+        0.009405048006238691,
+        0.006696202223524231
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 123,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.00740957282866401,
+        0.008741300352326585,
+        0.009405048006238691,
+        0.006696202223524231
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8095238095238096,
+        0.8476190476190477,
+        0.8285714285714286
+      ],
+      "psi_trajectory": [
+        0.009118608442878312,
+        0.02666216988605522,
+        0.030037199914444302,
+        0.028508658556172344
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8095238095238096,
+        "4": 0.8476190476190477,
+        "5": 0.8285714285714286
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9238095238095239,
+        0.8476190476190477,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.012749366033273372,
+        0.02721922285863022,
+        0.022626956615338728,
+        0.028194067866658946
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9238095238095239,
+        "4": 0.8476190476190477,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8857142857142857,
+        0.9428571428571428,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.009831758501174761,
+        0.02191504598520661,
+        0.013857274744382643,
+        0.0063493916963308855
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8857142857142857,
+        "4": 0.9428571428571428,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.8857142857142857,
+        0.8285714285714286,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.00715071793255482,
+        0.01380258567469725,
+        0.017043399087108377,
+        0.025372169600753215
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.8857142857142857,
+        "4": 0.8285714285714286,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8666666666666667,
+        0.9047619047619049,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.006415158154178823,
+        0.008899052659900708,
+        0.010901317064413042,
+        0.013523151708101245
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8666666666666667,
+        "4": 0.9047619047619049,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        5
+      ],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9238095238095239,
+        0.8857142857142857,
+        0.7904761904761906
+      ],
+      "psi_trajectory": [
+        0.0031688183354687607,
+        0.012180497862037207,
+        0.03517015983583615,
+        0.05558984163527084
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9238095238095239,
+        "4": 0.8857142857142857,
+        "5": 0.7904761904761906
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8285714285714286,
+        0.9238095238095239
+      ],
+      "psi_trajectory": [
+        0.003923333965553404,
+        0.011330593943185177,
+        0.03502654632832625,
+        0.02967891890744736
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9047619047619049,
+        "4": 0.8285714285714286,
+        "5": 0.9238095238095239
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8285714285714286,
+        0.9047619047619049,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.006675781917547625,
+        0.0037997874795542863,
+        0.006781968975077827,
+        0.01845088580596302
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8285714285714286,
+        "4": 0.9047619047619049,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9238095238095239,
+        0.8857142857142857,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004984534616525404,
+        0.005997795733760465,
+        0.01206539421665075,
+        0.02459897081917296
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9238095238095239,
+        "4": 0.8857142857142857,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9238095238095239,
+        0.7904761904761906
+      ],
+      "psi_trajectory": [
+        0.0031191238523521174,
+        0.006141264734965027,
+        0.01764888344849175,
+        0.03711196981699228
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9238095238095239,
+        "5": 0.7904761904761906
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9047619047619049,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.006245207642714191,
+        0.009072305049900604,
+        0.006628953577255491,
+        0.005534367513357845
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9047619047619049,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9047619047619049,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.006245207642714191,
+        0.009072305049900604,
+        0.006628953577255491,
+        0.005534367513357845
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9047619047619049,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9047619047619049,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.006245207642714191,
+        0.009072305049900604,
+        0.006628953577255491,
+        0.005534367513357845
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9047619047619049,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9047619047619049,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.006245207642714191,
+        0.009072305049900604,
+        0.006628953577255491,
+        0.005534367513357845
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9047619047619049,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 456,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.9047619047619049,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.006245207642714191,
+        0.009072305049900604,
+        0.006628953577255491,
+        0.005534367513357845
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.9047619047619049,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        4
+      ],
+      "tau_trajectory": [
+        0.7714285714285715,
+        0.8857142857142857,
+        0.8095238095238096,
+        0.7523809523809525
+      ],
+      "psi_trajectory": [
+        0.016857682590058518,
+        0.04838758419387078,
+        0.05354979289373521,
+        0.03410005282873682
+      ],
+      "per_epoch_tau": {
+        "2": 0.7714285714285715,
+        "3": 0.8857142857142857,
+        "4": 0.8095238095238096,
+        "5": 0.7523809523809525
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8476190476190477,
+        0.8857142857142857,
+        0.9047619047619049,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.023201243180315977,
+        0.048041163356002246,
+        0.04355717674580876,
+        0.04583245890348395
+      ],
+      "per_epoch_tau": {
+        "2": 0.8476190476190477,
+        "3": 0.8857142857142857,
+        "4": 0.9047619047619049,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8666666666666667,
+        0.9428571428571428,
+        0.9047619047619049,
+        0.961904761904762
+      ],
+      "psi_trajectory": [
+        0.012953120006841736,
+        0.01856428853123477,
+        0.008858973804833333,
+        0.006594622191126751
+      ],
+      "per_epoch_tau": {
+        "2": 0.8666666666666667,
+        "3": 0.9428571428571428,
+        "4": 0.9047619047619049,
+        "5": 0.961904761904762
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.8666666666666667,
+        0.8476190476190477,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.003027359856633914,
+        0.02263440422226246,
+        0.01600208865882863,
+        0.015109716990951785
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.8666666666666667,
+        "4": 0.8476190476190477,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.8857142857142857,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.008853674766913285,
+        0.006748260676538328,
+        0.00860788877934109,
+        0.011680830070002498
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.8857142857142857,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        1.0,
+        0.9428571428571428,
+        0.8857142857142857,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0018739452587781759,
+        0.01248920366514798,
+        0.030216378184682167,
+        0.04264716076368455
+      ],
+      "per_epoch_tau": {
+        "2": 1.0,
+        "3": 0.9428571428571428,
+        "4": 0.8857142857142857,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        5
+      ],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9047619047619049,
+        0.7904761904761906,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0024703135864331325,
+        0.007492795436054966,
+        0.02937710156321941,
+        0.05498379850109102
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9047619047619049,
+        "4": 0.7904761904761906,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 1
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8666666666666667,
+        0.9238095238095239,
+        0.9238095238095239,
+        0.8857142857142857
+      ],
+      "psi_trajectory": [
+        0.004367175494789745,
+        0.0031634759649272677,
+        0.01140073879516985,
+        0.012915450437402885
+      ],
+      "per_epoch_tau": {
+        "2": 0.8666666666666667,
+        "3": 0.9238095238095239,
+        "4": 0.9238095238095239,
+        "5": 0.8857142857142857
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9047619047619049,
+        0.9428571428571428,
+        0.9428571428571428
+      ],
+      "psi_trajectory": [
+        0.0029023578329792792,
+        0.007558280611542063,
+        0.01164847742246865,
+        0.01923839000463152
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9047619047619049,
+        "4": 0.9428571428571428,
+        "5": 0.9428571428571428
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.980952380952381,
+        0.961904761904762,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.004756948755584247,
+        0.002655075734456535,
+        0.009336867612519261,
+        0.02938188814223069
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.980952380952381,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004624199956833691,
+        0.005104511315623557,
+        0.00584884958289953,
+        0.003927418721932956
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.980952380952381,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004624199956833691,
+        0.005104511315623557,
+        0.00584884958289953,
+        0.003927418721932956
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.980952380952381,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004624199956833691,
+        0.005104511315623557,
+        0.00584884958289953,
+        0.003927418721932956
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.980952380952381,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004624199956833691,
+        0.005104511315623557,
+        0.00584884958289953,
+        0.003927418721932956
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 789,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.980952380952381,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004624199956833691,
+        0.005104511315623557,
+        0.00584884958289953,
+        0.003927418721932956
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.980952380952381,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_001",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [
+        3,
+        4,
+        5
+      ],
+      "tau_trajectory": [
+        0.8285714285714286,
+        0.8095238095238096,
+        0.7333333333333334,
+        0.7714285714285715
+      ],
+      "psi_trajectory": [
+        0.016970032476318977,
+        0.054908989294797456,
+        0.08192453050838008,
+        0.05866290652046281
+      ],
+      "per_epoch_tau": {
+        "2": 0.8285714285714286,
+        "3": 0.8095238095238096,
+        "4": 0.7333333333333334,
+        "5": 0.7714285714285715
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 3
+    },
+    {
+      "benchmark_id": "drift_002",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9238095238095239,
+        0.9428571428571428,
+        0.8285714285714286,
+        0.8476190476190477
+      ],
+      "psi_trajectory": [
+        0.012675054867387195,
+        0.032138519910221944,
+        0.022267102641920437,
+        0.023094355364341644
+      ],
+      "per_epoch_tau": {
+        "2": 0.9238095238095239,
+        "3": 0.9428571428571428,
+        "4": 0.8285714285714286,
+        "5": 0.8476190476190477
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_003",
+      "has_drift": true,
+      "injection_epoch": 2,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.9047619047619049,
+        0.8476190476190477,
+        1.0
+      ],
+      "psi_trajectory": [
+        0.011312086753955845,
+        0.01674689833492119,
+        0.014130519724554667,
+        0.004760123604826074
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.9047619047619049,
+        "4": 0.8476190476190477,
+        "5": 1.0
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_004",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9428571428571428,
+        0.8857142857142857,
+        0.8476190476190477,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.005537051681510691,
+        0.015768579576328594,
+        0.012938230781459512,
+        0.022159625910841238
+      ],
+      "per_epoch_tau": {
+        "2": 0.9428571428571428,
+        "3": 0.8857142857142857,
+        "4": 0.8476190476190477,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_005",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.8666666666666667,
+        0.9238095238095239,
+        0.9047619047619049,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.0066874255210739395,
+        0.008736296883193403,
+        0.017101038634848888,
+        0.03230737728328646
+      ],
+      "per_epoch_tau": {
+        "2": 0.8666666666666667,
+        "3": 0.9238095238095239,
+        "4": 0.9047619047619049,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_006",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.9047619047619049,
+        0.9428571428571428,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.0032835892056306817,
+        0.012689466130466056,
+        0.022256148464722268,
+        0.021190064155325126
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.9047619047619049,
+        "4": 0.9428571428571428,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_007",
+      "has_drift": true,
+      "injection_epoch": 3,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9047619047619049,
+        0.8285714285714286,
+        0.8666666666666667
+      ],
+      "psi_trajectory": [
+        0.003277589852560674,
+        0.009630171587449818,
+        0.04012401915831406,
+        0.03489228963725625
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9047619047619049,
+        "4": 0.8285714285714286,
+        "5": 0.8666666666666667
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_008",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "flip_sign",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9428571428571428,
+        0.8666666666666667,
+        0.8095238095238096
+      ],
+      "psi_trajectory": [
+        0.004708464263253955,
+        0.003847813258803817,
+        0.011532846106946024,
+        0.029588077775229565
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9428571428571428,
+        "4": 0.8666666666666667,
+        "5": 0.8095238095238096
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_009",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "scale_double_halve",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.980952380952381,
+        0.9047619047619049,
+        0.9428571428571428,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.003315321348504416,
+        0.010144200149196364,
+        0.012447695093490078,
+        0.016312394403381593
+      ],
+      "per_epoch_tau": {
+        "2": 0.980952380952381,
+        "3": 0.9047619047619049,
+        "4": 0.9428571428571428,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "drift_010",
+      "has_drift": true,
+      "injection_epoch": 4,
+      "injection_type": "swap_importance",
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.9047619047619049,
+        0.9428571428571428,
+        0.9428571428571428,
+        0.9047619047619049
+      ],
+      "psi_trajectory": [
+        0.0037266204859079236,
+        0.0070637980297627335,
+        0.009451451630867792,
+        0.01785240998801825
+      ],
+      "per_epoch_tau": {
+        "2": 0.9047619047619049,
+        "3": 0.9428571428571428,
+        "4": 0.9428571428571428,
+        "5": 0.9047619047619049
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_001",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004936539935536414,
+        0.005803759217114509,
+        0.002003908337921619,
+        0.00527984258856103
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_002",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004936539935536414,
+        0.005803759217114509,
+        0.002003908337921619,
+        0.00527984258856103
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_003",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004936539935536414,
+        0.005803759217114509,
+        0.002003908337921619,
+        0.00527984258856103
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_004",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004936539935536414,
+        0.005803759217114509,
+        0.002003908337921619,
+        0.00527984258856103
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    },
+    {
+      "benchmark_id": "control_005",
+      "has_drift": false,
+      "injection_epoch": null,
+      "injection_type": null,
+      "architecture": "tabular_resnet",
+      "seed": 999,
+      "detected_epochs_tau": [],
+      "detected_epochs_psi": [],
+      "tau_trajectory": [
+        0.961904761904762,
+        0.961904761904762,
+        0.961904761904762,
+        0.980952380952381
+      ],
+      "psi_trajectory": [
+        0.004936539935536414,
+        0.005803759217114509,
+        0.002003908337921619,
+        0.00527984258856103
+      ],
+      "per_epoch_tau": {
+        "2": 0.961904761904762,
+        "3": 0.961904761904762,
+        "4": 0.961904761904762,
+        "5": 0.980952380952381
+      },
+      "n_critical_moments_tau": 0,
+      "n_detected_psi": 0
+    }
+  ],
+  "errors": [],
+  "n_total": 225,
+  "n_completed": 225,
+  "n_errors": 0
+}

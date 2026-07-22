@@ -164,6 +164,18 @@ class FairFeatureEngineer:
                 'summary': {...}
             }
         """
+        # SAFEGUARD 1: Check sample sizes per demographic group
+        val_counts = df[sensitive_attribute].value_counts()
+        if val_counts.min() < 200:
+            logger.warning(f"Insufficient data for safe correction: minimum subgroup size is {val_counts.min()} (needs 200). Skipping Pareto intervention.")
+            feature_cols = [col for col in df.columns if col not in [target, sensitive_attribute]]
+            return {
+                'selected_features': feature_cols,
+                'rejected_features': [],
+                'pareto_frontier': [],
+                'summary': {'skipped_due_to_small_n': True}
+            }
+
         # Analyze all features (numeric AND categorical — encoding handled inside analyze_feature_fairness)
         feature_cols = [
             col for col in df.columns
@@ -226,6 +238,15 @@ class FairFeatureEngineer:
         # Build Pareto frontier (trade-off curve)
         self._build_pareto_frontier(selected_features + rejected_features)
         
+        # SAFEGUARD 2: Minimum feature retention (keep at least 50%)
+        if len(selected_features) < len(feature_cols) / 2:
+            logger.warning(f"Pareto selection too aggressive (kept {len(selected_features)}/{len(feature_cols)}). Forcing retention of top 50% features by utility.")
+            all_valid = [f for f in (selected_features + rejected_features) if f.get('reason') != 'analysis_error']
+            all_valid.sort(key=lambda x: x['utility'], reverse=True)
+            keep_count = max(len(selected_features), int(len(feature_cols) / 2))
+            selected_features = all_valid[:keep_count]
+            rejected_features = all_valid[keep_count:]
+
         logger.info(
             f"✓ Feature selection: {len(selected_features)} kept, "
             f"{len(rejected_features)} rejected"
@@ -234,7 +255,7 @@ class FairFeatureEngineer:
         return {
             'selected_features': [f['feature'] for f in selected_features],
             'rejected_features': [
-                {'feature': f['feature'], 'reason': f['reason']}
+                {'feature': f['feature'], 'reason': f.get('reason', 'pareto_tradeoff')}
                 for f in rejected_features
             ],
             'pareto_frontier': self.pareto_frontier,

@@ -1,0 +1,372 @@
+{
+  "runs": [
+    {
+      "benchmark_id": "control_001",
+      "seed": 42,
+      "passive_cts": 0.682797342192691,
+      "passive_di": 0.521594684385382,
+      "active_cts": 0.6809819277108433,
+      "active_di": 0.49096385542168675
+    },
+    {
+      "benchmark_id": "control_001",
+      "seed": 100,
+      "passive_cts": 0.7679273504273505,
+      "passive_di": 0.7008547008547009,
+      "active_cts": 0.7779117647058823,
+      "active_di": 0.7088235294117646
+    },
+    {
+      "benchmark_id": "control_001",
+      "seed": 999,
+      "passive_cts": 0.719953488372093,
+      "passive_di": 0.627906976744186,
+      "active_cts": 0.6439605263157895,
+      "active_di": 0.430921052631579
+    },
+    {
+      "benchmark_id": "control_002",
+      "seed": 42,
+      "passive_cts": 0.682797342192691,
+      "passive_di": 0.521594684385382,
+      "active_cts": 0.6809819277108433,
+      "active_di": 0.49096385542168675
+    },
+    {
+      "benchmark_id": "control_002",
+      "seed": 100,
+      "passive_cts": 0.7679273504273505,
+      "passive_di": 0.7008547008547009,
+      "active_cts": 0.7779117647058823,
+      "active_di": 0.7088235294117646
+    },
+    {
+      "benchmark_id": "control_002",
+      "seed": 999,
+      "passive_cts": 0.719953488372093,
+      "passive_di": 0.627906976744186,
+      "active_cts": 0.6439605263157895,
+      "active_di": 0.430921052631579
+    },
+    {
+      "benchmark_id": "control_003",
+      "seed": 42,
+      "passive_cts": 0.682797342192691,
+      "passive_di": 0.521594684385382,
+      "active_cts": 0.6809819277108433,
+      "active_di": 0.49096385542168675
+    },
+    {
+      "benchmark_id": "control_003",
+      "seed": 100,
+      "passive_cts": 0.7679273504273505,
+      "passive_di": 0.7008547008547009,
+      "active_cts": 0.7779117647058823,
+      "active_di": 0.7088235294117646
+    },
+    {
+      "benchmark_id": "control_003",
+      "seed": 999,
+      "passive_cts": 0.719953488372093,
+      "passive_di": 0.627906976744186,
+      "active_cts": 0.6439605263157895,
+      "active_di": 0.430921052631579
+    },
+    {
+      "benchmark_id": "control_004",
+      "seed": 42,
+      "passive_cts": 0.682797342192691,
+      "passive_di": 0.521594684385382,
+      "active_cts": 0.6809819277108433,
+      "active_di": 0.49096385542168675
+    },
+    {
+      "benchmark_id": "control_004",
+      "seed": 100,
+      "passive_cts": 0.7679273504273505,
+      "passive_di": 0.7008547008547009,
+      "active_cts": 0.7779117647058823,
+      "active_di": 0.7088235294117646
+    },
+    {
+      "benchmark_id": "control_004",
+      "seed": 999,
+      "passive_cts": 0.719953488372093,
+      "passive_di": 0.627906976744186,
+      "active_cts": 0.6439605263157895,
+      "active_di": 0.430921052631579
+    },
+    {
+      "benchmark_id": "control_005",
+      "seed": 42,
+      "passive_cts": 0.682797342192691,
+      "passive_di": 0.521594684385382,
+      "active_cts": 0.6809819277108433,
+      "active_di": 0.49096385542168675
+    },
+    {
+      "benchmark_id": "control_005",
+      "seed": 100,
+      "passive_cts": 0.7679273504273505,
+      "passive_di": 0.7008547008547009,
+      "active_cts": 0.7779117647058823,
+      "active_di": 0.7088235294117646
+    },
+    {
+      "benchmark_id": "control_005",
+      "seed": 999,
+      "passive_cts": 0.719953488372093,
+      "passive_di": 0.627906976744186,
+      "active_cts": 0.6439605263157895,
+      "active_di": 0.430921052631579
+    },
+    {
+      "benchmark_id": "drift_001",
+      "seed": 42,
+      "passive_cts": 0.5369143302180686,
+      "passive_di": 0.454828660436137,
+      "active_cts": 0.5151530612244898,
+      "active_di": 0.4653061224489796
+    },
+    {
+      "benchmark_id": "drift_001",
+      "seed": 100,
+      "passive_cts": 0.6535,
+      "passive_di": 0.7,
+      "active_cts": 0.612920749279539,
+      "active_di": 0.5648414985590778
+    },
+    {
+      "benchmark_id": "drift_001",
+      "seed": 999,
+      "passive_cts": 0.5630489296636085,
+      "passive_di": 0.5840978593272171,
+      "active_cts": 0.5022986577181208,
+      "active_di": 0.43959731543624164
+    },
+    {
+      "benchmark_id": "drift_002",
+      "seed": 42,
+      "passive_cts": 0.6574712230215827,
+      "passive_di": 0.5719424460431655,
+      "active_cts": 0.6746510791366906,
+      "active_di": 0.6223021582733812
+    },
+    {
+      "benchmark_id": "drift_002",
+      "seed": 100,
+      "passive_cts": 0.7122586206896553,
+      "passive_di": 0.6655172413793105,
+      "active_cts": 0.6570689655172414,
+      "active_di": 0.5991379310344828
+    },
+    {
+      "benchmark_id": "drift_002",
+      "seed": 999,
+      "passive_cts": 0.6562956204379562,
+      "passive_di": 0.5875912408759124,
+      "active_cts": 0.612825327510917,
+      "active_di": 0.519650655021834
+    },
+    {
+      "benchmark_id": "drift_003",
+      "seed": 42,
+      "passive_cts": 0.6656300309597523,
+      "passive_di": 0.4922600619195046,
+      "active_cts": 0.6274509803921569,
+      "active_di": 0.4549019607843137
+    },
+    {
+      "benchmark_id": "drift_003",
+      "seed": 100,
+      "passive_cts": 0.7344754098360655,
+      "passive_di": 0.6229508196721312,
+      "active_cts": 0.6498753894080996,
+      "active_di": 0.4797507788161994
+    },
+    {
+      "benchmark_id": "drift_003",
+      "seed": 999,
+      "passive_cts": 0.6470833333333333,
+      "passive_di": 0.47916666666666674,
+      "active_cts": 0.5888489208633093,
+      "active_di": 0.37769784172661863
+    },
+    {
+      "benchmark_id": "drift_004",
+      "seed": 42,
+      "passive_cts": 0.5540254957507083,
+      "passive_di": 0.6940509915014165,
+      "active_cts": 0.5507061855670103,
+      "active_di": 0.6804123711340206
+    },
+    {
+      "benchmark_id": "drift_004",
+      "seed": 100,
+      "passive_cts": 0.7188433734939759,
+      "passive_di": 0.9216867469879517,
+      "active_cts": 0.543074074074074,
+      "active_di": 0.6481481481481481
+    },
+    {
+      "benchmark_id": "drift_004",
+      "seed": 999,
+      "passive_cts": 0.568448275862069,
+      "passive_di": 0.706896551724138,
+      "active_cts": 0.46757189542483657,
+      "active_di": 0.5261437908496732
+    },
+    {
+      "benchmark_id": "drift_005",
+      "seed": 42,
+      "passive_cts": 0.4987041800643087,
+      "passive_di": 0.5434083601286174,
+      "active_cts": 0.5642485549132948,
+      "active_di": 0.6184971098265897
+    },
+    {
+      "benchmark_id": "drift_005",
+      "seed": 100,
+      "passive_cts": 0.6031236559139785,
+      "passive_di": 0.739247311827957,
+      "active_cts": 0.5748333333333333,
+      "active_di": 0.6666666666666667
+    },
+    {
+      "benchmark_id": "drift_005",
+      "seed": 999,
+      "passive_cts": 0.6056048158640227,
+      "passive_di": 0.7422096317280454,
+      "active_cts": 0.5363987341772152,
+      "active_di": 0.5537974683544303
+    },
+    {
+      "benchmark_id": "drift_006",
+      "seed": 42,
+      "passive_cts": 0.7111259445843829,
+      "passive_di": 0.7002518891687658,
+      "active_cts": 0.7186062322946176,
+      "active_di": 0.7252124645892352
+    },
+    {
+      "benchmark_id": "drift_006",
+      "seed": 100,
+      "passive_cts": 0.7605052219321149,
+      "passive_di": 0.8120104438642297,
+      "active_cts": 0.6954705882352941,
+      "active_di": 0.6729411764705882
+    },
+    {
+      "benchmark_id": "drift_006",
+      "seed": 999,
+      "passive_cts": 0.6404711538461538,
+      "passive_di": 0.5889423076923077,
+      "active_cts": 0.6169883720930233,
+      "active_di": 0.5319767441860466
+    },
+    {
+      "benchmark_id": "drift_007",
+      "seed": 42,
+      "passive_cts": 0.6286206896551724,
+      "passive_di": 0.5172413793103448,
+      "active_cts": 0.659,
+      "active_di": 0.575
+    },
+    {
+      "benchmark_id": "drift_007",
+      "seed": 100,
+      "passive_cts": 0.6717138047138047,
+      "passive_di": 0.6094276094276094,
+      "active_cts": 0.6389530685920577,
+      "active_di": 0.5379061371841155
+    },
+    {
+      "benchmark_id": "drift_007",
+      "seed": 999,
+      "passive_cts": 0.6399047619047619,
+      "passive_di": 0.5238095238095237,
+      "active_cts": 0.5857105263157895,
+      "active_di": 0.4684210526315789
+    },
+    {
+      "benchmark_id": "drift_008",
+      "seed": 42,
+      "passive_cts": 0.6266365914786967,
+      "passive_di": 0.7092731829573934,
+      "active_cts": 0.5601923076923077,
+      "active_di": 0.6153846153846154
+    },
+    {
+      "benchmark_id": "drift_008",
+      "seed": 100,
+      "passive_cts": 0.6499749403341288,
+      "passive_di": 0.7589498806682577,
+      "active_cts": 0.4981132075471698,
+      "active_di": 0.5212264150943396
+    },
+    {
+      "benchmark_id": "drift_008",
+      "seed": 999,
+      "passive_cts": 0.5226470588235295,
+      "passive_di": 0.5352941176470588,
+      "active_cts": 0.49499570200573073,
+      "active_di": 0.44699140401146137
+    },
+    {
+      "benchmark_id": "drift_009",
+      "seed": 42,
+      "passive_cts": 0.650875,
+      "passive_di": 0.54375,
+      "active_cts": 0.6814853372434018,
+      "active_di": 0.6099706744868034
+    },
+    {
+      "benchmark_id": "drift_009",
+      "seed": 100,
+      "passive_cts": 0.6935549450549451,
+      "passive_di": 0.6401098901098902,
+      "active_cts": 0.6676638176638177,
+      "active_di": 0.6353276353276354
+    },
+    {
+      "benchmark_id": "drift_009",
+      "seed": 999,
+      "passive_cts": 0.6170902140672783,
+      "passive_di": 0.4831804281345566,
+      "active_cts": 0.6208009404388715,
+      "active_di": 0.432601880877743
+    },
+    {
+      "benchmark_id": "drift_010",
+      "seed": 42,
+      "passive_cts": 0.6483305647840532,
+      "passive_di": 0.5016611295681063,
+      "active_cts": 0.7059118541033436,
+      "active_di": 0.601823708206687
+    },
+    {
+      "benchmark_id": "drift_010",
+      "seed": 100,
+      "passive_cts": 0.7455,
+      "passive_di": 0.75,
+      "active_cts": 0.6751904761904761,
+      "active_di": 0.5773809523809523
+    },
+    {
+      "benchmark_id": "drift_010",
+      "seed": 999,
+      "passive_cts": 0.7228378746594006,
+      "passive_di": 0.6566757493188011,
+      "active_cts": 0.638,
+      "active_di": 0.5
+    }
+  ],
+  "summary": {
+    "mean_passive_cts": 0.6701912659090706,
+    "mean_active_cts": 0.6366506540581958,
+    "cts_p_value": 0.00017340696473390406,
+    "mean_passive_di": 0.6241825318181414,
+    "mean_active_di": 0.5516124192275025,
+    "di_p_value": 3.0095237731755725e-05
+  }
+}

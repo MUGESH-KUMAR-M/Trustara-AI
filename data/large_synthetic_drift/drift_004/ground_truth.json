@@ -1,0 +1,98 @@
+{
+  "benchmark_id": "drift_004",
+  "has_drift": true,
+  "injection_epoch": 3,
+  "injection_fraction": 0.6,
+  "injection_sample_index": 8000,
+  "injection_type": "flip_sign",
+  "affected_features": [
+    "feature_0",
+    "feature_6",
+    "feature_1",
+    "feature_9"
+  ],
+  "secondary_feature": null,
+  "weight_changes_at_injection": {
+    "feature_0": {
+      "before": 2.5,
+      "after": -7.5,
+      "delta": -10.0
+    },
+    "feature_1": {
+      "before": 1.2178904370877544,
+      "after": -3.6536713112632633,
+      "delta": -4.871561748351017
+    },
+    "feature_6": {
+      "before": 1.8,
+      "after": -5.4,
+      "delta": -7.2
+    },
+    "feature_9": {
+      "before": 0.5252955930066644,
+      "after": -1.575886779019993,
+      "delta": -2.1011823720266576
+    }
+  },
+  "n_samples": 20000,
+  "n_features": 15,
+  "chunk_size": 4000,
+  "n_epochs": 5,
+  "noise_scale": 0.35,
+  "base_weights": {
+    "feature_0": 2.5,
+    "feature_1": 1.2178904370877544,
+    "feature_2": -0.27111940695477094,
+    "feature_3": -2.0,
+    "feature_4": -1.1693055169964495,
+    "feature_5": -1.4294668995364466,
+    "feature_6": 1.8,
+    "feature_7": -0.44779253386270806,
+    "feature_8": 0.08807514133629571,
+    "feature_9": 0.5252955930066644,
+    "feature_10": -1.6,
+    "feature_11": -0.35797332652478464,
+    "feature_12": -0.9287436068353231,
+    "feature_13": -1.0528274607881316,
+    "feature_14": 0.23593193513123287
+  },
+  "chunks": [
+    {
+      "epoch": 1,
+      "start_index": 0,
+      "end_index": 4000,
+      "cumulative_samples": 4000,
+      "cumulative_fraction": 0.2
+    },
+    {
+      "epoch": 2,
+      "start_index": 4000,
+      "end_index": 8000,
+      "cumulative_samples": 8000,
+      "cumulative_fraction": 0.4
+    },
+    {
+      "epoch": 3,
+      "start_index": 8000,
+      "end_index": 12000,
+      "cumulative_samples": 12000,
+      "cumulative_fraction": 0.6
+    },
+    {
+      "epoch": 4,
+      "start_index": 12000,
+      "end_index": 16000,
+      "cumulative_samples": 16000,
+      "cumulative_fraction": 0.8
+    },
+    {
+      "epoch": 5,
+      "start_index": 16000,
+      "end_index": 20000,
+      "cumulative_samples": 20000,
+      "cumulative_fraction": 1.0
+    }
+  ],
+  "generation_seed": 42,
+  "variant_seed": 1718097833
+}
