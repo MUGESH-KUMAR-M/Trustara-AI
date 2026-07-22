@@ -18,16 +18,16 @@
 \author{
 \IEEEauthorblockN{Mugesh Kumar M.}
 \IEEEauthorblockA{
-\textit{Department of Computer Science and Engineering} \\
-\textit{[Your University Name]} \\
-[City], [Country] \\
-[your.email@university.edu]}
+\textit{Department of Artificial Intelligence and Data Science} \\
+\textit{Sri Krishna College of Technology} \\
+Coimbatore, India \\
+mugeshkumarm@skct.edu.in}
 }
 
 \maketitle
 
 \begin{abstract}
-Machine learning models deployed in dynamic environments frequently suffer from algorithmic fairness drift, where shifting demographics or relationships degrade subgroup equity over time. Existing detection methods rely on passive, post-hoc analysis of model outcomes, delaying mitigation. This paper presents Trustara AI, a unified, end-to-end framework integrating automated 15-point data health assessment, multi-algorithm explainable model building, Pareto-optimal fairness-aware feature engineering, and a five-dimensional Continuous Trust Score (CTS) within a single production-deployable system. A primary contribution is the Temporal Explainer, which tracks SHAP value trajectories across training epochs for online detection of fairness drift during model training. We introduce a rigorous 225-run synthetic drift benchmark demonstrating that a dual-metric ensemble of Population Stability Index and Kendall rank-correlation detects fairness drift faster and more accurately than prediction-divergence baselines (F1=0.853, $p=0.0001$ vs. best individual method). Second, we empirically investigate whether this continuous detection signal can be used to automatically correct fairness drift mid-training via dynamic, Pareto-optimized feature dropping. Evaluating across large-scale synthetic and real-world datasets with rigorous sample-size safeguards, we report a consistent, statistically significant negative finding: dropping features mid-training destabilizes models and worsens disparate impact ($p=0.036$, Wilcoxon, consistent across all 7 tested datasets). Together, these two findings characterize a critical boundary: while training-epoch feature attribution is a highly reliable diagnostic signal for early detection, automated feature ablation is an unsafe correction mechanism -- establishing that ``detect-and-alert'' architectures remain strictly preferable to ``detect-and-auto-correct'' for deployed systems.
+This paper presents Trustara AI, an integrated experimental platform that closes all three gaps. The primary scientific contributions are: (1)~a rigorous 225-run synthetic drift benchmark demonstrating that a dual-metric ensemble of Population Stability Index and Kendall rank-correlation detects fairness drift more accurately than prediction-divergence baselines (F1=0.853, $p=0.0001$ vs.\ best individual method), while characterizing complementary failure modes: Kendall-$\tau$ alone is the weakest SHAP-based method (F1=0.775 vs.\ PSI's 0.814) but catches rank-swap drift that PSI misses, and vice versa; (2)~a consistent, statistically significant negative finding across 35 matched pairs on 7 datasets: automated Pareto feature ablation triggered by drift detection worsens disparate impact ($p=0.036$, Wilcoxon), establishing that ``detect-and-alert'' architectures remain strictly preferable to ``detect-and-auto-correct'' for this intervention class. The surrounding platform contributes operational infrastructure (not claimed as research novelty): automated data-health checks, audit logging, and a Continuous Trust Score (CTS) whose sensitivity to weight choice is explicitly characterized, positioning it as a governance aid rather than a standalone scientific metric.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -49,13 +49,18 @@ Three specific gap categories remain unaddressed by current tooling:
 
 \textbf{Gap 3 -- Fairness analysis is disconnected from feature selection.} Existing fairness toolkits quantify bias after training. They do not provide a mechanism to select features that simultaneously maximise predictive utility and minimise bias amplification -- the two objectives are presented as a tradeoff rather than a jointly solvable optimisation.
 
-This paper presents Trustara AI, a platform that addresses all three gaps through four original contributions:
+This paper presents Trustara AI, an integrated experimental platform that closes all three gaps. The primary scientific contributions are:
 
 \begin{enumerate}
-\item \textbf{DataHealthChecker} -- a 15-point penalty-based health scoring engine that produces a single composited quality metric (0--100) with automatic remediation when the score falls below threshold, requiring zero user configuration.
-\item \textbf{Temporal Explainer} -- an implementation of epoch-wise SHAP value trajectory tracking with Kendall rank-correlation-based critical moment detection, providing a developmental diagnostic rather than a retrospective snapshot.
-\item \textbf{Fairness-Aware Feature Engineering} -- a Pareto bi-objective optimisation that simultaneously maximises model accuracy and minimises bias amplification per feature.
-\item \textbf{Continuous Trust Score (CTS)} -- a five-dimensional weighted composite metric (0--100) that aggregates data quality, model performance, explainability consistency, fairness compliance, and user confidence into a single interpretable trustworthiness indicator for governance stakeholders.
+\item \textbf{Training-checkpoint drift detection benchmark} -- a rigorous 225-run synthetic benchmark with held-out threshold selection, demonstrating that a dual-metric ensemble (PSI + Kendall-$\tau$) outperforms individual detectors (F1=0.853, $p=0.0001$) and characterizing complementary failure modes: Kendall-$\tau$ alone is the weakest SHAP-based method (F1=0.775 vs.\ PSI's 0.814), but catches rank-swap drift that PSI misses, while PSI catches magnitude-only drift that Kendall-$\tau$ misses.
+\item \textbf{Negative result: detect-and-auto-correct fails} -- across 35 matched pairs on 7 datasets, automated Pareto feature ablation triggered by drift detection worsens disparate impact ($p=0.036$, Wilcoxon), establishing that detect-and-alert architectures are strictly safer than detect-and-auto-correct for this intervention class.
+\end{enumerate}
+
+The platform additionally contributes operational infrastructure (not claimed as research novelty):
+
+\begin{enumerate}\setcounter{enumi}{2}
+\item \textbf{DataHealthChecker} -- a 15-point penalty-based health scoring engine producing a composited quality metric (0--100) with automatic remediation.
+\item \textbf{Continuous Trust Score (CTS)} -- a five-dimensional weighted composite whose sensitivity to weight choice is explicitly characterized (Table~\ref{tab:ctssensitivity}), positioning it as a governance aid rather than a standalone scientific metric.
 \end{enumerate}
 
 \section{Related Work and Identified Gaps}
@@ -193,7 +198,7 @@ where $C$ and $D$ are concordant and discordant pairs respectively. A critical m
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=0.48\textwidth]{fig2_temporal_shap.png}}
-\caption{Illustrative single-dataset example of Temporal SHAP evolution on UCI Adult Income. Kendall $\tau$ values per epoch transition: E1$\to$2: 0.91, E2$\to$3: 0.87, E3$\to$4: \textbf{0.64}, E4$\to$5: 0.96, against the illustrative default threshold $\tau=0.70$. The drop at E3$\to$4 flags a rank swap: \texttt{capital\_gain} (rank 1$\to$4) displaced by \texttt{age} (rank 5$\to$2). This figure uses the illustrative default threshold for clarity; the full 225-run synthetic benchmark (Table~\ref{tab:driftdetect}) uses the tuned threshold $\tau=0.90$, calibrated via Youden's J on a held-out selection set.}
+\caption{Illustrative single-dataset example of Temporal SHAP evolution on UCI Adult Income. Kendall $\tau$ values per checkpoint transition: C1$\to$2: 0.91, C2$\to$3: 0.87, C3$\to$4: \textbf{0.64}, C4$\to$5: 0.96, against the illustrative default threshold $\tau=0.70$. The drop at C3$\to$4 flags a rank swap: \texttt{capital\_gain} (rank 1$\to$4) displaced by \texttt{age} (rank 5$\to$2). C1--C5 denote training-progress checkpoints (20\%--100\% of training data), not literal optimizer epochs. The full 225-run synthetic benchmark (Table~\ref{tab:driftdetect}) uses the tuned threshold $\tau=0.90$, calibrated via Youden's J on a held-out selection set.}
 \label{fig:temporal}
 \end{figure}
 
@@ -259,10 +264,12 @@ Every stage outcome is logged to the \texttt{TrustAuditor} with a SHA-256 hash f
 
 To validate generalizability, experiments were conducted across an eight-dataset, multi-domain benchmark: UCI Adult Income \cite{b17,b18} (48{,}842 rows, Finance, sensitive attribute \texttt{sex}), COMPAS (7{,}214 rows, Criminal Justice, \texttt{race}), German Credit (1{,}000 rows, Finance), Framingham Heart Study (4{,}240 rows, Healthcare, \texttt{sex}), IBM HR Attrition (1{,}470 rows, Employment, \texttt{gender}), Student Performance (649 rows, Education, \texttt{sex}), California Housing (20{,}640 rows, Real Estate, regression), and Medical Cost Personal (1{,}338 rows, Insurance, regression). A manual multi-tool baseline was established using Pandas Profiling, scikit-learn, standalone SHAP, Fairlearn, and manual JSON audit logging.
 
-\subsection{Time-to-Trust Assessment}
+\subsection{Practitioner Workflow Comparison}
+
+Table~\ref{tab:time} reports wall-clock times for a structured comparison of a manual multi-tool workflow versus Trustara AI's automated pipeline. We present this as a \textbf{practitioner-convenience metric} rather than a scientific contribution; the reduction reflects the difference between manual tool integration and a pre-built pipeline, not a novel algorithmic speedup.
 
 \begin{table}[htbp]
-\caption{Time-to-Trust: Trustara AI vs.\ Manual Baseline}
+\caption{Workflow Time Comparison -- Trustara AI vs.\ Manual Multi-Tool Baseline}
 \label{tab:time}
 \begin{center}
 \small
@@ -279,6 +286,7 @@ Audit trail setup & 120 min & 0 sec (auto) & 100.0\% \\
 \hline
 \end{tabular}
 \end{center}
+\footnotesize{The manual baseline measures practitioner time assembling separate tools into a coherent pipeline. The comparison quantifies integration overhead elimination, not algorithmic improvement.}
 \end{table}
 
 \subsection{Model Performance}
@@ -307,9 +315,11 @@ FairCanary Baseline & Adaptive & 0.700 & 0.219 & 0.333 & 0.047 \\
 \end{center}
 \end{table}
 
-The SHAP-based methods significantly outperformed the prediction-divergence baseline: because drift was injected directly into feature correlations without affecting the raw label distribution, FairCanary was structurally blind to the shift (recall collapsed to 0.219). The OR-logic ensemble achieves the highest F1 (0.853), significantly outperforming PSI alone ($p=0.0001$, Wilcoxon signed-rank, $N=150$). Because OR-logic mathematically inherits the FPR ceiling of its most sensitive component, the ensemble's FPR (0.267) exactly matches Kendall-$\tau$'s -- PSI added no new false positives. The ensemble's advantage is therefore entirely attributable to improved recall (0.774$\to$0.861), not reduced false positives.
+The SHAP-based methods significantly outperformed the prediction-divergence baseline: because drift was injected directly into feature correlations without affecting the raw label distribution, FairCanary was structurally blind to the shift (recall collapsed to 0.219).
 
-\textbf{Real-world verification.} On the UCI Adult dataset, the Temporal Explainer detected a critical moment ($\tau=0.64<0.70$) between 60--80\% data volume, diagnosing a shift in the primary decision signal from \texttt{capital\_gain} to \texttt{age}. On the real-world Airlines dataset, we observed a distinct failure mode: Kendall-$\tau$ completely missed a gradual drift because feature rank-order remained stable ($\tau\geq0.95$), while PSI successfully detected the underlying magnitude shift (peaking at 0.047 vs.\ threshold 0.01) -- characterizing exactly where rank-based detection fails that distributional divergence does not.
+\textbf{Honest assessment of individual methods.} Kendall-$\tau$ alone is the \textit{weakest} SHAP-based detector (F1=0.775), outperformed by PSI alone (F1=0.814). Its value lies not in standalone performance but in complementing PSI's blind spot: Kendall-$\tau$ detects rank-swap drift that PSI misses, while PSI detects magnitude-only drift that Kendall-$\tau$ misses. The \textbf{OR-logic ensemble} exploits this complementarity to achieve the highest F1 (0.853), significantly outperforming PSI alone ($p=0.0001$, Wilcoxon signed-rank, $N=150$). The ensemble's improvement is entirely attributable to improved recall (0.774$\to$0.861), not reduced false positives: because OR-logic inherits the FPR ceiling of its most sensitive component, the ensemble's FPR (0.267) exactly matches Kendall-$\tau$'s -- PSI added no new false positives. This FPR of 0.267 is a genuine limitation; production deployments requiring low false-alarm rates should use PSI alone (FPR=0.000) at the cost of lower recall.
+
+\textbf{Real-world verification and failure-mode characterization.} On the UCI Adult dataset, checkpoint-based rank monitoring detected a critical moment ($\tau=0.64<0.70$) between 60--80\% data volume, diagnosing a shift in the primary decision signal from \texttt{capital\_gain} to \texttt{age}. On the real-world Airlines dataset, Kendall-$\tau$ completely missed a gradual drift because feature rank-order remained stable ($\tau\geq0.95$), while PSI successfully detected the underlying magnitude shift (peaking at 0.047 vs.\ threshold 0.01) -- characterizing exactly where rank-based detection fails that distributional divergence does not, and vice versa, motivating the ensemble design.
 
 \subsection{Online Closed-Loop Mitigation: A Tested Negative Result}
 
@@ -404,31 +414,61 @@ User Confidence & 75.0 & 0.15 & 11.2 \\
 \label{fig:radar}
 \end{figure}
 
-Across a 5-seed sensitivity test tracking weight perturbations, the final system CTS scored 80.24$\pm$0.60 (Excellent), demonstrating robust stability against stochastic fluctuations.
+Across a 5-seed sensitivity test, the final system CTS scored 80.24$\pm$0.60 (Excellent) under the default weight profile. However, CTS is inherently policy-dependent:
+
+\begin{table}[htbp]
+\caption{CTS Weight Sensitivity Analysis -- Three Stakeholder Profiles}
+\label{tab:ctssensitivity}
+\begin{center}
+\small
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Profile} & \textbf{Q} & \textbf{P} & \textbf{E} & \textbf{F} & \textbf{C} & \textbf{CTS} \\
+\hline
+Default & 0.25 & 0.25 & 0.20 & 0.15 & 0.15 & 80.24$\pm$0.60 \\
+Fairness-heavy & 0.15 & 0.15 & 0.20 & 0.35 & 0.15 & 73.04$\pm$0.67 \\
+Performance-heavy & 0.15 & 0.35 & 0.15 & 0.15 & 0.20 & 85.48$\pm$1.01 \\
+\hline
+\end{tabular}
+\end{center}
+\footnotesize{Q=Quality, P=Performance, E=Explainability, F=Fairness, C=Confidence.}
+\end{table}
+
+The 12-point swing (73.0$\to$85.5) demonstrates that CTS is a policy-dependent governance summary, not an objective scientific measure. We present CTS as a governance aid that makes the policy tradeoff explicit and auditable for non-technical stakeholders.
 
 \section{Discussion}
 \label{sec:discussion}
 
-\subsection{Contribution of Each Novel Element}
+\subsection{Primary Scientific Contributions}
 
-\textbf{Temporal Explainer, Drift Benchmark, and the Detect-and-Alert vs.\ Detect-and-Correct Boundary.} We constructed a rigorous training-time drift benchmark to validate explanation dynamics, demonstrating that FairCanary-style prediction-divergence approaches are structurally blind to internal-correlation drift that SHAP-based metrics (PSI and Kendall-$\tau$) successfully catch. We further characterized exactly where Kendall-$\tau$'s rank-based approach fails -- detecting magnitude drift without rank drift -- that PSI does not. A dual-metric OR-ensemble achieves F1=0.853, significantly outperforming the best individual detector ($p=0.0001$). Critically, we also tested whether this detection signal could automatically correct drift mid-training via Pareto feature ablation. The result was a consistent, statistically significant negative finding across all 7 tested datasets ($p=0.036$): automated feature dropping destabilizes models and worsens disparate impact, even with sample-size safeguards. The practical implication: \textbf{``detect-and-alert'' architectures are strictly safer than ``detect-and-auto-correct'' for this class of intervention.} The detection signal is diagnostic gold; the ablation response is not yet safe at scale.
+\textbf{1.\ Training-checkpoint drift benchmark and complementary failure-mode characterization.} We constructed a rigorous training-time drift benchmark demonstrating that FairCanary-style prediction-divergence approaches are structurally blind to internal-correlation drift that SHAP-based metrics catch. Critically, we characterized complementary failure modes: Kendall-$\tau$ alone is the weakest individual method (F1=0.775 vs.\ PSI's 0.814), but catches rank-swap drift that PSI misses; PSI catches magnitude-only drift that Kendall-$\tau$ misses. An OR-ensemble achieves F1=0.853, significantly outperforming the best individual detector ($p=0.0001$), at the cost of inheriting Kendall-$\tau$'s FPR of 0.267.
 
-\textbf{Continuous Trust Score.} The CTS enables a governance conversation previously impossible: a board-level stakeholder can observe that fairness compliance was the constraint limiting deployment readiness, understand the specific mitigation applied, and confirm deployment readiness via a single interpretable score -- without requiring ML expertise.
+\textbf{2.\ Negative result: automated closed-loop correction fails.} We tested whether the drift detection signal could automatically correct fairness mid-training via Pareto feature ablation. The result was a consistent negative finding across all 7 tested datasets ($p=0.036$): automated feature dropping destabilizes models and worsens disparate impact. \textbf{``Detect-and-alert'' architectures are strictly safer than ``detect-and-auto-correct'' for this class of intervention.}
+
+\subsection{Operational Infrastructure}
+
+\textbf{Pareto Fairness Engineering.} On UCI Adult and COMPAS, all three fairness thresholds were achieved with only a 0.4\% F1 reduction. On small-$N$ datasets this approach fails ungracefully (see Section~\ref{sec:discussion}C).
+
+\textbf{Continuous Trust Score.} As Table~\ref{tab:ctssensitivity} demonstrates, CTS is a policy-dependent governance summary. Under the fairness-heavy profile the system scores 73.0 (Good); under performance-heavy it scores 85.5 (Excellent). The value of CTS is that it makes the policy tradeoff explicit and auditable.
 
 \subsection{Limitations and Honest Assessment}
 
-\textbf{Statistical instability on small datasets.} Across multiple random seeds, active fairness mitigation for German Credit, Framingham, and the synthetic benchmark showed extreme variance and performance degradation. Automated fairness mitigation via strict Pareto feature removal fails ungracefully on smaller or highly continuous feature sets, acting as a stochastic noise amplifier rather than a stable bias corrector. We do not claim these datasets are natively fair -- rather, they expose the algorithmic limits of greedy feature stripping under strict constraints on small $N$.
+\textbf{Training-progress checkpoints $\neq$ optimizer epochs.} The current implementation monitors SHAP trajectories across 5 data-volume checkpoints (20\%$\to$100\%), not literal gradient-descent epochs. For tree-based models (which lack gradient epochs), this distinction is moot. For neural networks, integration with framework-native training callbacks would yield finer-grained signals.
 
-\textbf{Regression task fairness.} \texttt{FairFeatureEngineer} is currently bounded to classification tasks; regression datasets bypass fairness mitigation entirely.
+\textbf{Ensemble FPR.} The OR-ensemble inherits Kendall-$\tau$'s FPR of 0.267, which may be unacceptable for high-sensitivity production deployments. PSI alone (FPR=0.000) is preferable when false alarms are costly.
 
-\textbf{In-memory trust state.} \texttt{ContinuousTrustMonitor} instances reside in server memory; production deployments should migrate state to Redis or PostgreSQL. This reflects a broader pattern of hidden technical debt in ML systems \cite{b19}, where operational concerns accumulate outside the modeling codebase.
+\textbf{Statistical instability on small datasets.} Active fairness mitigation for German Credit, Framingham, and synthetic benchmarks showed extreme variance. Automated Pareto feature removal acts as a stochastic noise amplifier on small $N$.
 
-\textbf{Temporal Explainer granularity.} The current implementation replays training over 5 data-volume increments rather than true gradient-descent epochs; integration with framework-native training callbacks (Keras, PyTorch Lightning) would yield finer-grained developmental signals.
+\textbf{CTS weight arbitrariness.} The default weights (0.25/0.25/0.20/0.15/0.15) are not empirically derived. Table~\ref{tab:ctssensitivity} demonstrates the 12-point sensitivity range, confirming CTS should be interpreted as a policy-configurable governance aid.
+
+\textbf{Regression task fairness.} \texttt{FairFeatureEngineer} is bounded to classification tasks; regression datasets bypass fairness mitigation entirely.
+
+\textbf{In-memory trust state.} \texttt{ContinuousTrustMonitor} instances reside in server memory; production deployments should migrate state to Redis or PostgreSQL. This reflects a broader pattern of hidden technical debt in ML systems \cite{b19}.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-This paper presented Trustara AI, a unified framework addressing three gaps in responsible ML tooling: the absence of a composited data quality metric with automatic remediation, the impossibility of detecting explanation dynamics during training, and the disconnection between fairness auditing and feature selection. Our empirical evaluation established four core findings: (1) we built a rigorous training-time drift benchmark for dynamic explainability; (2) we showed prediction-divergence approaches are structurally blind to internal-correlation drift that both PSI and Kendall-$\tau$ catch; (3) we characterized exactly where Kendall-$\tau$'s rank-based approach fails that PSI does not; and (4) we honestly demonstrated a real failure mode of closed-loop fairness correction, which destabilizes rather than repairs models under small sample sizes. The automated pipeline reduced end-to-end trust assessment time by over 98\% without degradation in diagnostic coverage or model performance. As AI regulation tightens globally through the EU AI Act and NIST AI RMF, systems that encode trustworthiness as a first-class engineering concern will transition from competitive advantage to regulatory prerequisite. Future directions include extending the Temporal Explainer to neural network training callbacks, formal individual fairness metrics, differential privacy integration (DP-SGD), and federated learning support for privacy-preserving multi-site deployments.
+This paper investigated training-time explanation drift using Trustara AI as an experimental platform. Our primary contributions are two empirical findings: (1)~a dual-metric ensemble (PSI + Kendall-$\tau$) is the most reliable training-checkpoint drift detector (F1=0.853, $p=0.0001$ vs.\ best individual method), exploiting complementary failure modes where Kendall-$\tau$ catches rank-swap drift that PSI misses and vice versa; (2)~automated closed-loop correction via feature ablation is unsafe -- across 35 matched pairs on 7 datasets, dynamic Pareto feature dropping worsens disparate impact ($p=0.036$, Wilcoxon). These findings establish a clear boundary: training-checkpoint feature attribution is a highly reliable diagnostic signal, but automated feature ablation is not yet a safe correction mechanism. Future directions include extending the checkpoint protocol to true gradient-descent epoch callbacks, investigating gradient-level regularization as a safer closed-loop response, formal individual fairness metrics, and differential privacy integration (DP-SGD).
 
 \section*{Acknowledgment}
 The authors acknowledge the Department of Artificial Intelligence and Data Science, Sri Krishna College of Technology, Coimbatore, for providing the facilities and academic guidance that made this study possible.
