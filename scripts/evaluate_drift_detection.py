@@ -21,12 +21,7 @@ RESULTS_DIR = ROOT / "results"
 OUTPUT_DIR = ROOT / "results"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# Dataset split
-SELECTION_SET = {"drift_001", "drift_002", "drift_003", "control_001", "control_002"}
-HELDOUT_SET = {
-    "drift_004", "drift_005", "drift_006", "drift_007", "drift_008", "drift_009", "drift_010",
-    "control_003", "control_004", "control_005"
-}
+# Dataset split logic will be dynamic via GroupShuffleSplit in main()
 
 # Sweep ranges
 TAU_THRESHOLDS = [round(t, 2) for t in np.arange(0.10, 0.96, 0.05)]
@@ -127,26 +122,40 @@ def compute_fpr(results: List[Dict], threshold: float, key: str) -> float:
     return fp / len(neg_controls)
 
 def wilcoxon_comparison(results: List[Dict], tau_thresh: float, psi_thresh: float) -> Dict:
-    """Paired Wilcoxon signed-rank test on held-out set."""
+    """Paired Wilcoxon signed-rank test on held-out set (per-stream aggregate)."""
+    from collections import defaultdict
+    stream_results = defaultdict(list)
+    for r in results:
+        stream_results[r["benchmark_id"]].append(r)
+        
     tau_f1_scores = []
     psi_f1_scores = []
     fc_f1_scores = []
 
-    for r in results:
-        detected_tau = [int(ep) for ep, tv in r.get("per_epoch_tau", {}).items() if tv < tau_thresh]
-        detected_psi = [i + 2 for i, psi_val in enumerate(r.get("psi_trajectory", [])) if psi_val > psi_thresh]
-        detected_fc = r.get("detected_epochs_faircanary", [])
+    for stream_id, runs in stream_results.items():
+        stream_tau_f1s = []
+        stream_psi_f1s = []
+        stream_fc_f1s = []
+        
+        for r in runs:
+            detected_tau = [int(ep) for ep, tv in r.get("per_epoch_tau", {}).items() if tv < tau_thresh]
+            detected_psi = [i + 2 for i, psi_val in enumerate(r.get("psi_trajectory", [])) if psi_val > psi_thresh]
+            detected_fc = r.get("detected_epochs_faircanary", [])
 
-        def run_f1(detected):
-            is_tp, is_fp, is_fn = evaluate_run(r["has_drift"], r["injection_epoch"], detected)
-            tp = int(is_tp); fp = int(is_fp); fn = int(is_fn)
-            p = tp / (tp + fp) if (tp + fp) > 0 else 1.0 if tp > 0 else 0.0
-            rec = tp / (tp + fn) if (tp + fn) > 0 else 1.0 if tp > 0 else 0.0
-            return 2 * p * rec / (p + rec) if (p + rec) > 0 else 0.0
+            def run_f1(detected, r_data=r):
+                is_tp, is_fp, is_fn = evaluate_run(r_data["has_drift"], r_data["injection_epoch"], detected)
+                tp = int(is_tp); fp = int(is_fp); fn = int(is_fn)
+                p = tp / (tp + fp) if (tp + fp) > 0 else 1.0 if tp > 0 else 0.0
+                rec = tp / (tp + fn) if (tp + fn) > 0 else 1.0 if tp > 0 else 0.0
+                return 2 * p * rec / (p + rec) if (p + rec) > 0 else 0.0
 
-        tau_f1_scores.append(run_f1(detected_tau))
-        psi_f1_scores.append(run_f1(detected_psi))
-        fc_f1_scores.append(run_f1(detected_fc))
+            stream_tau_f1s.append(run_f1(detected_tau))
+            stream_psi_f1s.append(run_f1(detected_psi))
+            stream_fc_f1s.append(run_f1(detected_fc))
+            
+        tau_f1_scores.append(np.mean(stream_tau_f1s))
+        psi_f1_scores.append(np.mean(stream_psi_f1s))
+        fc_f1_scores.append(np.mean(stream_fc_f1s))
 
     tau_arr = np.array(tau_f1_scores)
     psi_arr = np.array(psi_f1_scores)
@@ -186,8 +195,14 @@ def wilcoxon_comparison(results: List[Dict], tau_thresh: float, psi_thresh: floa
 def main():
     results, config = load_raw_results()
     
-    sel_results = [r for r in results if r["benchmark_id"] in SELECTION_SET]
-    held_results = [r for r in results if r["benchmark_id"] in HELDOUT_SET]
+    from sklearn.model_selection import GroupShuffleSplit
+    gss = GroupShuffleSplit(n_splits=1, test_size=10/15, random_state=42)
+    X = np.zeros(len(results))
+    groups = [r["benchmark_id"] for r in results]
+    
+    sel_idx, held_idx = next(gss.split(X, groups=groups))
+    sel_results = [results[i] for i in sel_idx]
+    held_results = [results[i] for i in held_idx]
 
     print(f"Total Runs: {len(results)}")
     print(f"Selection Set (Tuning): {len(sel_results)} runs")
