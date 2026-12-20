@@ -4,7 +4,7 @@ Detect bias in data and model predictions
 
 import pandas as pd
 import numpy as np
-from typing import Dict, List
+from typing import Dict
 
 
 class BiasDetector:

@@ -18,8 +18,7 @@ from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from sklearn.linear_model import LogisticRegression, LinearRegression, Ridge
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
-    mean_squared_error, r2_score, mean_absolute_error,
-    confusion_matrix, classification_report
+    mean_squared_error, r2_score, mean_absolute_error
 )
 import shap
 import warnings
@@ -312,7 +311,7 @@ class ExplainableModelBuilder:
         cw = 'balanced' if min_class_ratio < 0.20 else None
         
         if cw:
-            logger.info(f"High class imbalance detected (minority class < 20%). Using class_weight='balanced'.")
+            logger.info("High class imbalance detected (minority class < 20%). Using class_weight='balanced'.")
         
         if self.problem_type == 'classification':
             models = {

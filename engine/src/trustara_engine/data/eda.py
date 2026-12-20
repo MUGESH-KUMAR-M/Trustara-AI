@@ -6,7 +6,7 @@ Features: Natural language queries, auto-insights, interactive visualizations
 
 import pandas as pd
 import numpy as np
-from typing import Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Awaitable, Callable, Dict, List, Optional
 from scipy import stats
 import warnings
 warnings.filterwarnings('ignore')
@@ -294,7 +294,6 @@ class SmartEDAEngine:
             cat_features = [col for col in self.df.select_dtypes(include=['object', 'category', 'string']).columns 
                            if col != target_col]
             
-            from sklearn.feature_selection import chi2
             from sklearn.preprocessing import LabelEncoder
             
             le = LabelEncoder()
@@ -445,7 +444,7 @@ class SmartEDAEngine:
         if anomalies:
             self.insights.append("  • Investigate and handle outliers")
         if drivers:
-            self.insights.append(f"  • Focus feature engineering on top drivers")
+            self.insights.append("  • Focus feature engineering on top drivers")
     
     async def ask_question(self, question: str, llm: Optional[LLM] = None) -> str:
         """
@@ -678,7 +677,7 @@ class SmartEDAEngine:
             
             response = f"Distribution of {target_col} (categorical):\n"
             response += f"  Unique values: {len(value_counts)}\n"
-            response += f"  Most common:\n"
+            response += "  Most common:\n"
             for i, (val, count) in enumerate(value_counts.head(5).items(), 1):
                 pct = (count / len(self.df)) * 100
                 response += f"    {i}. {val}: {count} ({pct:.1f}%)\n"
@@ -783,16 +782,16 @@ class SmartEDAEngine:
     def _answer_summary_question(self) -> str:
         """Answer general summary questions"""
         
-        response = f"Dataset Overview:\n"
+        response = "Dataset Overview:\n"
         response += f"  Shape: {self.df.shape[0]:,} rows × {self.df.shape[1]} columns\n"
         response += f"  Memory: {self.df.memory_usage(deep=True).sum() / 1024**2:.2f} MB\n\n"
         
-        response += f"Column Types:\n"
+        response += "Column Types:\n"
         response += f"  Numeric: {len(self.df.select_dtypes(include=[np.number]).columns)}\n"
         response += f"  Categorical: {len(self.df.select_dtypes(include=['object', 'category', 'string']).columns)}\n"
         response += f"  DateTime: {len(self.df.select_dtypes(include=['datetime64']).columns)}\n\n"
         
-        response += f"Data Quality:\n"
+        response += "Data Quality:\n"
         missing_pct = (self.df.isnull().sum().sum() / self.df.size) * 100
         response += f"  Missing values: {missing_pct:.2f}%\n"
         duplicate_pct = (self.df.duplicated().sum() / len(self.df)) * 100

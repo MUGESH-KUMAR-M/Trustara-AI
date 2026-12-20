@@ -6,7 +6,7 @@ INNOVATION: Understand how model decisions change during training
 import numpy as np
 import pandas as pd
 import random
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 from datetime import datetime
 import shap
 from scipy.stats import kendalltau
@@ -314,7 +314,7 @@ class TemporalExplainer:
         removed = set(old_features) - set(new_features)
         added = set(new_features) - set(old_features)
         
-        desc = f"Model shifted focus: "
+        desc = "Model shifted focus: "
         
         if removed:
             desc += f"Reduced reliance on {', '.join(removed)}. "

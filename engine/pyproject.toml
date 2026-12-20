@@ -27,3 +27,22 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy modules carried over from backend/src (M3-01). New engine code (api.py,
+# models/adapters.py, …) is linted strictly; these are rewritten as the policy
+# layer replaces them (M4). Note: some seed the global RNG at import — the core
+# API in api.py never relies on that.
+"src/trustara_engine/data/eda.py" = ["E402", "E722", "F841", "E701"]
+"src/trustara_engine/data/health.py" = ["E402", "E722", "F841", "E701"]
+"src/trustara_engine/models/automl.py" = ["E402", "E722", "F841", "E701"]
+"src/trustara_engine/fairness/features.py" = ["E402", "E722", "F841", "E701"]
+"src/trustara_engine/fairness/pareto.py" = ["E402", "E722", "F841", "E701"]
+"src/trustara_engine/trust/score.py" = ["E402", "E722", "F841", "E701"]

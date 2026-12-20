@@ -5,10 +5,8 @@ Addresses: "80% of time spent cleaning data" problem
 
 import pandas as pd
 import numpy as np
-from typing import Dict, List, Tuple
-import warnings
+from typing import Dict, List
 from scipy import stats
-from sklearn.preprocessing import StandardScaler
 from trustara_engine.serialization import to_json_serializable
 
 
@@ -498,11 +496,11 @@ class DataHealthChecker:
         
         print(f"\nOverall Health Score: {score}/100 {status}")
         
-        print(f"\n📈 Dataset Overview:")
+        print("\n📈 Dataset Overview:")
         print(f"  Rows: {self.health_report['schema']['total_rows']:,}")
         print(f"  Columns: {self.health_report['schema']['total_columns']}")
         
-        print(f"\n🔍 Issues Detected:")
+        print("\n🔍 Issues Detected:")
         print(f"  Missing Values: {self.health_report['missing_values']['columns_with_missing']} columns affected")
         print(f"  Outliers: {self.health_report['outliers']['columns_with_outliers']} columns with outliers")
         print(f"  Duplicates: {self.health_report['duplicates']['count']} rows")

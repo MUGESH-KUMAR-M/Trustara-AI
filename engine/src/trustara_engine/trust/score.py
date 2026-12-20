@@ -6,7 +6,6 @@ Combines 5 dimensions into unified 0-100 score
 import numpy as np
 from typing import Dict, List, Optional, Tuple
 from datetime import datetime
-import pandas as pd
 
 
 class TrustCalculator:

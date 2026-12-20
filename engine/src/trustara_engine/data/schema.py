@@ -3,7 +3,7 @@ Validate data schema and types
 """
 
 import pandas as pd
-from typing import Dict, List
+from typing import Dict
 
 
 class SchemaValidator:

@@ -53,6 +53,8 @@ jobs:
         run: mypy
       - name: Migrations apply to an empty database
         run: alembic upgrade head
+      - name: Engine lint
+        run: ruff check ../engine/src ../engine/tests --config ../engine/pyproject.toml
       - name: Engine tests (purity, determinism, adapters)
         run: pytest -q ../engine/tests
       - name: Tests (including the live-database end-to-end flow)

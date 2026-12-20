@@ -10,9 +10,7 @@ import random
 SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
-from typing import Dict, List, Tuple, Optional
-from sklearn.metrics import accuracy_score, f1_score
-from sklearn.model_selection import train_test_split
+from typing import Dict, List
 from sklearn.preprocessing import LabelEncoder
 import logging
 from trustara_engine.fairness.pareto import ParetoOptimizer
