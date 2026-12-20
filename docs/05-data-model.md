@@ -86,6 +86,8 @@ erDiagram
 **api_keys**: id, org_id, created_by FK users, name, prefix text (first 12 chars, shown in the UI), secret_hash bytea UNIQUE, scopes text[] NOT NULL, last_used_at, expires_at, revoked_at.
 
 ### 3.2 Projects, data, models
+> Implementation note (M3-05, 2026-12-20): the tables in §3.2 and jobs/usage/alerts/data_keys live in Postgres schema `core` (`core.projects`, …) so they coexist with the legacy `public` tables until M3-08. `model_versions.format` uses `lightgbm_text` (matches the engine adapter names).
+
 **projects**: id, org_id, name, description, created_by, created_at, updated_at, archived_at. UNIQUE `(org_id, name) WHERE archived_at IS NULL`.
 
 **datasets**
