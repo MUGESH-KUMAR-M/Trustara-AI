@@ -26,7 +26,8 @@ def main() -> int:
     bad = [
         f"{p['Name']} {p['Version']}: {p['License'].splitlines()[0][:80]}"
         for p in packages
-        if p["Name"] not in DEV_ONLY and not ALLOWED.search(p["License"])
+        if p["Name"] not in DEV_ONLY and not p["Name"].startswith("trustara-")   # first-party
+        and not ALLOWED.search(p["License"])
     ]
     if bad:
         sys.stderr.write("Dependencies outside the licence allowlist:\n  " + "\n  ".join(bad) + "\n")

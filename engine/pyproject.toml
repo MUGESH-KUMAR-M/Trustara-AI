@@ -40,9 +40,9 @@ select = ["E4", "E7", "E9", "F"]
 # models/adapters.py, …) is linted strictly; these are rewritten as the policy
 # layer replaces them (M4). Note: some seed the global RNG at import — the core
 # API in api.py never relies on that.
-"src/trustara_engine/data/eda.py" = ["E402", "E722", "F841", "E701"]
-"src/trustara_engine/data/health.py" = ["E402", "E722", "F841", "E701"]
-"src/trustara_engine/models/automl.py" = ["E402", "E722", "F841", "E701"]
-"src/trustara_engine/fairness/features.py" = ["E402", "E722", "F841", "E701"]
-"src/trustara_engine/fairness/pareto.py" = ["E402", "E722", "F841", "E701"]
-"src/trustara_engine/trust/score.py" = ["E402", "E722", "F841", "E701"]
+"**/trustara_engine/data/eda.py" = ["E402", "E722", "F841", "E701"]
+"**/trustara_engine/data/health.py" = ["E402", "E722", "F841", "E701"]
+"**/trustara_engine/models/automl.py" = ["E402", "E722", "F841", "E701"]
+"**/trustara_engine/fairness/features.py" = ["E402", "E722", "F841", "E701"]
+"**/trustara_engine/fairness/pareto.py" = ["E402", "E722", "F841", "E701"]
+"**/trustara_engine/trust/score.py" = ["E402", "E722", "F841", "E701"]
