@@ -69,7 +69,7 @@ if ($CodeUpdate) {
     Write-Host "Frontend image built OK" -ForegroundColor Green
 
     Write-Step "Building Backend  →  $BACKEND_IMAGE"
-    docker build --no-cache -t $BACKEND_IMAGE "$ROOT\backend"
+    docker build --no-cache -t $BACKEND_IMAGE -f "$ROOT\backend\Dockerfile" "$ROOT"
     if ($LASTEXITCODE -ne 0) { Write-Host "Backend build FAILED" -ForegroundColor Red; exit 1 }
     Write-Host "Backend image built OK" -ForegroundColor Green
 
@@ -119,7 +119,7 @@ if ($RedeployFrontend -or $AzureRedeploy) {
     Write-Host "Frontend image built OK" -ForegroundColor Green
 
     Write-Step "Building Backend  →  $BACKEND_IMAGE"
-    docker build --no-cache -t $BACKEND_IMAGE "$ROOT\backend"
+    docker build --no-cache -t $BACKEND_IMAGE -f "$ROOT\backend\Dockerfile" "$ROOT"
     if ($LASTEXITCODE -ne 0) { Write-Host "Backend build FAILED" -ForegroundColor Red; exit 1 }
     Write-Host "Backend image built OK" -ForegroundColor Green
 
@@ -188,8 +188,8 @@ Write-Host "Docker OK  |  kubectl context: $k8sContext" -ForegroundColor Green
 
 # ── BUILD DOCKER IMAGES ──────────────────────────────────────────
 Write-Step "Building Backend Docker image  →  trustai-backend:latest"
-Set-Location "$ROOT\backend"
-docker build -t trustai-backend:latest .
+Set-Location "$ROOT"
+docker build -t trustai-backend:latest -f backend\Dockerfile .
 if ($LASTEXITCODE -ne 0) { Write-Host "Backend build FAILED" -ForegroundColor Red; exit 1 }
 Write-Host "Backend image built OK" -ForegroundColor Green
 

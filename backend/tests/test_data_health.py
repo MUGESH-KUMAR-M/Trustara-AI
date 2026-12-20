@@ -7,7 +7,7 @@ import pandas as pd
 import numpy as np
 
 
-from src.core.data_health_checker import DataHealthChecker
+from trustara_engine.data.health import DataHealthChecker
 
 
 @pytest.fixture

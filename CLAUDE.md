@@ -53,7 +53,11 @@ make check PYTHON=path/to/python           # green as of 2026-12-20
 make openapi                               # regenerate backend/openapi/v1.yaml (CI fails if stale)
 make migrate                               # alembic upgrade head (the API also runs it at startup)
 
-# Backend (from backend/) — package is app/ (legacy /api routes in app/api/legacy/); src/ moves to engine/ in M3
+# Engine (engine/) — `trustara-engine`: pure, seeded analytics. No web/DB/network/app imports (engine/tests/test_purity.py)
+pip install -e engine && pytest -q engine/tests
+
+# Backend (from backend/) — package is app/ (legacy /api routes in app/api/legacy/). backend/src/ only holds
+# research-only modules and aliases to the engine so scripts/ reproduce unchanged; product code never imports src.
 pip install -r requirements-dev.txt        # Linux: conda create -n trustai python=3.11 first
 pytest -q                                  # 132 pass, 24 skip without a DB (2026-12-20)
 DATABASE_URL=postgresql+asyncpg://trustai@localhost:5433/trustai_test pytest -q   # + live-DB e2e and identity suites (155 pass)

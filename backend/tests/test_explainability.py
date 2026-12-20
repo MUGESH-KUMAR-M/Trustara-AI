@@ -7,7 +7,7 @@ import pandas as pd
 import numpy as np
 
 
-from src.core.explainable_model_builder import ExplainableModelBuilder
+from trustara_engine.models.automl import ExplainableModelBuilder
 
 
 @pytest.fixture

@@ -14,8 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python deps into a prefix so we can copy cleanly
-COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+# Build context: repository root (docker-compose.yml) so the engine package is available
+COPY backend/requirements.txt backend/requirements.txt
+COPY engine engine
+RUN pip install --no-cache-dir --prefix=/install -r backend/requirements.txt ./engine
 
 # ── Stage 2: Runtime image ────────────────────────────────────────
 FROM python:3.11-slim AS runtime
@@ -33,7 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /install /usr/local
 
 # Copy application source
-COPY . .
+COPY backend/ .
 
 # Create required runtime directories
 RUN mkdir -p data/raw data/processed data/sample \

@@ -47,7 +47,7 @@ az aks check-acr --resource-group $RESOURCE_GROUP --name $AKS_CLUSTER --acr $ACR
 ```powershell
 az acr login --name $ACR_NAME
 
-docker build -t $ACR_URL/trustara-backend:latest d:\Trust-AI\backend\
+docker build -t $ACR_URL/trustara-backend:latest -f d:\Trust-AI\backend\Dockerfile d:\Trust-AI\
 docker push $ACR_URL/trustara-backend:latest
 
 # Verify image is in ACR
@@ -159,7 +159,7 @@ kubectl logs -f deployment/postgres -n trustai
 
 ```powershell
 # Backend update
-docker build -t $ACR_URL/trustara-backend:latest d:\Trust-AI\backend\
+docker build -t $ACR_URL/trustara-backend:latest -f d:\Trust-AI\backend\Dockerfile d:\Trust-AI\
 docker push $ACR_URL/trustara-backend:latest
 kubectl rollout restart deployment/backend -n trustai
 

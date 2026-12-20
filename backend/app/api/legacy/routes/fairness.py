@@ -8,12 +8,12 @@ from pydantic import BaseModel
 from typing import List, Optional
 
 
-from src.preprocessing.fair_feature_engineer import FairFeatureEngineer
-from src.preprocessing.bias_detector import BiasDetector
+from trustara_engine.fairness.features import FairFeatureEngineer
+from trustara_engine.fairness.bias import BiasDetector
 from app.services.data_service import DataService
 from app.services.model_service import ModelService
 from app.api.legacy.dependencies import get_current_active_user
-from src.utils.concurrency import run_cpu_bound
+from app.core.concurrency import run_cpu_bound
 
 router = APIRouter()
 

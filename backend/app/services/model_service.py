@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from app.db.db_manager import db_manager
 from app.services.project_service import project_service
-from src.utils.serialization import to_json_serializable
+from trustara_engine.serialization import to_json_serializable
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)

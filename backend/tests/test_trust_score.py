@@ -1,5 +1,5 @@
 import pytest
-from src.core.trust_calculator import TrustCalculator, TrustMetricsCalculator
+from trustara_engine.trust.score import TrustCalculator, TrustMetricsCalculator
 
 
 def test_trust_calculator_basic():

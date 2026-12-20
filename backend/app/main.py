@@ -21,7 +21,7 @@ from app.api.v1 import router as v1_router  # noqa: E402
 from app.core.problems import Problem, problem_handler, validation_problem  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.exception_handlers import request_validation_exception_handler  # noqa: E402
-from src.utils.concurrency import shutdown_executor  # noqa: E402
+from app.core.concurrency import shutdown_executor  # noqa: E402
 
 logger = get_logger(__name__)
 

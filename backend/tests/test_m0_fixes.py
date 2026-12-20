@@ -16,7 +16,7 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key-for-m0-regression-tests")
 
 from app.main import app  # noqa: E402
 from app.api.legacy.dependencies import get_current_active_user  # noqa: E402
-from src.core.trust_calculator import TrustCalculator  # noqa: E402
+from trustara_engine.trust.score import TrustCalculator  # noqa: E402
 
 
 # ── M0-09: no default scores, no masking ─────────────────────────────────
@@ -174,7 +174,7 @@ class TestUploadLimit:
 class TestHtmlEscaping:
 
     def test_audit_html_escapes_user_controlled_values(self, tmp_path):
-        from src.core.trust_auditor import TrustAuditor
+        from app.services.legacy.trust_auditor import TrustAuditor
 
         auditor = TrustAuditor("<script>alert(1)</script>", audit_dir=str(tmp_path))
         report = {
@@ -195,7 +195,7 @@ class TestHtmlEscaping:
         assert "background: #d4edda" in html          # CSS colour bug fixed
 
     def test_quality_report_html_escapes_values(self):
-        from src.utils.report_generator import ReportGenerator
+        from app.services.legacy.report_generator import ReportGenerator
 
         html = ReportGenerator().generate_data_quality_report({
             "overall_score": "<b>90</b>",

@@ -11,8 +11,8 @@ import time
 import pytest
 
 
-from src.core.rate_limit import SlidingWindowLimiter, client_key
-from src.utils.concurrency import run_cpu_bound
+from app.core.legacy_rate_limit import SlidingWindowLimiter, client_key
+from app.core.concurrency import run_cpu_bound
 
 
 # ── CPU offloading ──────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ def test_cpu_pool_recovers_after_shutdown():
     """A second app lifespan in the same process used to hit
     'cannot schedule new futures after shutdown' on every CPU-bound route."""
     import asyncio
-    from src.utils.concurrency import run_cpu_bound, shutdown_executor
+    from app.core.concurrency import run_cpu_bound, shutdown_executor
 
     assert asyncio.run(run_cpu_bound(sum, [1, 2, 3])) == 6
     shutdown_executor(wait=True)

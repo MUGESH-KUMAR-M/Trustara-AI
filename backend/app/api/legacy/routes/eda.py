@@ -7,7 +7,8 @@ from fastapi.responses import JSONResponse
 import numpy as np
 
 
-from src.core.smart_eda_engine import SmartEDAEngine
+from trustara_engine.data.eda import SmartEDAEngine
+from app.llm.ollama import ollama_client
 from app.services.data_service import DataService
 from app.services.audit_service import audit_service
 from app.api.legacy.dependencies import get_current_active_user
@@ -77,7 +78,7 @@ async def ask_question(file_id: str, question: str = Query(...), current_user: d
         
         # Process question
         eda_engine = SmartEDAEngine(df)
-        answer = await eda_engine.ask_question(question)
+        answer = await eda_engine.ask_question(question, llm=ollama_client.generate_response)
         
         return JSONResponse(content={"answer": answer})
     

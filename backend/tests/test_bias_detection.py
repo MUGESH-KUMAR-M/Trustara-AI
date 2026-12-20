@@ -7,7 +7,7 @@ import pandas as pd
 import numpy as np
 
 
-from src.preprocessing.bias_detector import BiasDetector
+from trustara_engine.fairness.bias import BiasDetector
 
 
 @pytest.fixture

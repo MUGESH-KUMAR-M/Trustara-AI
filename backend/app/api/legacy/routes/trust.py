@@ -9,12 +9,11 @@ from typing import Optional, List, Dict
 
 
 from app.db.db_manager import db_manager
-from src.core.trust_monitor import ContinuousTrustMonitor
+from app.services.legacy.trust_monitor import ContinuousTrustMonitor
 from app.services.data_service import DataService
 from app.services.model_service import ModelService
 from app.services.project_service import project_service
 from app.api.legacy.dependencies import get_current_active_user
-from src.visualization.trust_visualizer import TrustVisualizer
 
 router = APIRouter()
 
@@ -251,30 +250,4 @@ async def submit_user_feedback(
     })
 
 
-@router.get('/visualization/dashboard/{project_id}')
-async def get_trust_dashboard(project_id: str, current_user: dict = Depends(get_current_active_user)):
-    try:
-        if not await project_service.verify_project_access(project_id, current_user['id']):
-            raise HTTPException(403, 'Access denied')
-            
-        monitor = get_or_create_monitor(project_id)
-        
-        history = await monitor._get_history()
-        
-        if not history:
-             # Return empty/default dashboard data instead of 404
-            return JSONResponse(content={
-                "layout": {},
-                "data": []
-            })
-            
-        latest = history[-1]
-        alerts = await monitor.get_alerts()
-        fig = TrustVisualizer.create_comprehensive_dashboard(trust_score=latest['overall_score'], breakdown=latest['breakdown'], history=history, alerts=alerts)
-        import json
-        return JSONResponse(content=json.loads(fig.to_json()))
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(500, f'Error generating dashboard: {str(e)}')
 

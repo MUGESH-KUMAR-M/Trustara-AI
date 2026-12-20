@@ -4,7 +4,6 @@ Generate comprehensive reports
 
 import html as _html
 
-import pandas as pd
 from datetime import datetime
 from typing import Dict
 
@@ -32,7 +31,8 @@ class ReportGenerator:
     def _generate_html_quality_report(self, health_report: Dict) -> str:
         """Generate HTML quality report"""
         # Values are escaped as defence in depth (M0-07).
-        e = lambda v: _html.escape(str(v), quote=True)
+        def e(v):
+            return _html.escape(str(v), quote=True)
 
         html = f"""
         <!DOCTYPE html>

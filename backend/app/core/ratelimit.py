@@ -82,7 +82,7 @@ async def enforce(response: Response, key: str, limit: int, window_s: int) -> No
 
 def client_ip(request: Request) -> str:
     """Socket address unless TRUSTED_PROXY_HOPS says how many proxies to trust."""
-    from src.core.rate_limit import client_ip as _trusted_client_ip
+    from app.core.legacy_rate_limit import client_ip as _trusted_client_ip
 
     return str(_trusted_client_ip(request))
 

@@ -17,7 +17,7 @@ from app.config import get_settings
 from app.db.db_manager import db_manager
 from app.services.project_service import project_service
 from app.services.audit_service import audit_service
-from src.utils.serialization import to_json_serializable
+from trustara_engine.serialization import to_json_serializable
 
 logger = logging.getLogger(__name__)
 _settings = get_settings()

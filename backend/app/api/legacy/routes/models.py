@@ -3,7 +3,7 @@ Model training and prediction endpoints
 """
 
 from app.api.legacy.dependencies import get_current_active_user
-from src.utils.concurrency import run_cpu_bound
+from app.core.concurrency import run_cpu_bound
 
 import io
 import json
@@ -17,11 +17,11 @@ from typing import List, Optional, Dict, Any
 from pathlib import Path
 
 
-from src.core.explainable_model_builder import ExplainableModelBuilder
+from trustara_engine.models.automl import ExplainableModelBuilder
 from app.services.data_service import DataService
 from app.services.model_service import ModelService
 from app.services.audit_service import audit_service
-from src.utils.serialization import to_json_serializable
+from trustara_engine.serialization import to_json_serializable
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)

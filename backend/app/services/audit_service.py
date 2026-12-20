@@ -5,7 +5,7 @@ Audit service for managing audit trails
 from typing import Optional, Dict
 
 
-from src.core.trust_auditor import TrustAuditor
+from app.services.legacy.trust_auditor import TrustAuditor
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)

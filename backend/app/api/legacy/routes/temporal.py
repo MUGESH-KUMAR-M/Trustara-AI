@@ -10,12 +10,11 @@ import pandas as pd
 from pathlib import Path
 
 
-from src.core.temporal_explainer import TemporalExplainer
-from src.visualization.temporal_viz import create_evolution_chart
+from trustara_engine.explain.temporal import TemporalExplainer
 from app.services.model_service import ModelService
 from app.services.data_service import DataService
 from app.api.legacy.dependencies import get_current_active_user
-from src.utils.concurrency import run_cpu_bound
+from app.core.concurrency import run_cpu_bound
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -144,10 +143,6 @@ async def get_evolution_summary(model_id: str, current_user: dict = Depends(get_
         
         summary = explainer.get_evolution_summary()
         
-        # Add Visualization
-        if 'history' in summary:
-            summary['visualization'] = create_evolution_chart(summary['history'])
-
         return JSONResponse(content=summary)
     
     except HTTPException:

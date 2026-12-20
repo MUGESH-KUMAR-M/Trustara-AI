@@ -9,18 +9,18 @@ import io
 import json
 
 
-from src.core.data_health_checker import DataHealthChecker
+from trustara_engine.data.health import DataHealthChecker
 from app.config import get_settings
 from app.services.data_service import DataService
 from app.services.audit_service import audit_service
-from src.utils.serialization import to_json_serializable
-from src.preprocessing.drift_monitor import DriftMonitor
-from src.preprocessing.schema_validator import SchemaValidator
-from src.utils.report_generator import ReportGenerator
-from src.utils.benchmark_datasets import load_dataset
+from trustara_engine.serialization import to_json_serializable
+from trustara_engine.drift.ks import DriftMonitor
+from trustara_engine.data.schema import SchemaValidator
+from app.services.legacy.report_generator import ReportGenerator
+from trustara_engine.data.benchmarks import load_dataset
 
 from app.api.legacy.dependencies import get_current_active_user
-from src.utils.concurrency import run_cpu_bound
+from app.core.concurrency import run_cpu_bound
 from fastapi import Depends, Form
 from fastapi.responses import Response
 

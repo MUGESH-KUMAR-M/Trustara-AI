@@ -3,12 +3,11 @@ Ollama API Client for local LLM integration
 """
 
 import httpx
-import json
 import logging
 import os
 import yaml
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +68,7 @@ class OllamaClient:
             try:
                 error_json = e.response.json()
                 error_detail = f" - {error_json.get('error', '')}"
-            except:
+            except Exception:
                 error_detail = f" - {e.response.text}"
             
             logger.error(f"Ollama HTTP Error: {e.response.status_code}{error_detail}")

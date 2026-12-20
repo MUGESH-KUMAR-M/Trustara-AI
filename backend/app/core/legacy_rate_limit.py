@@ -17,6 +17,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from typing import Deque, Dict, Tuple
+from starlette.requests import Request
 
 
 class SlidingWindowLimiter:
@@ -86,7 +87,7 @@ def _trusted_proxy_hops() -> int:
         return 0
 
 
-def client_ip(request) -> str:
+def client_ip(request: Request) -> str:
     """
     The client address as seen by the first proxy we control.
 
@@ -103,11 +104,11 @@ def client_ip(request) -> str:
         return peer
     forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
     if len(forwarded) >= hops:
-        return forwarded[-hops]
+        return str(forwarded[-hops])
     return peer
 
 
-def client_key(request, identifier: str = "") -> str:
+def client_key(request: Request, identifier: str = "") -> str:
     """
     Build a limiter key from the client IP plus (optionally) the account
     being targeted, so one attacker cannot lock out every user by cycling

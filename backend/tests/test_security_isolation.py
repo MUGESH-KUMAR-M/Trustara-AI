@@ -105,7 +105,7 @@ def test_safe_project_ids_accepted(value):
 
 
 def test_audit_filenames_cannot_escape_directory():
-    from src.core.trust_auditor import _safe_filename_component
+    from app.services.legacy.trust_auditor import _safe_filename_component
 
     for hostile in ["../../etc/passwd", "..", "a/b/c", r"..\..\win"]:
         safe = _safe_filename_component(hostile)

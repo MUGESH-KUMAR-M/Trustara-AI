@@ -6,12 +6,15 @@ Real-time trust score calculation and tracking with Redis
 from typing import Dict, List, Optional
 from datetime import datetime, timedelta
 import json
+import logging
 import os
 from pathlib import Path
 import redis.asyncio as redis
 
-from .trust_calculator import TrustCalculator, TrustMetricsCalculator
-from ..utils.serialization import to_json_serializable
+from trustara_engine.trust.score import TrustCalculator, TrustMetricsCalculator
+from trustara_engine.serialization import to_json_serializable
+
+logger = logging.getLogger(__name__)
 
 # Redis Configuration
 REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
@@ -22,8 +25,7 @@ try:
     redis_client = redis.from_url(REDIS_URL, decode_responses=True)
     redis_available = True
 except Exception as e:
-    print(f"Warning: Redis not available, using in-memory fallback: {e}")
-
+    logger.warning(f"Warning: Redis not available, using in-memory fallback: {e}")
 class ContinuousTrustMonitor:
     """
     Main trust monitoring system backed by Redis
@@ -63,7 +65,7 @@ class ContinuousTrustMonitor:
                 # Keep last 1000 items
                 await redis_client.ltrim(self.redis_history_key, -1000, -1)
             except Exception as e:
-                print(f"Redis error, using in-memory fallback: {e}")
+                logger.warning(f"Redis error, using in-memory fallback: {e}")
                 redis_available = False
                 self._memory_history.append(trust_result)
                 if len(self._memory_history) > 1000:
@@ -81,7 +83,7 @@ class ContinuousTrustMonitor:
                 items = await redis_client.lrange(self.redis_history_key, 0, -1)
                 return [json.loads(item) for item in items]
             except Exception as e:
-                print(f"Redis error, using in-memory fallback: {e}")
+                logger.warning(f"Redis error, using in-memory fallback: {e}")
                 redis_available = False
                 return self._memory_history
         return self._memory_history
@@ -103,7 +105,7 @@ class ContinuousTrustMonitor:
                     await redis_client.rpush(self.redis_alerts_key, json.dumps(alert))
                     await redis_client.ltrim(self.redis_alerts_key, -100, -1)
                 except Exception as e:
-                    print(f"Redis error, using in-memory fallback: {e}")
+                    logger.warning(f"Redis error, using in-memory fallback: {e}")
                     redis_available = False
                     self._memory_alerts.append(alert)
                     if len(self._memory_alerts) > 100:
@@ -190,7 +192,7 @@ class ContinuousTrustMonitor:
                 await redis_client.rpush(self.redis_shap_key, json.dumps(entry))
                 await redis_client.ltrim(self.redis_shap_key, -100, -1)
             except Exception as e:
-                print(f"Redis error, using in-memory fallback: {e}")
+                logger.warning(f"Redis error, using in-memory fallback: {e}")
                 redis_available = False
                 self._memory_shap.append(entry)
                 if len(self._memory_shap) > 100:
@@ -207,7 +209,7 @@ class ContinuousTrustMonitor:
                 items = await redis_client.lrange(self.redis_shap_key, 0, -1)
                 return [json.loads(item) for item in items]
             except Exception as e:
-                print(f"Redis error, using in-memory fallback: {e}")
+                logger.warning(f"Redis error, using in-memory fallback: {e}")
                 redis_available = False
                 return self._memory_shap
         return self._memory_shap
@@ -231,9 +233,12 @@ class ContinuousTrustMonitor:
         
         if len(scores) > 1:
             slope = (scores[-1] - scores[0]) / len(scores)
-            if slope > 2: trend = 'improving'
-            elif slope < -2: trend = 'declining'
-            else: trend = 'stable'
+            if slope > 2:
+                trend = 'improving'
+            elif slope < -2:
+                trend = 'declining'
+            else:
+                trend = 'stable'
         else:
             trend = 'insufficient_data'
         
@@ -254,7 +259,7 @@ class ContinuousTrustMonitor:
                     return [a for a in alerts if not a.get('read', False)]
                 return alerts
             except Exception as e:
-                print(f"Redis error, using in-memory fallback: {e}")
+                logger.warning(f"Redis error, using in-memory fallback: {e}")
                 redis_available = False
                 alerts = self._memory_alerts
                 if unread_only:
@@ -277,7 +282,7 @@ class ContinuousTrustMonitor:
                         await redis_client.lset(self.redis_alerts_key, i, json.dumps(alert))
                         break
             except Exception as e:
-                print(f"Redis error, using in-memory fallback: {e}")
+                logger.warning(f"Redis error, using in-memory fallback: {e}")
                 redis_available = False
                 for alert in self._memory_alerts:
                     if alert.get('id') == alert_id:

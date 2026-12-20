@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 
-from src.core.smart_eda_engine import SmartEDAEngine  # noqa: E402
+from trustara_engine.data.eda import SmartEDAEngine  # noqa: E402
 
 
 @pytest.fixture
@@ -39,12 +39,12 @@ def test_non_numeric_aggregate_is_explained(engine):
     assert "not numeric" in ask(engine, "average purpose")
 
 
-def test_llm_unavailable_gives_honest_fallback(engine, monkeypatch):
-    from src.core import smart_eda_engine as mod
-
+def test_llm_unavailable_gives_honest_fallback(engine):
     async def down(*a, **k):
         return "Ollama Connection Error: refused. Please ensure Ollama is running at http://x"
 
-    monkeypatch.setattr(mod.ollama_client, "generate_response", down)
+    answer = asyncio.run(engine.ask_question("why do people borrow money?", llm=down))
+    assert "not available" in answer and "Ollama" not in answer
+    # and with no LLM at all
     answer = ask(engine, "why do people borrow money?")
     assert "not available" in answer and "Ollama" not in answer
