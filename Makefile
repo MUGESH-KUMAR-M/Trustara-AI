@@ -9,12 +9,15 @@ PYTHON ?= python
 BACKEND := backend
 FRONTEND := frontend
 
-.PHONY: check backend-check frontend-check backend-lint backend-types backend-test \
+.PHONY: check engine-check backend-check frontend-check backend-lint backend-types backend-test \
         frontend-lint frontend-types frontend-test e2e openapi openapi-check migrate
 
 check: backend-check frontend-check
 
-backend-check: backend-lint backend-types backend-test openapi-check
+backend-check: engine-check backend-lint backend-types backend-test openapi-check
+
+engine-check:
+	cd engine && $(PYTHON) -m ruff check src tests && $(PYTHON) -m pytest -q tests
 
 backend-lint:
 	cd $(BACKEND) && $(PYTHON) -m ruff check app tests
