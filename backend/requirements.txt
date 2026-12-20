@@ -11,6 +11,7 @@ xgboost-cpu>=2.1.0,<3.1  # CPU wheel (no proprietary NCCL); <3.1 because 3.1+ st
 
 # Explainability
 shap>=0.43.0
+onnxruntime>=1.17  # ONNX model uploads (MIT)
 
 # Fairness (active mitigation via ExponentiatedGradient; was silently missing)
 fairlearn>=0.10.0
