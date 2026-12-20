@@ -2028,31 +2028,6 @@ paths:
       summary: Get Trust Trend
       tags:
       - Trust Monitoring
-  /api/trust/visualization/dashboard/{project_id}:
-    get:
-      operationId: get_trust_dashboard_api_trust_visualization_dashboard__project_id__get
-      parameters:
-      - in: path
-        name: project_id
-        required: true
-        schema:
-          title: Project Id
-          type: string
-      responses:
-        '200':
-          content:
-            application/json:
-              schema: {}
-          description: Successful Response
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-          description: Validation Error
-      summary: Get Trust Dashboard
-      tags:
-      - Trust Monitoring
   /health:
     get:
       description: 'Readiness probe. Reports the real database state rather than a constant,
