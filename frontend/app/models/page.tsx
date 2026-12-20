@@ -108,6 +108,17 @@ export default function ModelsPage() {
     }
   }
 
+  /** Switch the prediction panel to another model, clearing the old one. */
+  const selectModel = (id: string) => {
+    if (id !== selectedModelId) {
+      setModelInfo(null)
+      setPrediction(null)
+      setPredError(null)
+      setLoadingInfo(Boolean(id))
+    }
+    setSelectedModelId(id)
+  }
+
   const loadModels = useCallback(async () => {
     setLoadingModels(true)
     try {
@@ -119,7 +130,12 @@ export default function ModelsPage() {
     }
   }, [])
 
-  useEffect(() => { void loadModels() }, [loadModels])
+  useEffect(() => {
+    modelAPI.listModels()                 // `loadingModels` starts true
+      .then((list) => setModels(list ?? []))
+      .catch(() => setModels([]))
+      .finally(() => setLoadingModels(false))
+  }, [])
 
   useEffect(() => {
     if (!fileId || fileId === lastFetchedFileId.current) return
@@ -134,11 +150,7 @@ export default function ModelsPage() {
   }, [fileId])
 
   useEffect(() => {
-    if (!selectedModelId) { setModelInfo(null); return }
-    setLoadingInfo(true)
-    setModelInfo(null)
-    setPrediction(null)
-    setPredError(null)
+    if (!selectedModelId) return
     modelAPI.getModelInfo(selectedModelId)
       .then((info) => {
         setModelInfo(info)
@@ -265,7 +277,7 @@ export default function ModelsPage() {
                   return (
                     <li key={m.model_id} className="group/row relative">
                       <button
-                        onClick={() => { setSelectedModelId(m.model_id); setTab('predict') }}
+                        onClick={() => { selectModel(m.model_id); setTab('predict') }}
                         className={cn(
                           'w-full text-left pl-5 pr-11 py-3.5 transition-colors',
                           active ? 'bg-brand-50' : 'hover:bg-gray-100/60',
@@ -539,7 +551,7 @@ export default function ModelsPage() {
                     <Button
                       className="flex-1"
                       iconRight={ArrowRight}
-                      onClick={() => { setSelectedModelId(trainResult.model_id); setTab('predict') }}
+                      onClick={() => { selectModel(trainResult.model_id); setTab('predict') }}
                     >
                       Predict with this model
                     </Button>

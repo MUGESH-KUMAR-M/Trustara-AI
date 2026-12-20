@@ -46,32 +46,29 @@ export default function AuditPage() {
   const [lineageLoading, setLineageLoading] = useState(false)
   const [lineageError, setLineageError] = useState<string | null>(null)
 
+  /** Fetch and apply; the caller sets the loading flags (so the mount effect stays async-only). */
+  const fetchAll = useCallback((pid: string) =>
+    Promise.all([auditAPI.getReport(pid), auditAPI.getTimeline(pid), auditAPI.getCompliance(pid)])
+      .then(([rep, tl, comp]) => {
+        setReport(rep)
+        setTimeline(tl.timeline ?? [])
+        setCompliance(comp)
+        setError(null)
+      })
+      .catch((err) => setError(errorMessage(err, 'Could not load the audit trail.')))
+      .finally(() => { setLoading(false); setRefreshing(false) }), [])
+
   const loadAll = useCallback(async (pid: string, silent = false) => {
     if (silent) setRefreshing(true)
     else setLoading(true)
-    setError(null)
-    try {
-      const [rep, tl, comp] = await Promise.all([
-        auditAPI.getReport(pid),
-        auditAPI.getTimeline(pid),
-        auditAPI.getCompliance(pid),
-      ])
-      setReport(rep)
-      setTimeline(tl.timeline ?? [])
-      setCompliance(comp)
-    } catch (err) {
-      setError(errorMessage(err, 'Could not load the audit trail.'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [])
+    await fetchAll(pid)
+  }, [fetchAll])
 
   useEffect(() => {
     const pid = localStorage.getItem('active_project_id')
     if (!pid) { router.push('/projects'); return }
-    void loadAll(pid)
-  }, [loadAll, router])
+    void fetchAll(pid)                     // `loading` starts true
+  }, [fetchAll, router])
 
   const handleLineageSearch = async () => {
     const pid = localStorage.getItem('active_project_id')

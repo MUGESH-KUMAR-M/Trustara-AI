@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlertTriangle, ArrowRight, BarChart3, Columns3, Copy, Download,
@@ -19,6 +19,8 @@ import {
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import type { ColumnsResponse, EdaAnalysis, EdaVisualizations } from '@/lib/types'
+import { readLocal } from '@/lib/storage'
+import { useClientValue } from '@/lib/useClientValue'
 
 /** Everything the page renders, assembled from five endpoints. */
 type ExploreData = EdaAnalysis & {
@@ -49,11 +51,11 @@ function corrColor(v: number) {
 export default function ExplorePage() {
   const router = useRouter()
 
-  const [fileId, setFileId] = useState('')
+  const [fileId, setFileId] = useState(() => readLocal('currentFileId') ?? '')
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState<ExploreData | null>(null)
   const [error, setError] = useState('')
-  const [mounted, setMounted] = useState(false)
+  const mounted = useClientValue(() => true, false)
 
   const [isDriftOpen, setIsDriftOpen] = useState(false)
   const [isValidationOpen, setIsValidationOpen] = useState(false)
@@ -64,11 +66,6 @@ export default function ExplorePage() {
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState('')
 
-  useEffect(() => { setMounted(true) }, [])
-  useEffect(() => {
-    const saved = localStorage.getItem('currentFileId')
-    if (saved) setFileId(saved)
-  }, [])
 
   const handleDatasetSelect = (id: string) => {
     setFileId(id)

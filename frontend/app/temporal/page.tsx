@@ -21,6 +21,7 @@ import { AXIS_TICK, CHART_GRID, TOOLTIP_STYLE, seriesColor } from '@/lib/charts'
 import { cn, humanize } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import type { ConsistencyResult, CriticalMoment, EvolutionSummary, ModelSummary, TrackResult } from '@/lib/types'
+import { readLocal } from '@/lib/storage'
 
 function HBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0
@@ -46,8 +47,8 @@ export default function TemporalPage() {
   const router = useRouter()
 
   const [models, setModels] = useState<ModelSummary[]>([])
-  const [selectedModel, setSelectedModel] = useState('')
-  const [fileId, setFileId] = useState('')
+  const [selectedModel, setSelectedModel] = useState(() => readLocal('temporalModelId') ?? '')
+  const [fileId, setFileId] = useState(() => readLocal('currentFileId') ?? '')
   const [epoch, setEpoch] = useState(1)
   const [sampleSize, setSampleSize] = useState(100)
 
@@ -67,11 +68,6 @@ export default function TemporalPage() {
     modelAPI.listModels()
       .then((data) => setModels(Array.isArray(data) ? data : Object.values(data || {})))
       .catch(() => setModels([]))
-
-    const savedModel = localStorage.getItem('temporalModelId')
-    if (savedModel) setSelectedModel(savedModel)
-    const savedFile = localStorage.getItem('currentFileId')
-    if (savedFile) setFileId(savedFile)
   }, [])
 
   const loadEvolution = useCallback(async (modelId: string) => {

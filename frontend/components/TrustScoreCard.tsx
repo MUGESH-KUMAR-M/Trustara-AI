@@ -46,7 +46,14 @@ export default function TrustScoreCard({ projectId, showDetails = false }: Trust
     }
   }, [projectId])
 
-  useEffect(() => { void fetchTrustScore() }, [fetchTrustScore])
+  useEffect(() => {
+    let cancelled = false
+    trustAPI.getScore(projectId)          // `loading` starts true
+      .then((score) => { if (!cancelled) setTrustData(score) })
+      .catch(() => { /* interceptor handles auth */ })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [projectId])
 
   if (loading) {
     return (

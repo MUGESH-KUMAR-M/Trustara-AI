@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowRight, BarChart3, CheckCircle2, Copy, Download, Eye,
@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import type { CleanResult, HealthReport } from '@/lib/types'
+import { readLocal } from '@/lib/storage'
 
 const ACTION_TONE: Record<string, 'error' | 'warning' | 'success'> = {
   'CAP/REMOVE': 'error',
@@ -37,12 +38,12 @@ function cleanRecommendations(recs: string[] = []): string[] {
 
 export default function HealthPage() {
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(() => Boolean(readLocal('currentFileId')))
   const [healthReport, setHealthReport] = useState<HealthReport | null>(null)
   const [cleaning, setCleaning] = useState<'conservative' | 'aggressive' | null>(null)
   const [cleanResult, setCleanResult] = useState<CleanResult | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [fileId, setFileId] = useState<string | null>(null)
+  const [fileId, setFileId] = useState<string | null>(() => readLocal('currentFileId'))
   const [downloading, setDownloading] = useState(false)
   const [downloadingDataset, setDownloadingDataset] = useState<'csv' | 'xlsx' | null>(null)
 
@@ -59,13 +60,16 @@ export default function HealthPage() {
     }
   }, [])
 
+  // Health of the remembered dataset on first render (`loading` already true)
+  const initialFileId = useRef(fileId)
   useEffect(() => {
-    const stored = localStorage.getItem('currentFileId')
-    if (stored) {
-      setFileId(stored)
-      void runHealthCheck(stored)
-    }
-  }, [runHealthCheck])
+    const id = initialFileId.current
+    if (!id) return
+    dataAPI.checkHealth(id)
+      .then(setHealthReport)
+      .catch((err) => setError(errorMessage(err, 'Could not run the health check.')))
+      .finally(() => setLoading(false))
+  }, [])
 
   const handleDatasetSelect = (id: string) => {
     setFileId(id)

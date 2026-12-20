@@ -16,6 +16,7 @@ import {
 import { cn, humanize, relativeTime } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import type { DatasetSummary, ModelSummary, TrustAlert, TrustScore, TrustTrend } from '@/lib/types'
+import { readLocal } from '@/lib/storage'
 
 /** API text occasionally carries box-drawing characters and leading dashes. */
 function clean(text: string) {
@@ -24,7 +25,7 @@ function clean(text: string) {
 
 export default function TrustPage() {
   const router = useRouter()
-  const [projectId, setProjectId] = useState<string | null>(null)
+  const [projectId] = useState<string | null>(() => readLocal('active_project_id'))
   const [refreshKey, setRefreshKey] = useState(0)
 
   const [models, setModels] = useState<ModelSummary[]>([])
@@ -78,12 +79,11 @@ export default function TrustPage() {
   }, [])
 
   useEffect(() => {
-    const pid = localStorage.getItem('active_project_id')
-    if (!pid) { router.push('/projects'); return }
-    setProjectId(pid)
-    void loadAssets(pid)
-    void fetchAlerts(pid)
-  }, [loadAssets, fetchAlerts, router])
+    if (!projectId) { router.push('/projects'); return }
+    // Both loaders only set state after their first await
+    const timer = setTimeout(() => { void loadAssets(projectId); void fetchAlerts(projectId) }, 0)
+    return () => clearTimeout(timer)
+  }, [projectId, loadAssets, fetchAlerts, router])
 
   const handleCalculate = async () => {
     if (!projectId || !selectedModel || !selectedFile) return

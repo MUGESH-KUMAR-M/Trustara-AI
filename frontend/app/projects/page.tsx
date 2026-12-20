@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Folder, FolderPlus, Plus } from 'lucide-react'
 import { projectAPI } from '@/lib/api'
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui'
 import { cn, relativeTime } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
+import { readLocal } from '@/lib/storage'
 
 type Project = {
     project_id: string
@@ -26,22 +27,14 @@ export default function ProjectsPage() {
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
     const [error, setError] = useState('')
-    const [activeId, setActiveId] = useState<string | null>(null)
-
-    const fetchProjects = useCallback(async () => {
-        try {
-            setProjects(await projectAPI.list())
-        } catch {
-            setError('Could not load your projects. Please refresh.')
-        } finally {
-            setLoading(false)
-        }
-    }, [])
+    const [activeId, setActiveId] = useState<string | null>(() => readLocal('active_project_id'))
 
     useEffect(() => {
-        setActiveId(localStorage.getItem('active_project_id'))
-        void fetchProjects()
-    }, [fetchProjects])
+        projectAPI.list()                    // `loading` starts true
+            .then(setProjects)
+            .catch(() => setError('Could not load your projects. Please refresh.'))
+            .finally(() => setLoading(false))
+    }, [])
 
     async function handleCreate(e: React.FormEvent) {
         e.preventDefault()

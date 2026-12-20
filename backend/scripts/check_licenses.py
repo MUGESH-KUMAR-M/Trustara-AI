@@ -16,7 +16,7 @@ ALLOWED = re.compile(
     re.IGNORECASE,
 )
 # Tooling that is installed in CI but never shipped in the runtime image.
-DEV_ONLY = {"pip-licenses", "pip-audit", "mypy", "ruff", "prettytable", "pip-requirements-parser",
+DEV_ONLY = {"pip-licenses", "setuptools", "pip", "wheel", "pip-audit", "mypy", "ruff", "prettytable", "pip-requirements-parser",
             "license-expression", "boolean.py", "CacheControl", "cyclonedx-python-lib", "py-serializable",
             "sortedcontainers", "defusedxml", "packageurl-python", "pip-api", "toml", "msgpack"}
 
