@@ -759,3 +759,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Numbered step marker (Settings → two-factor set-up) */
+.step-dot {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 1.6rem; height: 1.6rem; border-radius: 9999px;
+  background: var(--color-brand-50, #eef1f8); color: var(--color-brand-700, #243457);
+  font-size: 12px; font-weight: 700;
+}

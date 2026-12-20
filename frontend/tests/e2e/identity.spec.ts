@@ -44,13 +44,21 @@ test('register, verify, sign in, create an organization and invite a colleague',
   await expect(page).toHaveURL(/\/$/)
 
   await page.goto('/settings')
-  await page.fill('input[name="name"][placeholder="Acme Lending"]', 'E2E Lending')
+  await page.getByRole('tab', { name: 'Organization' }).click()
+  await page.fill('#new-org-name', 'E2E Lending')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
-  await expect(page.getByText(/E2E Lending \(owner\)/)).toBeVisible()
+  await expect(page.getByText(/E2E Lending · Owner/)).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Members' }).click()
+  // Empty submit gives an inline message, not the browser's tooltip
+  await page.getByRole('button', { name: /send invitation/i }).click()
+  await expect(page.getByText(/enter the email address/i)).toBeVisible()
 
   const colleague = `colleague-${Date.now()}@example.com`
-  await page.fill('input[name="email"][placeholder="colleague@company.com"]', colleague)
+  await page.fill('#invite-email', colleague)
+  await page.getByRole('button', { name: /role for the invited person/i }).click()
+  await page.getByRole('option', { name: /reviewer/i }).click()
   await page.getByRole('button', { name: /send invitation/i }).click()
-  await expect(page.getByText(new RegExp(`Invitation sent to ${colleague}`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`Invitation sent to ${colleague} as Reviewer`))).toBeVisible()
   await lastLink(request, colleague, '/invitations/accept')
 })
