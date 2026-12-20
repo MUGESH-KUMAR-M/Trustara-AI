@@ -258,7 +258,7 @@ export default function Sidebar({
           </div>
         ) : (
           <div
-            title="Runs entirely on your infrastructure"
+            title="Can be self-hosted on your own infrastructure"
             className="w-full flex justify-center py-1.5"
             style={{ color: GOLD }}
           >

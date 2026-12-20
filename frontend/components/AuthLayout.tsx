@@ -117,7 +117,7 @@ export default function AuthLayout({
                     </h2>
                     <p className="mt-4 text-[15px] text-white/60 leading-relaxed max-w-md text-pretty">
                         Data quality, explainability, fairness and governance in one
-                        on-premise platform — so a model is never trusted on faith alone.
+                        self-hostable platform — so a model is never trusted on faith alone.
                     </p>
 
                     <ul className="mt-9 space-y-3.5 reveal">
@@ -142,7 +142,7 @@ export default function AuthLayout({
                 <div className="relative z-10 flex items-center gap-2.5 pt-6 border-t border-white/10">
                     <ServerCog size={15} className="text-white/40 shrink-0" strokeWidth={2} />
                     <span className="text-[12px] text-white/45 leading-snug">
-                        Runs entirely on your infrastructure. No data leaves your network.
+                        Self-hostable: run it on your own infrastructure.
                     </span>
                 </div>
             </aside>
@@ -187,7 +187,7 @@ export default function AuthLayout({
 
                     <p className="mt-6 flex items-center justify-center gap-1.5 text-[11.5px] text-gray-400">
                         <Lock size={11} strokeWidth={2.4} />
-                        Credentials are hashed with bcrypt and never leave your server
+                        Passwords are hashed with Argon2id; sessions use HttpOnly cookies
                     </p>
                 </div>
             </main>
