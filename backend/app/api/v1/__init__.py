@@ -13,6 +13,10 @@ router.include_router(orgs.router)
 router.include_router(orgs.keys_router)
 
 _settings = get_settings()
+if _settings.STORAGE_BACKEND == "local":
+    from app.api.v1 import storage
+
+    router.include_router(storage.router)
 if _settings.ENVIRONMENT in ("development", "test") and _settings.MAIL_BACKEND == "console":
     from app.api.v1 import dev
 

@@ -7,3 +7,5 @@ pip-licenses>=4.4.0
 hypothesis>=6.100.0
 -e ../engine
 skl2onnx>=1.16  # builds ONNX fixtures for engine adapter tests
+moto[s3,server]>=5.0
+requests>=2.31

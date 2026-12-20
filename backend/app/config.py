@@ -73,7 +73,14 @@ class Settings(BaseSettings):
     CPU_WORKER_THREADS: int = Field(4, gt=0, description="Concurrent CPU-bound jobs in the API process")
 
     # ── Object storage ──────────────────────────────────────────────────
-    USE_CLOUD_STORAGE: bool = Field(False, description="Store datasets in S3-compatible storage")
+    STORAGE_BACKEND: Literal["local", "s3"] = Field("local", description="local disk (dev) or s3 (AWS S3 / MinIO)")
+    STORAGE_LOCAL_DIR: str = Field("outputs/objects", description="Root directory for STORAGE_BACKEND=local")
+    PUBLIC_API_URL: str = Field("http://localhost:8000", description="API base URL browsers use (local presigned links)")
+    S3_REGION: str = Field("ap-south-1", description="S3 region")
+    S3_PUBLIC_ENDPOINT_URL: str | None = Field(
+        None, description="Endpoint browsers reach for presigned URLs (MinIO: http://localhost:9000)"
+    )
+    USE_CLOUD_STORAGE: bool = Field(False, description="Legacy /api uploads: store datasets in S3 (removed in M3-08)")
     S3_BUCKET_NAME: str = Field("trustai-datasets", description="Bucket for datasets")
     S3_ENDPOINT_URL: str | None = Field(None, description="Custom endpoint (MinIO); unset for AWS")
     AWS_ACCESS_KEY_ID: str | None = Field(None, description="Leave unset to use the instance role")
