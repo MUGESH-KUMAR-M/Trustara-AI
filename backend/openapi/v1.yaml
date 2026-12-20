@@ -1,39 +1,131 @@
 components:
   schemas:
-    Body_login_for_access_token_api_auth_login_post:
+    ApiKeyCreatedOut:
       properties:
-        client_id:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by:
           anyOf:
           - type: string
           - type: 'null'
-          title: Client Id
-        client_secret:
+          title: Created By
+        expires_at:
           anyOf:
-          - type: string
-          - type: 'null'
-          format: password
-          title: Client Secret
-        grant_type:
-          anyOf:
-          - pattern: ^password$
+          - format: date-time
             type: string
           - type: 'null'
-          title: Grant Type
-        password:
-          format: password
-          title: Password
+          title: Expires At
+        id:
+          title: Id
           type: string
-        scope:
-          default: ''
-          title: Scope
+        last_used_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Last Used At
+        name:
+          title: Name
           type: string
-        username:
-          title: Username
+        prefix:
+          title: Prefix
+          type: string
+        scopes:
+          items:
+            type: string
+          title: Scopes
+          type: array
+        secret:
+          description: Shown once; store it now
+          title: Secret
           type: string
       required:
-      - username
-      - password
-      title: Body_login_for_access_token_api_auth_login_post
+      - id
+      - name
+      - prefix
+      - scopes
+      - created_by
+      - created_at
+      - last_used_at
+      - expires_at
+      - secret
+      title: ApiKeyCreatedOut
+      type: object
+    ApiKeyIn:
+      additionalProperties: false
+      properties:
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        name:
+          maxLength: 120
+          minLength: 1
+          title: Name
+          type: string
+        scopes:
+          items:
+            type: string
+          maxItems: 16
+          minItems: 1
+          title: Scopes
+          type: array
+      required:
+      - name
+      - scopes
+      title: ApiKeyIn
+      type: object
+    ApiKeyOut:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Created By
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        id:
+          title: Id
+          type: string
+        last_used_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Last Used At
+        name:
+          title: Name
+          type: string
+        prefix:
+          title: Prefix
+          type: string
+        scopes:
+          items:
+            type: string
+          title: Scopes
+          type: array
+      required:
+      - id
+      - name
+      - prefix
+      - scopes
+      - created_by
+      - created_at
+      - last_used_at
+      - expires_at
+      title: ApiKeyOut
       type: object
     Body_upload_file_api_data_upload_post:
       properties:
@@ -49,6 +141,17 @@ components:
       required:
       - file
       title: Body_upload_file_api_data_upload_post
+      type: object
+    CodeIn:
+      additionalProperties: false
+      properties:
+        code:
+          pattern: ^[0-9]{6}$
+          title: Code
+          type: string
+      required:
+      - code
+      title: CodeIn
       type: object
     CounterfactualRequest:
       properties:
@@ -70,6 +173,17 @@ components:
       - file_id
       - sensitive_attribute
       title: CounterfactualRequest
+      type: object
+    EmailIn:
+      additionalProperties: false
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+      required:
+      - email
+      title: EmailIn
       type: object
     FairnessAnalysisRequest:
       properties:
@@ -152,6 +266,300 @@ components:
           type: array
       title: HTTPValidationError
       type: object
+    InvitationIn:
+      additionalProperties: false
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        role:
+          enum:
+          - admin
+          - builder
+          - reviewer
+          - viewer
+          title: Role
+          type: string
+      required:
+      - email
+      - role
+      title: InvitationIn
+      type: object
+    InvitationOut:
+      properties:
+        email:
+          title: Email
+          type: string
+        expires_at:
+          format: date-time
+          title: Expires At
+          type: string
+        id:
+          title: Id
+          type: string
+        role:
+          enum:
+          - owner
+          - admin
+          - builder
+          - reviewer
+          - viewer
+          title: Role
+          type: string
+      required:
+      - id
+      - email
+      - role
+      - expires_at
+      title: InvitationOut
+      type: object
+    LoginIn:
+      additionalProperties: false
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        password:
+          maxLength: 256
+          minLength: 1
+          title: Password
+          type: string
+        totp_code:
+          anyOf:
+          - pattern: ^([0-9]{6}|[a-z2-7]{5}-[a-z2-7]{5})$
+            type: string
+          - type: 'null'
+          description: 6-digit TOTP code or a one-time recovery code
+          title: Totp Code
+      required:
+      - email
+      - password
+      title: LoginIn
+      type: object
+    MeOut:
+      properties:
+        csrf_token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Send as X-CSRF-Token on mutating requests (sessions only)
+          title: Csrf Token
+        email:
+          title: Email
+          type: string
+        email_verified:
+          title: Email Verified
+          type: boolean
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        id:
+          title: Id
+          type: string
+        locale:
+          title: Locale
+          type: string
+        memberships:
+          items:
+            $ref: '#/components/schemas/MembershipOut'
+          title: Memberships
+          type: array
+        mfa_enabled:
+          title: Mfa Enabled
+          type: boolean
+      required:
+      - id
+      - email
+      - full_name
+      - email_verified
+      - mfa_enabled
+      - locale
+      - memberships
+      title: MeOut
+      type: object
+    MemberListOut:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/MembershipOut'
+          title: Data
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - data
+      - next_cursor
+      title: MemberListOut
+      type: object
+    MembershipOut:
+      properties:
+        email:
+          title: Email
+          type: string
+        joined_at:
+          format: date-time
+          title: Joined At
+          type: string
+        org_id:
+          title: Org Id
+          type: string
+        org_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Org Name
+        role:
+          enum:
+          - owner
+          - admin
+          - builder
+          - reviewer
+          - viewer
+          title: Role
+          type: string
+        user_id:
+          title: User Id
+          type: string
+      required:
+      - org_id
+      - user_id
+      - email
+      - role
+      - joined_at
+      title: MembershipOut
+      type: object
+    OrgCreateIn:
+      additionalProperties: false
+      properties:
+        default_locale:
+          default: en
+          pattern: ^[a-z]{2,3}(-[A-Z]{2})?$
+          title: Default Locale
+          type: string
+        name:
+          maxLength: 120
+          minLength: 2
+          title: Name
+          type: string
+        region:
+          enum:
+          - in
+          - eu
+          - us
+          title: Region
+          type: string
+      required:
+      - name
+      - region
+      title: OrgCreateIn
+      type: object
+    OrgListOut:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/OrgOut'
+          title: Data
+          type: array
+      required:
+      - data
+      title: OrgListOut
+      type: object
+    OrgOut:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        default_locale:
+          title: Default Locale
+          type: string
+        id:
+          title: Id
+          type: string
+        llm_mode:
+          enum:
+          - 'off'
+          - local_only
+          - any
+          title: Llm Mode
+          type: string
+        name:
+          title: Name
+          type: string
+        plan:
+          enum:
+          - free
+          - starter
+          - pro
+          - enterprise
+          title: Plan
+          type: string
+        region:
+          enum:
+          - in
+          - eu
+          - us
+          title: Region
+          type: string
+        retention_days:
+          title: Retention Days
+          type: integer
+        slug:
+          title: Slug
+          type: string
+      required:
+      - id
+      - name
+      - slug
+      - region
+      - plan
+      - default_locale
+      - llm_mode
+      - retention_days
+      - created_at
+      title: OrgOut
+      type: object
+    OrgPatchIn:
+      additionalProperties: false
+      properties:
+        default_locale:
+          anyOf:
+          - pattern: ^[a-z]{2,3}(-[A-Z]{2})?$
+            type: string
+          - type: 'null'
+          title: Default Locale
+        llm_mode:
+          anyOf:
+          - enum:
+            - 'off'
+            - local_only
+            - any
+            type: string
+          - type: 'null'
+          title: Llm Mode
+        name:
+          anyOf:
+          - maxLength: 120
+            minLength: 2
+            type: string
+          - type: 'null'
+          title: Name
+        retention_days:
+          anyOf:
+          - maximum: 3650.0
+            minimum: 30.0
+            type: integer
+          - type: 'null'
+          title: Retention Days
+      title: OrgPatchIn
+      type: object
     PredictRequest:
       properties:
         features:
@@ -165,6 +573,80 @@ components:
       - model_id
       - features
       title: PredictRequest
+      type: object
+    RecoveryCodesOut:
+      properties:
+        recovery_codes:
+          items:
+            type: string
+          title: Recovery Codes
+          type: array
+      required:
+      - recovery_codes
+      title: RecoveryCodesOut
+      type: object
+    RegisterIn:
+      additionalProperties: false
+      properties:
+        email:
+          format: email
+          maxLength: 254
+          title: Email
+          type: string
+        full_name:
+          maxLength: 120
+          minLength: 1
+          title: Full Name
+          type: string
+        locale:
+          default: en
+          pattern: ^[a-z]{2,3}(-[A-Z]{2})?$
+          title: Locale
+          type: string
+        password:
+          maxLength: 256
+          minLength: 12
+          title: Password
+          type: string
+      required:
+      - email
+      - password
+      - full_name
+      title: RegisterIn
+      type: object
+    ResetConfirmIn:
+      additionalProperties: false
+      properties:
+        new_password:
+          maxLength: 256
+          minLength: 12
+          title: New Password
+          type: string
+        token:
+          maxLength: 200
+          minLength: 10
+          title: Token
+          type: string
+      required:
+      - token
+      - new_password
+      title: ResetConfirmIn
+      type: object
+    RolePatchIn:
+      additionalProperties: false
+      properties:
+        role:
+          enum:
+          - owner
+          - admin
+          - builder
+          - reviewer
+          - viewer
+          title: Role
+          type: string
+      required:
+      - role
+      title: RolePatchIn
       type: object
     TemporalTrackingRequest:
       properties:
@@ -183,18 +665,30 @@ components:
       - file_id
       title: TemporalTrackingRequest
       type: object
-    Token:
+    TokenIn:
+      additionalProperties: false
       properties:
-        access_token:
-          title: Access Token
-          type: string
-        token_type:
-          title: Token Type
+        token:
+          maxLength: 200
+          minLength: 10
+          title: Token
           type: string
       required:
-      - access_token
-      - token_type
-      title: Token
+      - token
+      title: TokenIn
+      type: object
+    TotpBeginOut:
+      properties:
+        otpauth_uri:
+          title: Otpauth Uri
+          type: string
+        secret:
+          title: Secret
+          type: string
+      required:
+      - otpauth_uri
+      - secret
+      title: TotpBeginOut
       type: object
     TrainRequest:
       properties:
@@ -256,48 +750,6 @@ components:
       - project_id
       title: TrustCalculationRequest
       type: object
-    UserCreate:
-      properties:
-        email:
-          format: email
-          title: Email
-          type: string
-        full_name:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Full Name
-        password:
-          title: Password
-          type: string
-      required:
-      - email
-      - password
-      title: UserCreate
-      type: object
-    UserResponse:
-      properties:
-        email:
-          title: Email
-          type: string
-        full_name:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Full Name
-        id:
-          title: Id
-          type: integer
-        is_active:
-          title: Is Active
-          type: boolean
-      required:
-      - id
-      - email
-      - full_name
-      - is_active
-      title: UserResponse
-      type: object
     ValidationError:
       properties:
         ctx:
@@ -324,13 +776,6 @@ components:
       - type
       title: ValidationError
       type: object
-  securitySchemes:
-    OAuth2PasswordBearer:
-      flows:
-        password:
-          scopes: {}
-          tokenUrl: /api/auth/login
-      type: oauth2
 info:
   description: End-to-End Trustworthy AI with Complete Innovation Suite
   title: TrustAI Platform API
@@ -371,8 +816,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Compliance Status
       tags:
       - Audit & Compliance
@@ -405,8 +848,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Data Lineage
       tags:
       - Audit & Compliance
@@ -439,8 +880,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Model Lineage
       tags:
       - Audit & Compliance
@@ -467,8 +906,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Audit Report
       tags:
       - Audit & Compliance
@@ -495,82 +932,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Timeline
       tags:
       - Audit & Compliance
-  /api/auth/login:
-    post:
-      description: 'OAuth2 compatible token login, retrieve an access token for future requests.
-
-
-        IMPORTANT: For the `username` field, please enter your registered **EMAIL ADDRESS**.'
-      operationId: login_for_access_token_api_auth_login_post
-      requestBody:
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Body_login_for_access_token_api_auth_login_post'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Token'
-          description: Successful Response
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-          description: Validation Error
-      summary: Login For Access Token
-      tags:
-      - Authentication
-  /api/auth/me:
-    get:
-      description: Get current user info
-      operationId: read_users_me_api_auth_me_get
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserResponse'
-          description: Successful Response
-      security:
-      - OAuth2PasswordBearer: []
-      summary: Read Users Me
-      tags:
-      - Authentication
-  /api/auth/register:
-    post:
-      description: Register a new user
-      operationId: register_api_auth_register_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserCreate'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserResponse'
-          description: Successful Response
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-          description: Validation Error
-      summary: Register
-      tags:
-      - Authentication
   /api/data/clean/{file_id}:
     post:
       description: 'Auto-clean data based on health check results.
@@ -605,8 +969,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Clean Data
       tags:
       - Data Management
@@ -633,8 +995,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Columns
       tags:
       - Data Management
@@ -670,8 +1030,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: List Datasets
       tags:
       - Data Management
@@ -707,8 +1065,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Download Dataset
       tags:
       - Data Management
@@ -741,8 +1097,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Check Drift
       tags:
       - Data Management
@@ -778,8 +1132,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Check Health
       tags:
       - Data Management
@@ -813,8 +1165,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Load Benchmark
       tags:
       - Data Management
@@ -848,8 +1198,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Download Report
       tags:
       - Data Management
@@ -876,8 +1224,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Summary
       tags:
       - Data Management
@@ -907,8 +1253,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Upload File
       tags:
       - Data Management
@@ -941,8 +1285,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Validate Schema
       tags:
       - Data Management
@@ -969,8 +1311,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Analyze Data
       tags:
       - Exploratory Data Analysis
@@ -997,8 +1337,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Patterns
       tags:
       - Exploratory Data Analysis
@@ -1031,8 +1369,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Ask Question
       tags:
       - Exploratory Data Analysis
@@ -1059,8 +1395,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Visualizations
       tags:
       - Exploratory Data Analysis
@@ -1086,8 +1420,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Analyze Feature Fairness
       tags:
       - Fairness Engineering
@@ -1113,8 +1445,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Check Counterfactual Fairness
       tags:
       - Fairness Engineering
@@ -1147,8 +1477,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Detect Bias
       tags:
       - Fairness Engineering
@@ -1187,8 +1515,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Fairness Report
       tags:
       - Fairness Engineering
@@ -1214,8 +1540,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Select Fair Features
       tags:
       - Fairness Engineering
@@ -1251,8 +1575,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Export Model
       tags:
       - Model Training & Prediction
@@ -1279,8 +1601,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Model Info
       tags:
       - Model Training & Prediction
@@ -1307,8 +1627,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: List Models
       tags:
       - Model Training & Prediction
@@ -1334,8 +1652,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Predict
       tags:
       - Model Training & Prediction
@@ -1361,8 +1677,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Train Model
       tags:
       - Model Training & Prediction
@@ -1376,8 +1690,6 @@ paths:
             application/json:
               schema: {}
           description: Successful Response
-      security:
-      - OAuth2PasswordBearer: []
       summary: List Projects
       tags:
       - Project Management
@@ -1409,8 +1721,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Create Project
       tags:
       - Project Management
@@ -1437,8 +1747,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Explanation Consistency
       tags:
       - Temporal Explainer
@@ -1465,8 +1773,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Critical Moments
       tags:
       - Temporal Explainer
@@ -1493,8 +1799,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Evolution Summary
       tags:
       - Temporal Explainer
@@ -1533,8 +1837,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Track Epoch
       tags:
       - Temporal Explainer
@@ -1568,8 +1870,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Trust Alerts
       tags:
       - Trust Monitoring
@@ -1602,8 +1902,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Mark Alert Read
       tags:
       - Trust Monitoring
@@ -1629,8 +1927,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Calculate Trust Score
       tags:
       - Trust Monitoring
@@ -1670,8 +1966,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Submit User Feedback
       tags:
       - Trust Monitoring
@@ -1698,8 +1992,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Current Trust Score
       tags:
       - Trust Monitoring
@@ -1733,8 +2025,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Trust Trend
       tags:
       - Trust Monitoring
@@ -1760,8 +2050,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      security:
-      - OAuth2PasswordBearer: []
       summary: Get Trust Dashboard
       tags:
       - Trust Monitoring
@@ -1778,3 +2066,494 @@ paths:
               schema: {}
           description: Successful Response
       summary: Health Check
+  /v1/api-keys:
+    get:
+      operationId: list_keys_v1_api_keys_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ApiKeyOut'
+                title: Response List Keys V1 Api Keys Get
+                type: array
+          description: Successful Response
+      summary: List Keys
+      tags:
+      - keys
+    post:
+      operationId: create_key_v1_api_keys_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyCreatedOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Key
+      tags:
+      - keys
+  /v1/api-keys/{key_id}:
+    delete:
+      operationId: revoke_key_v1_api_keys__key_id__delete
+      parameters:
+      - in: path
+        name: key_id
+        required: true
+        schema:
+          title: Key Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Revoke Key
+      tags:
+      - keys
+  /v1/auth/login:
+    post:
+      operationId: login_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Login
+      tags:
+      - auth
+  /v1/auth/logout:
+    post:
+      operationId: logout_v1_auth_logout_post
+      responses:
+        '204':
+          description: Successful Response
+      summary: Logout
+      tags:
+      - auth
+  /v1/auth/password-reset/confirm:
+    post:
+      operationId: password_reset_confirm_v1_auth_password_reset_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetConfirmIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Password Reset Confirm
+      tags:
+      - auth
+  /v1/auth/password-reset/request:
+    post:
+      operationId: password_reset_request_v1_auth_password_reset_request_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailIn'
+        required: true
+      responses:
+        '202':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Password Reset Request
+      tags:
+      - auth
+  /v1/auth/register:
+    post:
+      operationId: register_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterIn'
+        required: true
+      responses:
+        '202':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Register
+      tags:
+      - auth
+  /v1/auth/totp:
+    post:
+      operationId: totp_begin_v1_auth_totp_post
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpBeginOut'
+          description: Successful Response
+      summary: Totp Begin
+      tags:
+      - auth
+  /v1/auth/totp/confirm:
+    post:
+      operationId: totp_confirm_v1_auth_totp_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Totp Confirm
+      tags:
+      - auth
+  /v1/auth/verify-email:
+    post:
+      operationId: verify_email_v1_auth_verify_email_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Verify Email
+      tags:
+      - auth
+  /v1/healthz:
+    get:
+      operationId: healthz_v1_healthz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                title: Response Healthz V1 Healthz Get
+                type: object
+          description: Successful Response
+      summary: Healthz
+      tags:
+      - system
+  /v1/invitations/{token}:accept:
+    post:
+      operationId: accept_invitation_v1_invitations__token__accept_post
+      parameters:
+      - in: path
+        name: token
+        required: true
+        schema:
+          title: Token
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Accept Invitation
+      tags:
+      - orgs
+  /v1/me:
+    get:
+      operationId: me_v1_me_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOut'
+          description: Successful Response
+      summary: Me
+      tags:
+      - auth
+  /v1/orgs:
+    get:
+      operationId: list_orgs_v1_orgs_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgListOut'
+          description: Successful Response
+      summary: List Orgs
+      tags:
+      - orgs
+    post:
+      operationId: create_org_v1_orgs_post
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgCreateIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Org
+      tags:
+      - orgs
+  /v1/orgs/{org_id}:
+    get:
+      operationId: get_org_v1_orgs__org_id__get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgOut'
+          description: Successful Response
+      summary: Get Org
+      tags:
+      - orgs
+    patch:
+      operationId: patch_org_v1_orgs__org_id__patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgPatchIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Patch Org
+      tags:
+      - orgs
+  /v1/orgs/{org_id}/invitations:
+    post:
+      operationId: invite_v1_orgs__org_id__invitations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Invite
+      tags:
+      - orgs
+  /v1/orgs/{org_id}/members:
+    get:
+      operationId: list_members_v1_orgs__org_id__members_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 25
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 40
+            type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Members
+      tags:
+      - orgs
+  /v1/orgs/{org_id}/members/{user_id}:
+    delete:
+      operationId: remove_member_v1_orgs__org_id__members__user_id__delete
+      parameters:
+      - in: path
+        name: user_id
+        required: true
+        schema:
+          title: User Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Remove Member
+      tags:
+      - orgs
+    patch:
+      operationId: change_role_v1_orgs__org_id__members__user_id__patch
+      parameters:
+      - in: path
+        name: user_id
+        required: true
+        schema:
+          title: User Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePatchIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Change Role
+      tags:
+      - orgs
+  /v1/readyz:
+    get:
+      operationId: readyz_v1_readyz_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Readyz
+      tags:
+      - system

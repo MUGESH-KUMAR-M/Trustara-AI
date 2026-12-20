@@ -55,8 +55,8 @@ make migrate                               # alembic upgrade head (the API also 
 
 # Backend (from backend/) — package is app/ (legacy /api routes in app/api/legacy/); src/ moves to engine/ in M3
 pip install -r requirements-dev.txt        # Linux: conda create -n trustai python=3.11 first
-pytest -q                                  # 126 pass, 3 skip without a DB (2026-12-20)
-DATABASE_URL=postgresql+asyncpg://trustai@localhost:5433/trustai_test pytest -q   # + live-DB e2e flow (128 pass)
+pytest -q                                  # 132 pass, 24 skip without a DB (2026-12-20)
+DATABASE_URL=postgresql+asyncpg://trustai@localhost:5433/trustai_test pytest -q   # + live-DB e2e and identity suites (155 pass)
 uvicorn app.main:app --reload --port 8000  # needs DATABASE_URL (or POSTGRES_*) and SECRET_KEY; see .env.example
 alembic revision -m "..."                  # new migration; never edit a released one
 
@@ -72,6 +72,8 @@ docker compose up --build        # needs SECRET_KEY and POSTGRES_PASSWORD in .en
 ```
 
 ## 6. Known traps (verified)
+* Auth is the `/v1` session cookie only (M2). Tests needing a signed-in user: register → read the link from `app.auth.mailer.console_outbox()` → verify → login, with `TestClient(base_url="https://testserver")` (cookies are Secure) and extra clients sharing `client.portal` (one event loop).
+* RLS is real only for a DB role that is a member of `trustara_app`; the table owner bypasses it.
 * State in process memory (`audit_service.auditors`, `trust.trust_monitors`, `temporal.temporal_explainers`, `ModelService.model_cache`) breaks with more than one replica.
 * `TrustAuditor` audit JSON is not tamper-evident despite older docs claiming it is.
 * The Kendall-τ drift detector underperforms PSI in our own benchmark; keep it experimental.

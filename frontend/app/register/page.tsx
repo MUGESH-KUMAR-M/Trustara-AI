@@ -4,19 +4,20 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight, Check, Mail, User } from 'lucide-react'
-import { authAPI } from '@/lib/api'
-import { auth } from '@/lib/auth'
+import { v1Auth } from '@/lib/api'
+import { session } from '@/lib/session'
 import AuthLayout from '@/components/AuthLayout'
 import PasswordField from '@/components/PasswordField'
 import { Alert, Button, Field } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import { errorMessage } from '@/lib/errors'
+import { errorCode, errorMessage } from '@/lib/errors'
 
-/** bcrypt only considers the first 72 bytes; the backend truncates there. */
-const MAX_PASSWORD_BYTES = 72
+/** Matches the backend (Argon2id hashes the whole password; no 72-byte cut). */
+const MIN_PASSWORD_LENGTH = 12
+const MAX_PASSWORD_LENGTH = 256
 
 const RULES = [
-    { label: '8+ characters', test: (p: string) => p.length >= 8 },
+    { label: `${MIN_PASSWORD_LENGTH}+ characters`, test: (p: string) => p.length >= MIN_PASSWORD_LENGTH },
     { label: 'One capital', test: (p: string) => /[A-Z]/.test(p) },
     { label: 'One number', test: (p: string) => /[0-9]/.test(p) },
 ] as const
@@ -33,6 +34,8 @@ export default function RegisterPage() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     const [password, setPassword] = useState('')
+    /** Set when the account needs email verification before the first sign-in */
+    const [checkInbox, setCheckInbox] = useState<string | null>(null)
 
     const checks = useMemo(() => RULES.map((r) => ({ ...r, ok: r.test(password) })), [password])
     const passed = checks.filter((c) => c.ok).length
@@ -47,8 +50,8 @@ export default function RegisterPage() {
             setError('Please choose a password that meets all three requirements.')
             return
         }
-        if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
-            setError('That password is too long — please use 72 characters or fewer.')
+        if (password.length > MAX_PASSWORD_LENGTH) {
+            setError(`That password is too long — please use ${MAX_PASSWORD_LENGTH} characters or fewer.`)
             return
         }
 
@@ -57,22 +60,27 @@ export default function RegisterPage() {
         const data = {
             email: String(formData.get('email') ?? ''),
             password: String(formData.get('password') ?? ''),
-            full_name: String(formData.get('full_name') ?? '') || undefined,
+            full_name: String(formData.get('full_name') ?? '').trim(),
         }
 
         try {
-            await authAPI.register(data)
-
-            // Sign the new account straight in rather than bouncing to /login
-            const loginForm = new FormData()
-            loginForm.append('username', data.email as string)
-            loginForm.append('password', data.password as string)
-
-            const loginData = await authAPI.login(loginForm)
-            auth.setToken(loginData.access_token)
-            router.push('/')
+            await v1Auth.register(data)
         } catch (err) {
             setError(errorMessage(err, 'Registration failed. Please try again.'))
+            setLoading(false)
+            return
+        }
+
+        // Sign straight in when the server allows it (verification disabled);
+        // otherwise, or if the address already had an account, ask the user to
+        // check their inbox. Both cases look the same: no account enumeration.
+        try {
+            const me = await v1Auth.login(data.email, data.password)
+            session.setOrg(me.memberships[0]?.org_id ?? null)
+            router.push('/')
+        } catch (err) {
+            if (errorCode(err) === 'rate.limited') setError(errorMessage(err, 'Too many attempts.'))
+            else setCheckInbox(data.email)
             setLoading(false)
         }
     }
@@ -93,6 +101,12 @@ export default function RegisterPage() {
                 </>
             }
         >
+            {checkInbox ? (
+                <Alert tone="success" title="Check your inbox">
+                    We sent a verification link to <strong>{checkInbox}</strong>. Open it to activate the account,
+                    then <Link href="/login" className="font-bold underline">sign in</Link>.
+                </Alert>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                 {error && <Alert tone="error">{error}</Alert>}
 
@@ -203,6 +217,7 @@ export default function RegisterPage() {
                     {loading ? 'Creating account…' : 'Create account'}
                 </Button>
             </form>
+            )}
         </AuthLayout>
     )
 }

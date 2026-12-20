@@ -13,6 +13,13 @@ interface ValidationIssue {
  */
 export function errorMessage(err: unknown, fallback: string): string {
   if (isAxiosError(err)) {
+    // /v1 problem+json: field errors in `errors`, a sentence in `detail`
+    const problemErrors: unknown = err.response?.data?.errors
+    if (Array.isArray(problemErrors) && problemErrors.length > 0) {
+      return (problemErrors as { field?: string; message?: string }[])
+        .map((e) => (e.field ? `${e.field}: ${e.message ?? 'invalid value'}` : (e.message ?? 'Invalid value')))
+        .join('; ')
+    }
     const detail: unknown = err.response?.data?.detail
     if (typeof detail === 'string' && detail.trim()) return detail
     if (Array.isArray(detail) && detail.length > 0) {
@@ -28,6 +35,13 @@ export function errorMessage(err: unknown, fallback: string): string {
   }
   if (err instanceof Error && err.message) return err.message
   return fallback
+}
+
+/** Stable /v1 error code (e.g. "auth.mfa_required"), if the response had one. */
+export function errorCode(err: unknown): string | undefined {
+  if (!isAxiosError(err)) return undefined
+  const code: unknown = err.response?.data?.code
+  return typeof code === 'string' ? code : undefined
 }
 
 /** HTTP status of a failed request, if there was a response. */

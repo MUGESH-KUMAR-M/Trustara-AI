@@ -14,9 +14,13 @@ from app.core.logging import RequestIdMiddleware, configure_logging, current_req
 settings = get_settings()          # fails fast on invalid production configuration
 configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
 
-from app.api.legacy.routes import data, eda, models, audit, trust, temporal, fairness, auth, projects  # noqa: E402
+from app.api.legacy.routes import data, eda, models, audit, trust, temporal, fairness, projects  # noqa: E402
 from app.middleware.cors import setup_cors, is_allowed_origin  # noqa: E402
 from app.db.db_manager import db_manager  # noqa: E402
+from app.api.v1 import router as v1_router  # noqa: E402
+from app.core.problems import Problem, problem_handler, validation_problem  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
+from fastapi.exception_handlers import request_validation_exception_handler  # noqa: E402
 from src.utils.concurrency import shutdown_executor  # noqa: E402
 
 logger = get_logger(__name__)
@@ -177,8 +181,20 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-# Include routers
-app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.add_exception_handler(Problem, problem_handler)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    # /v1 speaks RFC 9457; the legacy /api keeps FastAPI's default shape.
+    if request.url.path.startswith("/v1/"):
+        return validation_problem(request, exc)
+    return await request_validation_exception_handler(request, exc)
+
+
+app.include_router(v1_router, prefix="/v1")
+
+# Legacy routers (deprecated; removed in M3-08)
 app.include_router(projects.router, prefix="/api/projects", tags=["Project Management"])
 app.include_router(data.router, prefix="/api/data", tags=["Data Management"])
 app.include_router(eda.router, prefix="/api/eda", tags=["Exploratory Data Analysis"])

@@ -4,17 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-    Check, ChevronDown, ChevronRight, Folder, Loader2, LogOut,
-    Menu, Plus, User as UserIcon,
+    Building2, Check, ChevronDown, ChevronRight, Folder, Loader2, LogOut,
+    Menu, Plus, Settings, User as UserIcon,
 } from 'lucide-react'
 import Sidebar, { NAV_GROUPS } from './Sidebar'
 import { auth } from '@/lib/auth'
-import type { Project, User } from '@/lib/types'
-import { useClientValue } from '@/lib/useClientValue'
-import { authAPI, projectAPI } from '@/lib/api'
+import type { Me, Project } from '@/lib/types'
+import { projectAPI, v1Auth } from '@/lib/api'
+import { session } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
-const PUBLIC_ROUTES = ['/login', '/register']
+const PUBLIC_ROUTES = ['/login', '/register', '/verify-email', '/reset-password']
 
 
 /** Flat lookup of href → { name, group } for the breadcrumb. */
@@ -32,18 +32,17 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     const [mobileOpen, setMobileOpen] = useState(false)
     const [projects, setProjects] = useState<Project[]>([])
     const [activeProject, setActiveProject] = useState<Project | null>(null)
-    const [user, setUser] = useState<User | null>(null)
+    const [user, setUser] = useState<Me | null>(null)
+    const [sessionState, setSessionState] = useState<'checking' | 'authed'>('checking')
+    const [activeOrgId, setActiveOrgId] = useState<string | null>(null)
     const [showProjectDropdown, setShowProjectDropdown] = useState(false)
     const [showUserDropdown, setShowUserDropdown] = useState(false)
     const pathname = usePathname()
     const router = useRouter()
     const isPublic = PUBLIC_ROUTES.includes(pathname)
 
-    const hydrated = useClientValue(() => true, false)
-    const hasToken = useClientValue(() => auth.isAuthenticated(), false)
     /** 'checking' blocks render so protected content never flashes to a visitor. */
-    const authState: 'checking' | 'authed' | 'public' =
-        isPublic ? 'public' : hydrated && hasToken ? 'authed' : 'checking'
+    const authState: 'checking' | 'authed' | 'public' = isPublic ? 'public' : sessionState
 
     // Close the mobile drawer on navigation (state adjusted during render).
     const [lastPath, setLastPath] = useState(pathname)
@@ -56,18 +55,29 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     const userRef = useRef<HTMLDivElement>(null)
 
 
-    /* ── Route guard ── */
+    /* ── Route guard: the session cookie is HttpOnly, so ask the API ── */
     useEffect(() => {
-        if (!isPublic && hydrated && !hasToken) router.replace('/login')
-    }, [isPublic, hydrated, hasToken, router])
+        if (isPublic) return
+        let cancelled = false
+        v1Auth.me()
+            .then((me) => {
+                if (cancelled) return
+                const current = session.getOrg()
+                const org = me.memberships.some((m) => m.org_id === current) ? current : (me.memberships[0]?.org_id ?? null)
+                session.setOrg(org)
+                setActiveOrgId(org)
+                setUser(me)
+                setSessionState('authed')
+            })
+            .catch(() => {
+                if (!cancelled) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`)
+            })
+        return () => { cancelled = true }
+    }, [isPublic, router])
 
     useEffect(() => {
         if (authState !== 'authed') return
         let cancelled = false
-        // 401s are handled by the axios interceptor (redirect to /login)
-        authAPI.getCurrentUser()
-            .then((u) => { if (!cancelled) setUser(u) })
-            .catch(() => {})
         projectAPI.list()
             .then((data) => {
                 if (cancelled) return
@@ -308,6 +318,41 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
                                             </span>
                                         </span>
                                     </div>
+
+                                    {user && user.memberships.length > 0 && (
+                                        <div className="px-2 pb-2 mb-2 border-b border-gray-200">
+                                            <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">
+                                                Organization
+                                            </p>
+                                            {user.memberships.map((m) => (
+                                                <button
+                                                    key={m.org_id}
+                                                    role="menuitemradio"
+                                                    aria-checked={m.org_id === activeOrgId}
+                                                    onClick={() => {
+                                                        session.setOrg(m.org_id)
+                                                        window.location.reload()      // refetch everything in the new org
+                                                    }}
+                                                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-start text-[13px] text-gray-700 hover:bg-gray-100"
+                                                >
+                                                    <Building2 size={14} className="shrink-0 text-gray-400" />
+                                                    <span className="min-w-0 flex-1 truncate">{m.org_name ?? m.org_id}</span>
+                                                    <span className="text-[10.5px] text-gray-400">{m.role}</span>
+                                                    {m.org_id === activeOrgId && <Check size={13} className="text-brand-600" />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    <Link
+                                        href="/settings"
+                                        role="menuitem"
+                                        onClick={() => setShowUserDropdown(false)}
+                                        className="w-full flex items-center gap-2.5 px-4 py-2 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+                                    >
+                                        <Settings size={15} strokeWidth={2.1} />
+                                        Settings
+                                    </Link>
 
                                     <Link
                                         href="/projects"

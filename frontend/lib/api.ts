@@ -1,12 +1,12 @@
 import axios, { AxiosError } from 'axios'
-import { auth } from './auth'
+import { session } from './session'
 import type {
   AuditReport, BiasResult, CleanResult, ColumnsResponse, ComplianceChecks, ConsistencyResult,
   CounterfactualResult, CriticalMoment, DatasetSummary, DriftResult, EdaAnalysis, EdaPattern,
   EdaVisualizations, EvolutionSummary, FairFeatureSelection, FairnessReport, FeatureAnalysisResult,
   HealthReport, LineageResult, ModelSummary, PredictionResult, Project, RegisterRequest,
   Scalar, SchemaValidationResult, TimelineEvent, TrackResult, TrainResult, TrustAlert, TrustScore,
-  TrustTrend, UploadResult, User,
+  TrustTrend, UploadResult, Me, Org, Membership, Role, InvitableRole, ApiKey,
 } from './types'
 
 /**
@@ -38,14 +38,22 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 300000,
+  // The session is an HttpOnly cookie set by the API (M2-11)
+  withCredentials: true,
 })
+
+const MUTATING = new Set(['post', 'put', 'patch', 'delete'])
 
 // Request interceptor for API calls
 api.interceptors.request.use(
   (config) => {
-    const token = auth.getToken()
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    const csrf = session.getCsrf()
+    if (csrf && MUTATING.has((config.method ?? 'get').toLowerCase())) {
+      config.headers['X-CSRF-Token'] = csrf
+    }
+    const org = session.getOrg()
+    if (org) {
+      config.headers['Trustara-Org'] = org
     }
 
     // Attach active project ID if available
@@ -95,10 +103,12 @@ api.interceptors.response.use(
     const status = error.response?.status
 
     if (status === 401) {
-      // Auto logout on 401
-      auth.removeToken()
-      if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-        window.location.href = '/login'
+      session.clear()
+      const path = typeof window !== 'undefined' ? window.location.pathname : ''
+      const isPublic = ['/login', '/register', '/verify-email', '/reset-password'].some((p) => path.startsWith(p))
+      if (typeof window !== 'undefined' && !isPublic) {
+        const next = encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.href = `/login?next=${next}`
       }
     }
 
@@ -118,30 +128,69 @@ api.interceptors.response.use(
   }
 )
 
-// Auth endpoints
-export const authAPI = {
-  login: async (formData: FormData) => {
-    // Convert FormData to URLSearchParams for x-www-form-urlencoded
-    const params = new URLSearchParams()
-    formData.forEach((value, key) => {
-      params.append(key, value as string)
-    })
-
-    const response = await api.post<{ access_token: string; token_type: string }>('/api/auth/login', params, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-    })
+// ── /v1 identity (sessions, orgs, API keys) ─────────────────────────
+export const v1Auth = {
+  login: async (email: string, password: string, totpCode?: string) => {
+    const response = await api.post<Me>('/v1/auth/login', { email, password, ...(totpCode ? { totp_code: totpCode } : {}) })
+    session.setCsrf(response.data.csrf_token ?? null)
     return response.data
   },
-
-  register: async (userData: RegisterRequest) => {
-    const response = await api.post<User>('/api/auth/register', userData)
+  register: async (body: RegisterRequest) => {
+    await api.post('/v1/auth/register', body)
+  },
+  verifyEmail: async (token: string) => {
+    await api.post('/v1/auth/verify-email', { token })
+  },
+  requestPasswordReset: async (email: string) => {
+    await api.post('/v1/auth/password-reset/request', { email })
+  },
+  confirmPasswordReset: async (token: string, newPassword: string) => {
+    await api.post('/v1/auth/password-reset/confirm', { token, new_password: newPassword })
+  },
+  logout: async () => {
+    try {
+      await api.post('/v1/auth/logout')
+    } finally {
+      session.clear()
+    }
+  },
+  /** Current user; also refreshes the in-memory CSRF token. */
+  me: async () => {
+    const response = await api.get<Me>('/v1/me')
+    session.setCsrf(response.data.csrf_token ?? null)
     return response.data
   },
+  totpBegin: async () => (await api.post<{ otpauth_uri: string; secret: string }>('/v1/auth/totp')).data,
+  totpConfirm: async (code: string) =>
+    (await api.post<{ recovery_codes: string[] }>('/v1/auth/totp/confirm', { code })).data,
+}
 
-  getCurrentUser: async () => {
-    const response = await api.get<User>('/api/auth/me')
-    return response.data
-  }
+export const orgAPI = {
+  list: async () => (await api.get<{ data: Org[] }>('/v1/orgs')).data.data,
+  create: async (name: string, region: 'in' | 'eu' | 'us' = 'in') =>
+    (await api.post<Org>('/v1/orgs', { name, region })).data,
+  update: async (orgId: string, body: Partial<Pick<Org, 'name' | 'default_locale' | 'llm_mode' | 'retention_days'>>) =>
+    (await api.patch<Org>(`/v1/orgs/${orgId}`, body)).data,
+  members: async (orgId: string) =>
+    (await api.get<{ data: Membership[]; next_cursor: string | null }>(`/v1/orgs/${orgId}/members`, { params: { limit: 100 } })).data.data,
+  invite: async (orgId: string, email: string, role: InvitableRole) =>
+    (await api.post<{ id: string; email: string; role: Role; expires_at: string }>(`/v1/orgs/${orgId}/invitations`, { email, role })).data,
+  changeRole: async (orgId: string, userId: string, role: Role) =>
+    (await api.patch<Membership>(`/v1/orgs/${orgId}/members/${userId}`, { role })).data,
+  removeMember: async (orgId: string, userId: string) => {
+    await api.delete(`/v1/orgs/${orgId}/members/${userId}`)
+  },
+  acceptInvitation: async (token: string) =>
+    (await api.post<Membership>(`/v1/invitations/${encodeURIComponent(token)}:accept`)).data,
+}
+
+export const apiKeyAPI = {
+  list: async () => (await api.get<ApiKey[]>('/v1/api-keys')).data,
+  create: async (name: string, scopes: string[]) =>
+    (await api.post<ApiKey & { secret: string }>('/v1/api-keys', { name, scopes })).data,
+  revoke: async (keyId: string) => {
+    await api.delete(`/v1/api-keys/${keyId}`)
+  },
 }
 
 // Project endpoints

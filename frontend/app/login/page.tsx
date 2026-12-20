@@ -3,19 +3,21 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowRight, Mail } from 'lucide-react'
-import { authAPI } from '@/lib/api'
-import { auth } from '@/lib/auth'
+import { ArrowRight, KeyRound, Mail } from 'lucide-react'
+import { v1Auth } from '@/lib/api'
+import { session } from '@/lib/session'
 import AuthLayout from '@/components/AuthLayout'
 import PasswordField from '@/components/PasswordField'
 import { Alert, Button, Field } from '@/components/ui'
-import { errorMessage, errorStatus } from '@/lib/errors'
+import { errorCode, errorMessage, errorStatus } from '@/lib/errors'
 
 export default function LoginPage() {
     const router = useRouter()
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     const [rateLimited, setRateLimited] = useState(false)
+    /** Set once the password was accepted but a second factor is needed */
+    const [needsCode, setNeedsCode] = useState(false)
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
@@ -24,14 +26,28 @@ export default function LoginPage() {
         setRateLimited(false)
 
         const formData = new FormData(e.currentTarget)
+        const email = String(formData.get('email') ?? '')
+        const password = String(formData.get('password') ?? '')
+        const code = String(formData.get('totp_code') ?? '').trim().toLowerCase()
 
         try {
-            const data = await authAPI.login(formData)
-            auth.setToken(data.access_token)
-            router.push('/')
+            const me = await v1Auth.login(email, password, needsCode ? code : undefined)
+            const current = session.getOrg()
+            if (!current || !me.memberships.some((m) => m.org_id === current)) {
+                session.setOrg(me.memberships[0]?.org_id ?? null)
+            }
+            // Only same-site relative paths, never an absolute URL from the query string
+            const next = new URLSearchParams(window.location.search).get('next')
+            router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/')
         } catch (err) {
             const status = errorStatus(err)
-            if (status === 429) {
+            const code = errorCode(err)
+            if (code === 'auth.mfa_required') {
+                setNeedsCode(true)
+                setError('')
+            } else if (code === 'auth.email_unverified') {
+                setError('Verify your email address first — check your inbox for the link we sent.')
+            } else if (status === 429) {
                 // The backend locks an account out after repeated failures;
                 // say so plainly rather than repeating "wrong password".
                 setRateLimited(true)
@@ -72,9 +88,8 @@ export default function LoginPage() {
                             size={16}
                             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
                         />
-                        {/* OAuth2PasswordRequestForm requires this field to be `username` */}
                         <input
-                            name="username"
+                            name="email"
                             type="email"
                             autoComplete="email"
                             required
@@ -88,6 +103,32 @@ export default function LoginPage() {
                 <Field label="Password" required>
                     <PasswordField name="password" autoComplete="current-password" />
                 </Field>
+
+                {needsCode && (
+                    <Field label="Authentication code" hint="6-digit code from your app, or a recovery code" required>
+                        <div className="relative">
+                            <KeyRound
+                                size={16}
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                            />
+                            <input
+                                name="totp_code"
+                                inputMode="text"
+                                autoComplete="one-time-code"
+                                required
+                                autoFocus
+                                placeholder="123456"
+                                className="input-custom pl-10 font-mono"
+                            />
+                        </div>
+                    </Field>
+                )}
+
+                <div className="flex justify-end -mt-2">
+                    <Link href="/reset-password" className="text-[12.5px] font-semibold text-brand-600 hover:text-brand-700">
+                        Forgot password?
+                    </Link>
+                </div>
 
                 <Button
                     type="submit"

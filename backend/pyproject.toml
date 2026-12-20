@@ -32,6 +32,6 @@ select = ["E4", "E7", "E9", "F", "T20"]
 python_version = "3.11"
 ignore_missing_imports = true
 follow_imports = "silent"
-files = ["app/config.py", "app/core", "app/db/migrations.py"]
+files = ["app/config.py", "app/core", "app/auth", "app/db/migrations.py", "app/db/tx.py"]
 plugins = ["pydantic.mypy"]
 strict = true

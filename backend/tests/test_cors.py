@@ -39,7 +39,7 @@ def _client(environment: str) -> TestClient:
 
 def _preflight(client: TestClient, origin: str):
     return client.options(
-        "/api/auth/register",
+        "/v1/auth/register",
         headers={
             "Origin": origin,
             "Access-Control-Request-Method": "POST",

@@ -9,7 +9,7 @@
 | Topic | Rule |
 |---|---|
 | Base URL | `https://api.{region}.trustara.app/v1` (`region` ∈ `in`, `eu`, `us`). Local: `http://localhost:8000/v1`. |
-| Auth (browser) | Opaque session token in cookie `__Host-trustara_session` (HttpOnly, Secure, SameSite=Lax, Path=/). Mutating requests must also send header `X-CSRF-Token` matching cookie `__Host-trustara_csrf` (double-submit). |
+| Auth (browser) | Opaque session token in cookie `__Host-trustara_session` (HttpOnly, Secure, SameSite=Lax, Path=/). Mutating requests must also send header `X-CSRF-Token`. The token is HMAC(server secret, session id): set in the readable cookie `__Host-trustara_csrf` and returned as `csrf_token` by `POST /auth/login` and `GET /me` (a frontend on another subdomain cannot read the API's cookies); the server recomputes and compares it. |
 | Auth (machines) | `Authorization: Bearer tsk_{env}_{32 base62}`, an API key bound to one org with scopes. |
 | Org context | Session users send `Trustara-Org: {org_id}`; API keys carry their org implicitly. A mismatch → 403. |
 | IDs | UUIDv7 rendered as strings with a type prefix: `org_`, `usr_`, `prj_`, `dst_`, `mdl_`, `mdv_`, `pol_`, `plv_`, `run_`, `ctl_`, `pck_`, `evt_`, `job_`, `ntc_`, `key_`. The prefix is validated; a wrong prefix → 404. |
@@ -36,7 +36,7 @@ API key scopes: `projects:read`, `projects:write`, `datasets:write`, `models:wri
 
 ## 3. Error codes
 
-`auth.required`, `auth.invalid_credentials`, `auth.email_unverified`, `auth.mfa_required`, `auth.csrf_failed`, `org.forbidden`, `org.role_insufficient`, `resource.not_found`, `resource.conflict`, `validation.failed`, `idempotency.mismatch`, `plan.limit_exceeded`, `plan.feature_unavailable`, `upload.too_large`, `upload.unsupported_type`, `dataset.unreadable`, `model.unsupported_format`, `model.feature_mismatch`, `policy.invalid`, `run.not_ready`, `ledger.seal_pending`, `llm.disabled`, `rate.limited`, `internal.error`.
+`auth.required`, `auth.invalid_credentials`, `auth.token_invalid` (expired/used email or invitation link), `auth.email_unverified`, `auth.mfa_required`, `auth.csrf_failed`, `org.forbidden`, `org.role_insufficient`, `resource.not_found`, `resource.conflict`, `validation.failed`, `idempotency.mismatch`, `plan.limit_exceeded`, `plan.feature_unavailable`, `upload.too_large`, `upload.unsupported_type`, `dataset.unreadable`, `model.unsupported_format`, `model.feature_mismatch`, `policy.invalid`, `run.not_ready`, `ledger.seal_pending`, `llm.disabled`, `rate.limited`, `internal.error`.
 
 ## 4. OpenAPI document
 

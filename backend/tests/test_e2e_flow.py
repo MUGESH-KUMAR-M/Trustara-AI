@@ -30,11 +30,24 @@ PASSWORD = "E2e-test-password-123"
 
 
 def _login(client, email):
-    r = client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+    """Register, verify (console outbox) and sign in on a fresh cookie jar.
+    Returns a client whose requests carry the session cookie + CSRF header."""
+    import re
+
+    from fastapi.testclient import TestClient
+    from app.auth.mailer import console_outbox
+
+    c = TestClient(client.app, base_url="https://testserver")
+    c.portal = client.portal
+    r = c.post("/v1/auth/register", json={"email": email, "password": PASSWORD, "full_name": "E2E"})
+    assert r.status_code == 202, r.text
+    token = next(re.search(r"verify-email\?token=([\w-]+)", m.body).group(1)
+                 for m in reversed(console_outbox()) if m.to == email)
+    assert c.post("/v1/auth/verify-email", json={"token": token}).status_code == 204
+    r = c.post("/v1/auth/login", json={"email": email, "password": PASSWORD})
     assert r.status_code == 200, r.text
-    r = client.post("/api/auth/login", data={"username": email, "password": PASSWORD})
-    assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    c.headers["X-CSRF-Token"] = r.json()["csrf_token"]
+    return c
 
 
 @pytest.fixture(scope="module")
@@ -42,28 +55,28 @@ def client():
     from fastapi.testclient import TestClient
     from app.main import app
 
-    with TestClient(app) as c:
+    with TestClient(app, base_url="https://testserver") as c:
         yield c
 
 
 def test_full_user_journey_and_isolation(client):
-    h = _login(client, f"e2e-{uuid.uuid4().hex[:8]}@example.com")
+    user = _login(client, f"e2e-{uuid.uuid4().hex[:8]}@example.com")
 
-    r = client.post("/api/projects/", params={"name": "E2E"}, headers=h)
+    r = user.post("/api/projects/", params={"name": "E2E"})
     assert r.status_code == 200, r.text
     pid = str(r.json().get("id") or r.json().get("project_id"))
 
     with GERMAN.open("rb") as f:
-        r = client.post("/api/data/upload", headers=h, data={"project_id": pid},
+        r = user.post("/api/data/upload", data={"project_id": pid},
                         files={"file": ("german_credit.csv", f, "text/csv")})
     assert r.status_code == 200, r.text
     fid = r.json()["file_id"]
 
     for path in (f"/api/data/health/{fid}", f"/api/data/summary/{fid}", f"/api/data/columns/{fid}",
                  f"/api/eda/analyze/{fid}", f"/api/eda/patterns/{fid}"):
-        assert client.get(path, headers=h).status_code == 200, path
+        assert user.get(path).status_code == 200, path
 
-    r = client.post("/api/models/train", headers=h, json={
+    r = user.post("/api/models/train", json={
         "file_id": fid, "target_column": "class", "test_size": 0.25, "enable_temporal": True,
     })
     assert r.status_code == 200, r.text
@@ -75,22 +88,22 @@ def test_full_user_journey_and_isolation(client):
     with GERMAN.open() as f:
         row = next(csv.DictReader(f))
     row.pop("class")
-    r = client.post("/api/models/predict", headers=h, json={"model_id": mid, "features": row})
+    r = user.post("/api/models/predict", json={"model_id": mid, "features": row})
     assert r.status_code == 200, r.text
 
-    r = client.get(f"/api/temporal/evolution/{mid}", headers=h)
+    r = user.get(f"/api/temporal/evolution/{mid}")
     assert r.status_code == 200, r.text
 
-    r = client.get(f"/api/fairness/fairness-report/{fid}", headers=h,
+    r = user.get(f"/api/fairness/fairness-report/{fid}",
                    params={"target": "class", "sensitive_attr": "age"})
     assert r.status_code == 200, r.text
 
-    r = client.post("/api/trust/calculate", headers=h, json={"project_id": pid, "file_id": fid, "model_id": mid})
+    r = user.post("/api/trust/calculate", json={"project_id": pid, "file_id": fid, "model_id": mid})
     assert r.status_code == 200, r.text
-    assert client.get(f"/api/audit/report/{pid}", headers=h).status_code == 200
+    assert user.get(f"/api/audit/report/{pid}").status_code == 200
 
     # A second user can reach none of the first user's resources.
     other = _login(client, f"e2e-other-{uuid.uuid4().hex[:8]}@example.com")
-    assert client.get(f"/api/data/health/{fid}", headers=other).status_code in (403, 404)
-    assert client.get(f"/api/models/model/{mid}", headers=other).status_code in (403, 404)
-    assert client.get(f"/api/audit/report/{pid}", headers=other).status_code in (403, 404)
+    assert other.get(f"/api/data/health/{fid}").status_code in (403, 404)
+    assert other.get(f"/api/models/model/{mid}").status_code in (403, 404)
+    assert other.get(f"/api/audit/report/{pid}").status_code in (403, 404)

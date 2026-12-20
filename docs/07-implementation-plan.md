@@ -83,6 +83,8 @@
 | M2-11 | Frontend auth migration | M2-04, M2-07 | Remove `localStorage` tokens; axios `withCredentials`, CSRF header; org switcher in the sidebar; invitation accept page; 2FA settings page; Playwright: register → verify (dev mail catcher) → login → create org → invite | 2 |
 | **M2 exit** | | | Isolation + RBAC suites green; two orgs in one DB cannot see each other through any endpoint | |
 
+> **M2 status (2026-12-20): done.** Migration `0001_v1_core` (identity tables, last-owner trigger, immutable region, RLS under role `trustara_app` with SECURITY DEFINER token lookups); `/v1` auth, me, orgs, members, invitations, API keys, healthz/readyz; Argon2id with bcrypt upgrade; cookie sessions (12 h idle, 7 d absolute, hourly rotation) with HMAC CSRF tokens; TOTP + 10 recovery codes; Redis sliding-window limits with in-memory fallback; idempotent `POST /v1/orgs`. Frontend: no tokens in localStorage, cookie + CSRF + `Trustara-Org`, org switcher, Settings (2FA, members, invitations, API keys, new org), verify-email / reset-password / invitation pages; Playwright journey register → verify → login → create org → invite passes. The legacy JWT `/api/auth/*` was removed (it bypassed verification and 2FA); legacy `/api` routes now use the session cookie. Deviations: users keep the integer PK until the M3-08 backfill (`users.uid` is the public `usr_` id); the app still connects as the table owner, so RLS is enforced only when deployed with a `trustara_app` member role (documented; tested with `SET ROLE`); personal-org backfill for legacy users happens at first login, the bulk backfill is in M3-08.
+
 ## M3 — Engine package, jobs, object storage (FR-005/006/007/008/009)
 
 | ID | Task | Deps | Acceptance criteria | Effort |

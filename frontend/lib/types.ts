@@ -9,6 +9,53 @@
 export type Scalar = string | number | boolean | null
 export type ScalarRecord = Record<string, Scalar>
 
+// ── /v1 identity ────────────────────────────────────────────────────
+export type Role = 'owner' | 'admin' | 'builder' | 'reviewer' | 'viewer'
+export type InvitableRole = Exclude<Role, 'owner'>
+
+export interface Membership {
+  org_id: string
+  org_name?: string | null
+  user_id: string
+  email: string
+  role: Role
+  joined_at: string
+}
+
+export interface Me {
+  id: string
+  email: string
+  full_name: string | null
+  email_verified: boolean
+  mfa_enabled: boolean
+  locale: string
+  memberships: Membership[]
+  csrf_token?: string | null
+}
+
+export interface Org {
+  id: string
+  name: string
+  slug: string
+  region: 'in' | 'eu' | 'us'
+  plan: 'free' | 'starter' | 'pro' | 'enterprise'
+  default_locale: string
+  llm_mode: 'off' | 'local_only' | 'any'
+  retention_days: number
+  created_at: string
+}
+
+export interface ApiKey {
+  id: string
+  name: string
+  prefix: string
+  scopes: string[]
+  created_by: string | null
+  created_at: string
+  last_used_at: string | null
+  expires_at: string | null
+}
+
 // ── Auth / projects ─────────────────────────────────────────────────
 export interface User {
   id: number

@@ -34,13 +34,28 @@ class Settings(BaseSettings):
     )
 
     # ── Security ────────────────────────────────────────────────────────
-    SECRET_KEY: str = Field("", description="Signs JWTs. Required (>= 32 chars) in staging/production")
-    ALGORITHM: str = Field("HS256", description="JWT signing algorithm")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(60 * 24, description="JWT lifetime in minutes")
+    SECRET_KEY: str = Field("", description="Server secret (derives CSRF tokens). Required (>= 32 chars) when deployed")
     ALLOWED_ORIGINS: str = Field("", description="Comma-separated browser origins allowed by CORS")
     TRUSTED_PROXY_HOPS: int = Field(
         0, ge=0, description="Reverse proxies in front of the API; 0 = ignore X-Forwarded-For"
     )
+
+    APP_MASTER_KEY: str = Field(
+        "", description="base64 of 32 random bytes; encrypts TOTP secrets. Required in staging/production"
+    )
+    SESSION_COOKIE_SECURE: bool = Field(
+        True, description="Secure + __Host- session cookies; false only for plain-http dev on a non-localhost host"
+    )
+    REQUIRE_EMAIL_VERIFICATION: bool = Field(True, description="Block login until the email is verified")
+
+    # ── Email ───────────────────────────────────────────────────────────
+    PUBLIC_APP_URL: str = Field("http://localhost:3000", description="Frontend base URL used in emailed links")
+    MAIL_BACKEND: Literal["console", "smtp"] = Field("console", description="console logs emails; smtp sends them")
+    MAIL_FROM: str = Field("Trustara <no-reply@localhost>", description="From header for outgoing email")
+    SMTP_HOST: str = Field("", description="SMTP server (MAIL_BACKEND=smtp)")
+    SMTP_PORT: int = Field(587, description="SMTP port; 587 uses STARTTLS")
+    SMTP_USERNAME: str = Field("", description="SMTP username")
+    SMTP_PASSWORD: str = Field("", description="SMTP password")
 
     # ── Database ────────────────────────────────────────────────────────
     DATABASE_URL: str = Field("", description="postgresql+asyncpg://user:pass@host:port/db")
@@ -74,6 +89,18 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT in ("staging", "production")
 
     @property
+    def master_key_bytes(self) -> bytes | None:
+        """The decoded 32-byte master key, or None if unset/invalid."""
+        import base64
+        import binascii
+
+        try:
+            raw = base64.b64decode(self.APP_MASTER_KEY.strip(), validate=True)
+        except (binascii.Error, ValueError):
+            return None
+        return raw if len(raw) == 32 else None
+
+    @property
     def max_upload_bytes(self) -> int:
         return self.MAX_UPLOAD_MB * 1024 * 1024
 
@@ -103,6 +130,10 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL (or POSTGRES_USER/POSTGRES_PASSWORD/...) must be set")
         if not self.ALLOWED_ORIGINS.strip():
             problems.append("ALLOWED_ORIGINS must list the frontend origin(s)")
+        if not self.master_key_bytes:
+            problems.append("APP_MASTER_KEY must be base64 of 32 random bytes")
+        if self.MAIL_BACKEND == "smtp" and not self.SMTP_HOST:
+            problems.append("SMTP_HOST is required when MAIL_BACKEND=smtp")
         if problems:
             raise ValueError(
                 f"Invalid configuration for ENVIRONMENT={self.ENVIRONMENT}: " + "; ".join(problems)
