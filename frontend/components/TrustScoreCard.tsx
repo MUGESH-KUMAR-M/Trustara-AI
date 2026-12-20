@@ -5,6 +5,7 @@ import { Lightbulb, RefreshCw, Shield } from 'lucide-react'
 import { trustAPI } from '@/lib/api'
 import { Card, CardHeader, EmptyState, Progress, ScoreRing, Skeleton } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import type { TrustScore } from '@/lib/types'
 
 interface TrustScoreCardProps {
   projectId: string
@@ -29,7 +30,7 @@ function gradeFor(score: number): { label: string; tone: string } {
 }
 
 export default function TrustScoreCard({ projectId, showDetails = false }: TrustScoreCardProps) {
-  const [trustData, setTrustData] = useState<any>(null)
+  const [trustData, setTrustData] = useState<TrustScore | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 

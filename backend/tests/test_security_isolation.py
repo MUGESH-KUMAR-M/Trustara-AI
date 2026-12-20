@@ -6,14 +6,12 @@ argument but never used it in the SQL, letting any authenticated user
 read any other user's dataset or model by guessing an 8-char id.
 """
 
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.append(str(Path(__file__).parent.parent))
 
-from api.services.project_service import is_valid_project_id
+from app.services.project_service import is_valid_project_id
 
 
 class _FakeDB:
@@ -33,7 +31,7 @@ class _FakeDB:
 
 @pytest.mark.asyncio
 async def test_get_data_scopes_query_to_owner():
-    from api.services.data_service import DataService
+    from app.services.data_service import DataService
 
     svc = DataService()
     svc.db = _FakeDB()
@@ -49,7 +47,7 @@ async def test_get_data_scopes_query_to_owner():
 
 @pytest.mark.asyncio
 async def test_get_model_info_scopes_query_to_owner():
-    from api.services.model_service import ModelService
+    from app.services.model_service import ModelService
 
     svc = ModelService()
     svc.db = _FakeDB()
@@ -64,7 +62,7 @@ async def test_get_model_info_scopes_query_to_owner():
 
 @pytest.mark.asyncio
 async def test_list_models_by_project_still_filters_by_owner():
-    from api.services.model_service import ModelService
+    from app.services.model_service import ModelService
 
     svc = ModelService()
     svc.db = _FakeDB()
@@ -84,7 +82,7 @@ async def test_list_models_by_project_still_filters_by_owner():
 @pytest.mark.asyncio
 async def test_get_model_denies_non_owner_before_touching_cache():
     """A cached model must not bypass the ownership check."""
-    from api.services.model_service import ModelService
+    from app.services.model_service import ModelService
 
     svc = ModelService()
     svc.db = _FakeDB()          # ownership lookup returns None -> denied
@@ -122,7 +120,7 @@ async def test_health_report_cache_is_owner_scoped():
     before checking ownership, so any authenticated user could download
     another tenant's report for a file whose health check had already run.
     """
-    from api.services.data_service import DataService
+    from app.services.data_service import DataService
 
     svc = DataService()
     svc.db = _FakeDB()
@@ -138,18 +136,18 @@ async def test_health_report_cache_is_owner_scoped():
 def test_schema_has_columns_the_insert_requires():
     """
     Regression: the cleaning-metadata columns lived only in an unapplied
-    migration, so a database built from schema.sql alone rejected every
+    migration, so a database built from the baseline schema alone rejected every
     upload. Keep the schema and the INSERT in sync.
     """
     root = Path(__file__).parent.parent
-    schema = (root / "database" / "schema.sql").read_text(encoding="utf-8")
-    service = (root / "api" / "services" / "data_service.py").read_text(encoding="utf-8")
+    schema = (root / "alembic" / "versions" / "0000_legacy.sql").read_text(encoding="utf-8")
+    service = (root / "app" / "services" / "data_service.py").read_text(encoding="utf-8")
 
     insert_block = service.split("INSERT INTO datasets (")[1].split(")")[0]
     columns = [c.strip() for c in insert_block.replace("\n", " ").split(",") if c.strip()]
 
     missing = [c for c in columns if c not in schema]
-    assert not missing, f"columns used by the INSERT but absent from schema.sql: {missing}"
+    assert not missing, f"columns used by the INSERT but absent from the baseline schema: {missing}"
 
 
 @pytest.mark.parametrize(
@@ -165,7 +163,7 @@ def test_stored_paths_resolve_to_a_real_filesystem_path(stored, expected_suffix)
     "local://…" never resolves, so every locally-stored dataset row was
     deleted on every restart even though the file was present.
     """
-    from api.main import _resolve_stored_path
+    from app.main import _resolve_stored_path
 
     resolved = _resolve_stored_path(stored)
     assert resolved is not None
@@ -174,7 +172,7 @@ def test_stored_paths_resolve_to_a_real_filesystem_path(stored, expected_suffix)
 
 
 def test_remote_paths_are_never_purged_by_a_local_check():
-    from api.main import _resolve_stored_path
+    from app.main import _resolve_stored_path
 
     assert _resolve_stored_path("s3://bucket/proj/x.parquet") is None
     assert _resolve_stored_path("") is None
@@ -182,7 +180,7 @@ def test_remote_paths_are_never_purged_by_a_local_check():
 
 
 def test_existing_local_file_is_not_treated_as_stale(tmp_path):
-    from api.main import _resolve_stored_path
+    from app.main import _resolve_stored_path
 
     real = tmp_path / "kept.parquet"
     real.write_bytes(b"x")

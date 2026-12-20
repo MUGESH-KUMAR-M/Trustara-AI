@@ -5,6 +5,8 @@ import { FileCheck, Info } from 'lucide-react'
 import { dataAPI } from '@/lib/api'
 import DatasetSelector from './DatasetSelector'
 import { Alert, Button, Modal } from '@/components/ui'
+import { errorMessage } from '@/lib/errors'
+import type { SchemaValidationResult } from '@/lib/types'
 
 interface SchemaValidationModalProps {
     isOpen: boolean
@@ -17,7 +19,7 @@ export default function SchemaValidationModal({
 }: SchemaValidationModalProps) {
     const [schemaSourceId, setSchemaSourceId] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
-    const [result, setResult] = useState<any>(null)
+    const [result, setResult] = useState<SchemaValidationResult | null>(null)
     const [error, setError] = useState<string | null>(null)
 
     const handleValidate = async () => {
@@ -26,8 +28,8 @@ export default function SchemaValidationModal({
         setError(null)
         try {
             setResult(await dataAPI.validateSchema(currentFileId, schemaSourceId))
-        } catch (err: any) {
-            setError(err.response?.data?.detail || err.message || 'Could not validate the schema.')
+        } catch (err) {
+            setError(errorMessage(err, 'Could not validate the schema.'))
         } finally {
             setLoading(false)
         }
@@ -39,7 +41,7 @@ export default function SchemaValidationModal({
         setError(null)
     }
 
-    const issues: any[] = result?.issues ?? []
+    const issues: string[] = result?.errors ?? []
 
     return (
         <Modal
@@ -102,14 +104,14 @@ export default function SchemaValidationModal({
                                 </span>
                             </div>
                             <ul className="divide-y divide-gray-100 max-h-72 overflow-y-auto">
-                                {issues.map((issue: any, idx: number) => (
+                                {issues.map((issue, idx) => (
                                     <li
                                         key={idx}
                                         className="flex items-start gap-3 px-4 py-3 hover:bg-gray-100/50 transition-colors"
                                     >
                                         <span className="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-red-500" />
                                         <span className="text-[13px] text-gray-700 leading-relaxed text-pretty">
-                                            {issue.message || String(issue)}
+                                            {issue}
                                         </span>
                                     </li>
                                 ))}

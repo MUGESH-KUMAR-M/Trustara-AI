@@ -1,5 +1,13 @@
 import axios, { AxiosError } from 'axios'
 import { auth } from './auth'
+import type {
+  AuditReport, BiasResult, CleanResult, ColumnsResponse, ComplianceChecks, ConsistencyResult,
+  CounterfactualResult, CriticalMoment, DatasetSummary, DriftResult, EdaAnalysis, EdaPattern,
+  EdaVisualizations, EvolutionSummary, FairFeatureSelection, FairnessReport, FeatureAnalysisResult,
+  HealthReport, LineageResult, ModelSummary, PredictionResult, Project, RegisterRequest,
+  Scalar, SchemaValidationResult, TimelineEvent, TrackResult, TrainResult, TrustAlert, TrustScore,
+  TrustTrend, UploadResult, User,
+} from './types'
 
 /**
  * Where the browser reaches the API.
@@ -119,19 +127,19 @@ export const authAPI = {
       params.append(key, value as string)
     })
 
-    const response = await api.post('/api/auth/login', params, {
+    const response = await api.post<{ access_token: string; token_type: string }>('/api/auth/login', params, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
     })
     return response.data
   },
 
-  register: async (userData: any) => {
-    const response = await api.post('/api/auth/register', userData)
+  register: async (userData: RegisterRequest) => {
+    const response = await api.post<User>('/api/auth/register', userData)
     return response.data
   },
 
   getCurrentUser: async () => {
-    const response = await api.get('/api/auth/me')
+    const response = await api.get<User>('/api/auth/me')
     return response.data
   }
 }
@@ -139,11 +147,11 @@ export const authAPI = {
 // Project endpoints
 export const projectAPI = {
   list: async () => {
-    const response = await api.get('/api/projects/')
+    const response = await api.get<Project[]>('/api/projects/')
     return response.data
   },
   create: async (name: string, description?: string) => {
-    const response = await api.post('/api/projects/', null, {
+    const response = await api.post<Project>('/api/projects/', null, {
       params: { name, description }
     })
     return response.data
@@ -159,49 +167,48 @@ export const dataAPI = {
       formData.append('project_id', projectId)
     }
 
-    const response = await api.post('/api/data/upload', formData, {
+    const response = await api.post<UploadResult>('/api/data/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     return response.data
   },
 
   checkHealth: async (fileId: string, force: boolean = false) => {
-    const response = await api.get(`/api/data/health/${fileId}`, { params: force ? { force: true } : {} })
+    const response = await api.get<HealthReport>(`/api/data/health/${fileId}`, { params: force ? { force: true } : {} })
     return response.data
   },
 
   loadBenchmark: async (datasetName: string, projectId?: string) => {
-    const response = await api.post(`/api/data/load-benchmark/${datasetName}`, null, {
+    const response = await api.post<UploadResult>(`/api/data/load-benchmark/${datasetName}`, null, {
       params: projectId ? { project_id: projectId } : {}
     })
     return response.data
   },
 
   cleanData: async (fileId: string, aggressive: boolean = false) => {
-    const response = await api.post(`/api/data/clean/${fileId}`, null, {
+    const response = await api.post<CleanResult>(`/api/data/clean/${fileId}`, null, {
       params: { aggressive },
     })
     return response.data
   },
 
   getColumns: async (fileId: string) => {
-    const response = await api.get(`/api/data/columns/${fileId}`)
+    const response = await api.get<ColumnsResponse>(`/api/data/columns/${fileId}`)
     return response.data
   },
 
   listDatasets: async (projectId: string) => {
-    const response = await api.get(`/api/data/datasets/${projectId}`)
+    const response = await api.get<{ datasets: DatasetSummary[] }>(`/api/data/datasets/${projectId}`)
     return response.data.datasets
   },
 
   getSummary: async (fileId: string) => {
-    const response = await api.get(`/api/data/summary/${fileId}`)
+    const response = await api.get<Pick<EdaAnalysis["summary"], "numeric_summary" | "categorical_summary">>(`/api/data/summary/${fileId}`)
     return response.data
   },
 
-
   checkDrift: async (fileId: string, baselineId: string) => {
-    const response = await api.get(`/api/data/drift/${fileId}/${baselineId}`)
+    const response = await api.get<DriftResult>(`/api/data/drift/${fileId}/${baselineId}`)
     return response.data
   },
 
@@ -214,7 +221,7 @@ export const dataAPI = {
   },
 
   validateSchema: async (fileId: string, schemaId: string) => {
-    const response = await api.post(`/api/data/validate/${fileId}/${schemaId}`)
+    const response = await api.post<SchemaValidationResult>(`/api/data/validate/${fileId}/${schemaId}`)
     return response.data
   },
 
@@ -230,24 +237,24 @@ export const dataAPI = {
 // EDA endpoints
 export const edaAPI = {
   analyze: async (fileId: string) => {
-    const response = await api.get(`/api/eda/analyze/${fileId}`)
+    const response = await api.get<EdaAnalysis>(`/api/eda/analyze/${fileId}`)
     return response.data
   },
 
   askQuestion: async (fileId: string, question: string) => {
-    const response = await api.post(`/api/eda/question/${fileId}`, null, {
+    const response = await api.post<{ answer: string }>(`/api/eda/question/${fileId}`, null, {
       params: { question },
     })
     return response.data
   },
 
   getVisualizations: async (fileId: string) => {
-    const response = await api.get(`/api/eda/visualizations/${fileId}`)
+    const response = await api.get<EdaVisualizations>(`/api/eda/visualizations/${fileId}`)
     return response.data
   },
 
   getPatterns: async (fileId: string) => {
-    const response = await api.get(`/api/eda/patterns/${fileId}`)
+    const response = await api.get<{ patterns: EdaPattern[] }>(`/api/eda/patterns/${fileId}`)
     return response.data
   },
 }
@@ -262,12 +269,12 @@ export const modelAPI = {
     model_preference?: string
     enable_temporal?: boolean
   }) => {
-    const response = await api.post('/api/models/train', request)
+    const response = await api.post<TrainResult>('/api/models/train', request)
     return response.data
   },
 
-  predict: async (modelId: string, features: Record<string, any>) => {
-    const response = await api.post('/api/models/predict', {
+  predict: async (modelId: string, features: Record<string, Scalar>) => {
+    const response = await api.post<PredictionResult>('/api/models/predict', {
       model_id: modelId,
       features,
     })
@@ -275,12 +282,12 @@ export const modelAPI = {
   },
 
   listModels: async () => {
-    const response = await api.get('/api/models/models')
+    const response = await api.get<{ models: ModelSummary[] }>('/api/models/models')
     return response.data.models
   },
 
   getModelInfo: async (modelId: string) => {
-    const response = await api.get(`/api/models/model/${modelId}`)
+    const response = await api.get<ModelSummary>(`/api/models/model/${modelId}`)
     return response.data
   },
 
@@ -299,26 +306,25 @@ export const trustAPI = {
     project_id: string
     file_id?: string
     model_id?: string
-    user_feedback?: Array<{ [key: string]: any }>
   }) => {
-    const response = await api.post('/api/trust/calculate', request)
+    const response = await api.post<TrustScore>('/api/trust/calculate', request)
     return response.data
   },
 
   getScore: async (projectId: string) => {
-    const response = await api.get(`/api/trust/score/${projectId}`)
+    const response = await api.get<TrustScore>(`/api/trust/score/${projectId}`)
     return response.data
   },
 
   getTrend: async (projectId: string, days: number = 7) => {
-    const response = await api.get(`/api/trust/trend/${projectId}`, {
+    const response = await api.get<TrustTrend>(`/api/trust/trend/${projectId}`, {
       params: { days }
     })
     return response.data
   },
 
   getAlerts: async (projectId: string, unread_only: boolean = false) => {
-    const response = await api.get(`/api/trust/alerts/${projectId}`, {
+    const response = await api.get<{ alerts: TrustAlert[] }>(`/api/trust/alerts/${projectId}`, {
       params: { unread_only }
     })
     return response.data
@@ -326,11 +332,6 @@ export const trustAPI = {
 
   markAlertRead: async (projectId: string, alertId: string) => {
     const response = await api.post(`/api/trust/alerts/${projectId}/${alertId}/read`)
-    return response.data
-  },
-
-  getDashboard: async (projectId: string) => {
-    const response = await api.get(`/api/trust/visualization/dashboard/${projectId}`)
     return response.data
   },
 
@@ -352,12 +353,12 @@ export const fairnessAPI = {
     sensitive_attribute: string
     features_to_analyze?: string[]
   }) => {
-    const response = await api.post('/api/fairness/analyze-features', request)
+    const response = await api.post<FeatureAnalysisResult>('/api/fairness/analyze-features', request)
     return response.data
   },
 
   detectBias: async (fileId: string, targetColumn: string) => {
-    const response = await api.post('/api/fairness/detect-bias', null, {
+    const response = await api.post<BiasResult>('/api/fairness/detect-bias', null, {
       params: { file_id: fileId, target_column: targetColumn }
     })
     return response.data
@@ -370,7 +371,7 @@ export const fairnessAPI = {
     max_bias_threshold?: number
     min_utility_threshold?: number
   }) => {
-    const response = await api.post('/api/fairness/select-fair-features', request)
+    const response = await api.post<FairFeatureSelection>('/api/fairness/select-fair-features', request)
     return response.data
   },
 
@@ -380,12 +381,12 @@ export const fairnessAPI = {
     sensitive_attribute: string
     sample_size?: number
   }) => {
-    const response = await api.post('/api/fairness/counterfactual-fairness', request)
+    const response = await api.post<CounterfactualResult>('/api/fairness/counterfactual-fairness', request)
     return response.data
   },
 
   getReport: async (fileId: string, target: string, sensitive: string) => {
-    const response = await api.get(`/api/fairness/fairness-report/${fileId}`, {
+    const response = await api.get<FairnessReport>(`/api/fairness/fairness-report/${fileId}`, {
       params: { target, sensitive_attr: sensitive }
     })
     return response.data
@@ -395,7 +396,7 @@ export const fairnessAPI = {
 // Temporal endpoints
 export const temporalAPI = {
   trackEpoch: async (modelId: string, epoch: number, fileId: string, sampleSize: number = 100) => {
-    const response = await api.post(`/api/temporal/track/${modelId}/${epoch}`, {
+    const response = await api.post<TrackResult>(`/api/temporal/track/${modelId}/${epoch}`, {
       model_id: modelId,
       file_id: fileId,
       sample_size: sampleSize,
@@ -404,17 +405,17 @@ export const temporalAPI = {
   },
 
   getEvolution: async (modelId: string) => {
-    const response = await api.get(`/api/temporal/evolution/${modelId}`)
+    const response = await api.get<EvolutionSummary>(`/api/temporal/evolution/${modelId}`)
     return response.data
   },
 
   getCriticalMoments: async (modelId: string) => {
-    const response = await api.get(`/api/temporal/critical-moments/${modelId}`)
+    const response = await api.get<{ critical_moments: CriticalMoment[]; count: number }>(`/api/temporal/critical-moments/${modelId}`)
     return response.data
   },
 
   getConsistency: async (modelId: string) => {
-    const response = await api.get(`/api/temporal/consistency/${modelId}`)
+    const response = await api.get<ConsistencyResult>(`/api/temporal/consistency/${modelId}`)
     return response.data
   }
 }
@@ -422,30 +423,29 @@ export const temporalAPI = {
 // Audit endpoints
 export const auditAPI = {
   getReport: async (projectId: string) => {
-    const response = await api.get(`/api/audit/report/${projectId}`)
+    const response = await api.get<AuditReport>(`/api/audit/report/${projectId}`)
     return response.data
   },
 
   getTimeline: async (projectId: string) => {
-    const response = await api.get(`/api/audit/timeline/${projectId}`)
+    const response = await api.get<{ timeline: TimelineEvent[] }>(`/api/audit/timeline/${projectId}`)
     return response.data
   },
 
   getCompliance: async (projectId: string) => {
-    const response = await api.get(`/api/audit/compliance/${projectId}`)
+    const response = await api.get<ComplianceChecks>(`/api/audit/compliance/${projectId}`)
     return response.data
   },
 
   getDataLineage: async (projectId: string, dataHash: string) => {
-    const response = await api.get(`/api/audit/lineage/data/${projectId}/${dataHash}`)
+    const response = await api.get<LineageResult>(`/api/audit/lineage/data/${projectId}/${dataHash}`)
     return response.data
   },
 
   getModelLineage: async (projectId: string, modelHash: string) => {
-    const response = await api.get(`/api/audit/lineage/model/${projectId}/${modelHash}`)
+    const response = await api.get<LineageResult>(`/api/audit/lineage/model/${projectId}/${modelHash}`)
     return response.data
   },
 }
-
 
 export default api

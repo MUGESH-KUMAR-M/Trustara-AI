@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -9,13 +9,13 @@ import {
 } from 'lucide-react'
 import Sidebar, { NAV_GROUPS } from './Sidebar'
 import { auth } from '@/lib/auth'
+import type { Project, User } from '@/lib/types'
+import { useClientValue } from '@/lib/useClientValue'
 import { authAPI, projectAPI } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const PUBLIC_ROUTES = ['/login', '/register']
 
-type Project = { project_id: string; name: string; description?: string }
-type User = { id: number; email: string; full_name?: string }
 
 /** Flat lookup of href → { name, group } for the breadcrumb. */
 const ROUTE_INDEX: Record<string, { name: string; group: string }> = Object.fromEntries(
@@ -23,7 +23,11 @@ const ROUTE_INDEX: Record<string, { name: string; group: string }> = Object.from
 )
 
 export default function LayoutShell({ children }: { children: React.ReactNode }) {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+    // The shell only renders client-side (see the authState gate), so reading
+    // localStorage in the initializer cannot cause a hydration mismatch.
+    const [isSidebarOpen, setIsSidebarOpen] = useState(
+        () => typeof window === 'undefined' || localStorage.getItem('sidebar_collapsed') !== '1',
+    )
     const [scrolled, setScrolled] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
     const [projects, setProjects] = useState<Project[]>([])
@@ -31,52 +35,53 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     const [user, setUser] = useState<User | null>(null)
     const [showProjectDropdown, setShowProjectDropdown] = useState(false)
     const [showUserDropdown, setShowUserDropdown] = useState(false)
-    /** 'checking' blocks render so protected content never flashes to a visitor. */
-    const [authState, setAuthState] = useState<'checking' | 'authed' | 'public'>('checking')
-
     const pathname = usePathname()
     const router = useRouter()
     const isPublic = PUBLIC_ROUTES.includes(pathname)
 
+    const hydrated = useClientValue(() => true, false)
+    const hasToken = useClientValue(() => auth.isAuthenticated(), false)
+    /** 'checking' blocks render so protected content never flashes to a visitor. */
+    const authState: 'checking' | 'authed' | 'public' =
+        isPublic ? 'public' : hydrated && hasToken ? 'authed' : 'checking'
+
+    // Close the mobile drawer on navigation (state adjusted during render).
+    const [lastPath, setLastPath] = useState(pathname)
+    if (lastPath !== pathname) {
+        setLastPath(pathname)
+        setMobileOpen(false)
+    }
+
     const projectRef = useRef<HTMLDivElement>(null)
     const userRef = useRef<HTMLDivElement>(null)
 
-    async function fetchUser() {
-        try {
-            setUser(await authAPI.getCurrentUser())
-        } catch {
-            /* the axios interceptor handles 401 by redirecting to /login */
-        }
-    }
-
-    const fetchProjects = useCallback(async () => {
-        try {
-            const data: Project[] = await projectAPI.list()
-            setProjects(data)
-
-            let activeId = localStorage.getItem('active_project_id')
-            if (!activeId && data.length > 0) {
-                activeId = data[0].project_id
-                localStorage.setItem('active_project_id', activeId)
-            }
-            if (activeId) setActiveProject(data.find((p) => p.project_id === activeId) ?? null)
-        } catch {
-            /* handled by the interceptor */
-        }
-    }, [])
 
     /* ── Route guard ── */
     useEffect(() => {
-        if (isPublic) { setAuthState('public'); return }
-        if (!auth.isAuthenticated()) { router.replace('/login'); return }
-        setAuthState('authed')
-    }, [pathname, isPublic, router])
+        if (!isPublic && hydrated && !hasToken) router.replace('/login')
+    }, [isPublic, hydrated, hasToken, router])
 
     useEffect(() => {
         if (authState !== 'authed') return
-        void fetchUser()
-        void fetchProjects()
-    }, [authState, fetchProjects])
+        let cancelled = false
+        // 401s are handled by the axios interceptor (redirect to /login)
+        authAPI.getCurrentUser()
+            .then((u) => { if (!cancelled) setUser(u) })
+            .catch(() => {})
+        projectAPI.list()
+            .then((data) => {
+                if (cancelled) return
+                setProjects(data)
+                let activeId = localStorage.getItem('active_project_id')
+                if (!activeId && data.length > 0) {
+                    activeId = data[0].project_id
+                    localStorage.setItem('active_project_id', activeId)
+                }
+                if (activeId) setActiveProject(data.find((p) => p.project_id === activeId) ?? null)
+            })
+            .catch(() => {})
+        return () => { cancelled = true }
+    }, [authState])
 
     /* ── Ctrl/Cmd+B toggles the rail, matching editor convention ── */
     useEffect(() => {
@@ -109,14 +114,7 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
         }
     }, [])
 
-    useEffect(() => { setMobileOpen(false) }, [pathname])
-
-    /* ── Restore the rail's collapsed state across reloads ── */
-    useEffect(() => {
-        const stored = localStorage.getItem('sidebar_collapsed')
-        if (stored !== null) setIsSidebarOpen(stored !== '1')
-    }, [])
-
+    /* ── Persist the rail's collapsed state across reloads ── */
     useEffect(() => {
         localStorage.setItem('sidebar_collapsed', isSidebarOpen ? '0' : '1')
     }, [isSidebarOpen])

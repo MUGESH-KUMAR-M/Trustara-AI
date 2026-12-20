@@ -5,14 +5,11 @@ Tests for the multi-customer hardening:
 """
 
 import asyncio
-import sys
 import threading
 import time
-from pathlib import Path
 
 import pytest
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 from src.core.rate_limit import SlidingWindowLimiter, client_key
 from src.utils.concurrency import run_cpu_bound
@@ -181,3 +178,14 @@ def test_client_key_falls_back_to_peer_address():
         client = type("C", (), {"host": "192.0.2.5"})()
 
     assert client_key(Req()) == "192.0.2.5"
+
+
+def test_cpu_pool_recovers_after_shutdown():
+    """A second app lifespan in the same process used to hit
+    'cannot schedule new futures after shutdown' on every CPU-bound route."""
+    import asyncio
+    from src.utils.concurrency import run_cpu_bound, shutdown_executor
+
+    assert asyncio.run(run_cpu_bound(sum, [1, 2, 3])) == 6
+    shutdown_executor(wait=True)
+    assert asyncio.run(run_cpu_bound(sum, [4, 5])) == 9

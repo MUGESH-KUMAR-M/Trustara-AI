@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   Activity, ArrowRight, Brain, Database, FileCheck, HeartPulse,
@@ -13,11 +13,11 @@ import {
   SkeletonCard, Stat, Badge, Button,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import type { TrustScore } from '@/lib/types'
 
 type Dataset = { file_id: string; filename: string; rows: number; columns: number; uploaded_at: string | null; is_cleaned: boolean }
 type Model = { model_id: string; model_type: string; problem_type: string; target_column: string; performance: Record<string, number>; created_at: string }
 type TimelineEvent = { timestamp: string; action: string; description: string }
-type TrustScore = { overall_score: number; breakdown: Record<string, number | { score: number; weight: number }>; timestamp: string | null }
 
 const QUICK_ACTIONS: { href: string; label: string; desc: string; icon: LucideIcon }[] = [
   { href: '/upload', label: 'Upload data', desc: 'CSV or Excel, up to 200 MB', icon: Upload },
@@ -61,39 +61,36 @@ export default function HomePage() {
   const [trust, setTrust] = useState<TrustScore | null>(null)
   const [timeline, setTimeline] = useState<TimelineEvent[]>([])
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    const projectId = typeof window !== 'undefined' ? localStorage.getItem('active_project_id') : null
+  useEffect(() => {
+    let cancelled = false
+    const projectId = localStorage.getItem('active_project_id')
 
     // Each panel degrades independently — one failing endpoint must not blank the dashboard
-    const [ds, ms, ts, tl] = await Promise.allSettled([
+    Promise.allSettled([
       dataAPI.listDatasets('all'),
       modelAPI.listModels(),
       projectId ? trustAPI.getScore(projectId) : Promise.resolve(null),
       projectId ? auditAPI.getTimeline(projectId) : Promise.resolve({ timeline: [] }),
-    ])
-
-    if (ds.status === 'fulfilled' && Array.isArray(ds.value)) setDatasets(ds.value)
-    if (ms.status === 'fulfilled' && Array.isArray(ms.value)) setModels(ms.value)
-    if (ts.status === 'fulfilled' && ts.value) setTrust(ts.value as TrustScore)
-    if (tl.status === 'fulfilled' && tl.value) setTimeline(((tl.value as any).timeline || []).slice(-6).reverse())
-
-    setLoading(false)
+    ]).then(([ds, ms, ts, tl]) => {
+      if (cancelled) return
+      if (ds.status === 'fulfilled' && Array.isArray(ds.value)) setDatasets(ds.value)
+      if (ms.status === 'fulfilled' && Array.isArray(ms.value)) setModels(ms.value)
+      if (ts.status === 'fulfilled' && ts.value) setTrust(ts.value)
+      if (tl.status === 'fulfilled' && tl.value) setTimeline((tl.value.timeline || []).slice(-6).reverse())
+      setLoading(false)
+    })
+    return () => { cancelled = true }
   }, [])
-
-  useEffect(() => { void load() }, [load])
 
   const totalRows = datasets.reduce((sum, d) => sum + (d.rows || 0), 0)
   const cleaned = datasets.filter((d) => d.is_cleaned).length
   const trustScore = trust?.overall_score ?? 0
   const hasTrust = Boolean(trust?.timestamp) && trustScore > 0
-  // The API returns either a flat number or a { score, weight } object per pillar.
-  const breakdown = Object.entries(trust?.breakdown ?? {}).map(([key, raw]) => {
-    const v = raw as number | { score?: number; weight?: number }
-    const rawScore = typeof v === 'number' ? (v <= 1 ? v * 100 : v) : Number(v?.score ?? 0)
-    const weight = typeof v === 'object' && v !== null ? Number(v.weight ?? 0) : 0
-    return { key, score: Number.isFinite(rawScore) ? rawScore : 0, weight }
-  })
+  const breakdown = Object.entries(trust?.breakdown ?? {}).map(([key, v]) => ({
+    key,
+    score: Number.isFinite(v.score) ? v.score : 0,
+    weight: Number.isFinite(v.weight) ? v.weight : 0,
+  }))
 
   const isEmpty = !loading && datasets.length === 0 && models.length === 0
 

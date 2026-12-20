@@ -23,6 +23,8 @@ models/temporal/*
 *.csv
 *.parquet
 *.xlsx
+# ...except the bundled benchmark datasets that /api/data/load-benchmark serves
+!data/*.csv
 
 # Docs
 docs/

@@ -46,10 +46,7 @@ spec:
           volumeMounts:
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data
-            # Runs once on an empty data directory and creates all 12 tables.
-            # Without this a fresh cluster starts with no schema at all.
-            - name: schema-init
-              mountPath: /docker-entrypoint-initdb.d
+            # The schema is created by the backend at startup (alembic upgrade head).
           livenessProbe:
             exec:
               command: ["pg_isready", "-U", "trustai", "-d", "trustai_db"]
@@ -71,9 +68,6 @@ spec:
         - name: postgres-storage
           persistentVolumeClaim:
             claimName: postgres-pvc
-        - name: schema-init
-          configMap:
-            name: trustai-schema
 
 ---
 # PostgreSQL Service (ClusterIP — only reachable inside cluster)

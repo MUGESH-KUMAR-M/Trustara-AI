@@ -10,6 +10,7 @@ import AuthLayout from '@/components/AuthLayout'
 import PasswordField from '@/components/PasswordField'
 import { Alert, Button, Field } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
 
 /** bcrypt only considers the first 72 bytes; the backend truncates there. */
 const MAX_PASSWORD_BYTES = 72
@@ -53,7 +54,11 @@ export default function RegisterPage() {
 
         setLoading(true)
         const formData = new FormData(e.currentTarget)
-        const data = Object.fromEntries(formData.entries())
+        const data = {
+            email: String(formData.get('email') ?? ''),
+            password: String(formData.get('password') ?? ''),
+            full_name: String(formData.get('full_name') ?? '') || undefined,
+        }
 
         try {
             await authAPI.register(data)
@@ -66,8 +71,8 @@ export default function RegisterPage() {
             const loginData = await authAPI.login(loginForm)
             auth.setToken(loginData.access_token)
             router.push('/')
-        } catch (err: any) {
-            setError(err.response?.data?.detail || 'Registration failed. Please try again.')
+        } catch (err) {
+            setError(errorMessage(err, 'Registration failed. Please try again.'))
             setLoading(false)
         }
     }

@@ -15,13 +15,11 @@ Regressions it pins down:
 
 import csv
 import os
-import sys
 import uuid
 from pathlib import Path
 
 import pytest
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("DATABASE_URL"), reason="needs a live PostgreSQL (set DATABASE_URL)"
@@ -42,7 +40,7 @@ def _login(client, email):
 @pytest.fixture(scope="module")
 def client():
     from fastapi.testclient import TestClient
-    from api.main import app
+    from app.main import app
 
     with TestClient(app) as c:
         yield c

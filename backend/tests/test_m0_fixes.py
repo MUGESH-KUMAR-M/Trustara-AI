@@ -6,18 +6,16 @@ Each test pins down one honesty or safety fix so it cannot silently regress.
 
 import io
 import os
-import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-m0-regression-tests")
 
-from api.main import app  # noqa: E402
-from api.dependencies import get_current_active_user  # noqa: E402
+from app.main import app  # noqa: E402
+from app.api.legacy.dependencies import get_current_active_user  # noqa: E402
 from src.core.trust_calculator import TrustCalculator  # noqa: E402
 
 
@@ -144,9 +142,9 @@ class TestUploadLimit:
 
     def test_oversized_upload_rejected_with_413(self, monkeypatch):
         # Patch through the mounted endpoint's own globals: other test modules
-        # re-import api.* to rebuild the app, so `import api.routes.data` here
+        # re-import api.* to rebuild the app, so `import app.api.legacy.routes.data` here
         # may not be the module object that serves this app's route.
-        endpoint = _find_endpoint(app, "api.routes.data", "/upload", "POST")
+        endpoint = _find_endpoint(app, "app.api.legacy.routes.data", "/upload", "POST")
         monkeypatch.setitem(endpoint.__globals__, "MAX_UPLOAD_BYTES", 1024)
         app.dependency_overrides[get_current_active_user] = lambda: {"id": 1, "email": "t@x", "is_active": True}
         try:
@@ -206,3 +204,65 @@ class TestHtmlEscaping:
             "duplicates": {"count": 0},
         }, output_format="html")
         assert "<b>90</b>" not in html and "&lt;b&gt;90&lt;/b&gt;" in html
+
+
+# ── Upload parsing: real category values are not turned into missing ─────
+
+class TestUploadMissingValueParsing:
+
+    def test_lowercase_none_is_a_category_not_missing(self):
+        endpoint = _find_endpoint(app, "app.api.legacy.routes.data", "/upload", "POST")
+        captured = {}
+
+        async def fake_store(df, filename, project_id, user_id, file_type="csv"):
+            captured["df"] = df
+            return "deadbeef"
+
+        app.dependency_overrides[get_current_active_user] = lambda: {"id": 1, "email": "t@x", "is_active": True}
+        service = endpoint.__globals__["data_service"]
+        original = service.store_data
+        service.store_data = fake_store
+        try:
+            client = TestClient(app, raise_server_exceptions=False)
+            payload = b"other_parties,amount\nnone,1\nguarantor,2\nnone,?\n"
+            client.post("/api/data/upload", files={"file": ("x.csv", io.BytesIO(payload), "text/csv")},
+                        data={"project_id": "default"})
+        finally:
+            service.store_data = original
+            app.dependency_overrides.pop(get_current_active_user, None)
+
+        df = captured["df"]
+        assert df["other_parties"].isna().sum() == 0
+        assert (df["other_parties"] == "none").sum() == 2
+        assert df["amount"].isna().sum() == 1          # "?" is still a placeholder
+
+
+# ── Drift endpoint contract matches what the drift modal renders ─────────
+
+def test_drift_response_has_summary_and_per_column_statistics(monkeypatch):
+    import numpy as np
+    import pandas as pd
+
+    endpoint = _find_endpoint(app, "app.api.legacy.routes.data", "/drift/{file_id}/{baseline_id}", "GET")
+    rng = np.random.default_rng(0)
+    frames = {
+        "base": pd.DataFrame({"a": rng.normal(0, 1, 500), "b": rng.normal(0, 1, 500)}),
+        "cur": pd.DataFrame({"a": rng.normal(3, 1, 500), "b": rng.normal(0, 1, 500)}),
+    }
+
+    async def fake_get_data(file_id, user_id=None):
+        return frames[file_id]
+
+    service = endpoint.__globals__["data_service"]
+    monkeypatch.setattr(service, "get_data", fake_get_data)
+    app.dependency_overrides[get_current_active_user] = lambda: {"id": 1, "email": "t@x", "is_active": True}
+    try:
+        r = TestClient(app).get("/api/data/drift/cur/base")
+    finally:
+        app.dependency_overrides.pop(get_current_active_user, None)
+
+    body = r.json()
+    assert r.status_code == 200
+    assert body["drift_detected"] is True
+    assert body["drifted_columns"] == ["a"]
+    assert 0.5 < body["features"]["a"] <= 1.0 and body["features"]["b"] < 0.2

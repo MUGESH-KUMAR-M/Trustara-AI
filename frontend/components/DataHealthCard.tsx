@@ -25,7 +25,7 @@ interface DataHealthCardProps {
     }
     outliers?: {
       columns_with_outliers: number
-      details: Record<string, any>
+      details: Record<string, unknown>
     }
     distributions?: Record<string, {
       skewness: string

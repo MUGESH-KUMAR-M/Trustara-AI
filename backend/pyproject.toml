@@ -1,0 +1,37 @@
+[project]
+name = "trustara-backend"
+version = "0.1.0"
+description = "Trustara hosted control plane (FastAPI)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+# E/F/W baseline + T20 (no print) for the app package; widened per milestone.
+select = ["E4", "E7", "E9", "F", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["T20", "E402", "E712", "E701"]  # numpy bools compare with ==
+"src/**" = ["T20"]
+"run.py" = ["T20"]
+"inspect_db*.py" = ["T20"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+files = ["app/config.py", "app/core", "app/db/migrations.py"]
+plugins = ["pydantic.mypy"]
+strict = true

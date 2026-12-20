@@ -94,6 +94,7 @@ class ContinuousTrustMonitor:
                 'id': f"alert_{datetime.now().timestamp()}",
                 'timestamp': datetime.now().isoformat(),
                 'type': 'trust_degradation',
+                'severity': 'high' if score < 50 else 'medium',
                 'message': f"Trust score degraded to {score}",
                 'read': False
             }

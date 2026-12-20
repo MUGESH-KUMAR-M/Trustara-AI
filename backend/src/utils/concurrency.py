@@ -20,6 +20,7 @@ import asyncio
 import functools
 import logging
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, TypeVar
 
@@ -30,10 +31,18 @@ T = TypeVar("T")
 # Bounded on purpose - see the module docstring.
 MAX_CPU_WORKERS = int(os.getenv("CPU_WORKER_THREADS", "4"))
 
-_executor = ThreadPoolExecutor(
-    max_workers=MAX_CPU_WORKERS,
-    thread_name_prefix="trustai-cpu",
-)
+_executor: ThreadPoolExecutor | None = None
+_executor_lock = threading.Lock()
+
+
+def _get_executor() -> ThreadPoolExecutor:
+    """The shared pool, created on first use and again after a shutdown
+    (a second application lifespan in the same process must still work)."""
+    global _executor
+    with _executor_lock:
+        if _executor is None:
+            _executor = ThreadPoolExecutor(max_workers=MAX_CPU_WORKERS, thread_name_prefix="trustai-cpu")
+        return _executor
 
 # Caps how many heavy jobs may be in flight at once, queueing the rest so a
 # burst of training requests cannot exhaust memory.
@@ -50,10 +59,14 @@ async def run_cpu_bound(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
     loop = asyncio.get_running_loop()
     call = functools.partial(func, *args, **kwargs)
     async with _slots:
-        return await loop.run_in_executor(_executor, call)
+        return await loop.run_in_executor(_get_executor(), call)
 
 
 def shutdown_executor(wait: bool = True) -> None:
     """Drain the pool on application shutdown."""
-    logger.info("Shutting down CPU worker pool")
-    _executor.shutdown(wait=wait)
+    global _executor
+    with _executor_lock:
+        pool, _executor = _executor, None
+    if pool is not None:
+        logger.info("Shutting down CPU worker pool")
+        pool.shutdown(wait=wait)

@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Activity, ArrowRight, Bell, CheckCircle2, ChevronDown, ChevronUp,
-  Info, MessageSquare, Minus, Plus, RefreshCw, Shield, ShieldCheck,
-  Star, TrendingDown, TrendingUp, X, Zap,
+  Activity, ArrowRight, Bell, CheckCircle2, Info, MessageSquare, Minus, RefreshCw, Shield, ShieldCheck,
+  Star, TrendingDown, TrendingUp, Zap,
 } from 'lucide-react'
 import TrustScoreCard from '@/components/TrustScoreCard'
 import TrustDashboard from '@/components/TrustDashboard'
@@ -15,33 +14,30 @@ import {
   PageHeader, Progress, ScoreRing, Select, Stat,
 } from '@/components/ui'
 import { cn, humanize, relativeTime } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { DatasetSummary, ModelSummary, TrustAlert, TrustScore, TrustTrend } from '@/lib/types'
 
 /** API text occasionally carries box-drawing characters and leading dashes. */
 function clean(text: string) {
   return text.replace(/[^\x20-\x7E\n]/g, '').replace(/^[-\s]+/, '').trim()
 }
 
-type FeedbackItem = { feature: string; issue: string; suggestion: string }
-
 export default function TrustPage() {
   const router = useRouter()
   const [projectId, setProjectId] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  const [models, setModels] = useState<any[]>([])
-  const [files, setFiles] = useState<any[]>([])
-  const [trend, setTrend] = useState<any>(null)
-  const [alerts, setAlerts] = useState<any[]>([])
+  const [models, setModels] = useState<ModelSummary[]>([])
+  const [files, setFiles] = useState<DatasetSummary[]>([])
+  const [trend, setTrend] = useState<TrustTrend | null>(null)
+  const [alerts, setAlerts] = useState<TrustAlert[]>([])
   const [unreadOnly, setUnreadOnly] = useState(false)
 
   const [selectedModel, setSelectedModel] = useState('')
   const [selectedFile, setSelectedFile] = useState('')
-  const [userFeedback, setUserFeedback] = useState<FeedbackItem[]>([])
-  const [showFeedbackBuilder, setShowFeedbackBuilder] = useState(false)
-  const [newFb, setNewFb] = useState<FeedbackItem>({ feature: '', issue: '', suggestion: '' })
 
   const [calculating, setCalculating] = useState(false)
-  const [calcResult, setCalcResult] = useState<any>(null)
+  const [calcResult, setCalcResult] = useState<TrustScore | null>(null)
   const [calcError, setCalcError] = useState<string | null>(null)
 
   const [feedbackRating, setFeedbackRating] = useState(5)
@@ -65,7 +61,7 @@ export default function TrustPage() {
       if (mArr.length > 0) setSelectedModel(mArr[0].model_id)
 
       const savedFileId = localStorage.getItem('currentFileId')
-      const preferred = savedFileId ? fArr.find((f: any) => f.file_id === savedFileId) : null
+      const preferred = savedFileId ? fArr.find((f) => f.file_id === savedFileId) : null
       setSelectedFile(preferred?.file_id ?? fArr[0]?.file_id ?? '')
     } catch {
       /* interceptor handles auth failures */
@@ -99,23 +95,16 @@ export default function TrustPage() {
         project_id: projectId,
         model_id: selectedModel,
         file_id: selectedFile,
-        user_feedback: userFeedback.length > 0 ? userFeedback : undefined,
       })
       setCalcResult(res)
       setRefreshKey((k) => k + 1)
       void fetchAlerts(projectId)
       trustAPI.getTrend(projectId).then(setTrend).catch(() => {})
-    } catch (err: any) {
-      setCalcError(err.response?.data?.detail || err.message || 'Calculation failed.')
+    } catch (err) {
+      setCalcError(errorMessage(err, 'Calculation failed.'))
     } finally {
       setCalculating(false)
     }
-  }
-
-  const addFeedbackItem = () => {
-    if (!newFb.feature.trim()) return
-    setUserFeedback((prev) => [...prev, { ...newFb }])
-    setNewFb({ feature: '', issue: '', suggestion: '' })
   }
 
   const markAlertRead = async (alertId: string) => {
@@ -151,7 +140,9 @@ export default function TrustPage() {
   const trendTone = trend?.trend === 'improving' ? 'text-green-600'
     : trend?.trend === 'declining' ? 'text-red-600' : 'text-gray-400'
 
-  const perf = calcResult?.detailed_breakdown?.model_performance
+  const perfRaw = calcResult?.detailed_breakdown?.model_performance ?? {}
+  const metric = (k: string) => (typeof perfRaw[k] === 'number' ? (perfRaw[k] as number) : null)
+  const perf = calcResult ? { r2_score: metric('r2_score'), rmse: metric('rmse'), mae: metric('mae') } : null
 
   return (
     <div>
@@ -202,20 +193,6 @@ export default function TrustPage() {
           </Field>
 
           <Button
-            variant="secondary"
-            icon={Plus}
-            iconRight={showFeedbackBuilder ? ChevronUp : ChevronDown}
-            onClick={() => setShowFeedbackBuilder((v) => !v)}
-          >
-            Expert notes
-            {userFeedback.length > 0 && (
-              <span className="ml-0.5 px-1.5 py-px rounded-full bg-brand-100 text-brand-700 text-[10px] font-bold">
-                {userFeedback.length}
-              </span>
-            )}
-          </Button>
-
-          <Button
             icon={ShieldCheck}
             onClick={handleCalculate}
             loading={calculating}
@@ -224,58 +201,6 @@ export default function TrustPage() {
             {calculating ? 'Auditing…' : 'Run audit'}
           </Button>
         </div>
-
-        {showFeedbackBuilder && (
-          <div className="mt-5 p-4 rounded-xl border border-gray-200 bg-gray-100/50 space-y-3 scale-in">
-            <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400">
-              Known issues — these feed the fairness and confidence pillars
-            </p>
-
-            {userFeedback.map((fb, i) => (
-              <div
-                key={i}
-                className="flex items-start gap-3 p-3 rounded-lg bg-white border border-gray-200"
-              >
-                <div className="grid sm:grid-cols-3 gap-2 flex-1 text-[12.5px] min-w-0">
-                  <span className="truncate"><strong className="text-gray-500">Feature:</strong> {fb.feature}</span>
-                  <span className="truncate"><strong className="text-gray-500">Issue:</strong> {fb.issue || '—'}</span>
-                  <span className="truncate"><strong className="text-gray-500">Fix:</strong> {fb.suggestion || '—'}</span>
-                </div>
-                <button
-                  onClick={() => setUserFeedback((prev) => prev.filter((_, idx) => idx !== i))}
-                  aria-label="Remove"
-                  className="shrink-0 text-gray-400 hover:text-red-600 transition-colors"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            ))}
-
-            <div className="grid sm:grid-cols-3 gap-2">
-              <input
-                className="input-custom" placeholder="Feature (e.g. gender)"
-                value={newFb.feature}
-                onChange={(e) => setNewFb((p) => ({ ...p, feature: e.target.value }))}
-              />
-              <input
-                className="input-custom" placeholder="What is wrong"
-                value={newFb.issue}
-                onChange={(e) => setNewFb((p) => ({ ...p, issue: e.target.value }))}
-              />
-              <div className="flex gap-2">
-                <input
-                  className="input-custom flex-1" placeholder="Suggested fix"
-                  value={newFb.suggestion}
-                  onChange={(e) => setNewFb((p) => ({ ...p, suggestion: e.target.value }))}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addFeedbackItem() } }}
-                />
-                <Button size="sm" icon={Plus} onClick={addFeedbackItem} disabled={!newFb.feature.trim()}>
-                  Add
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {calcError && <Alert tone="error" className="mt-4">{calcError}</Alert>}
 
@@ -291,14 +216,18 @@ export default function TrustPage() {
 
             <div className="flex flex-col lg:flex-row gap-7">
               <div className="shrink-0 flex flex-col items-center">
-                <ScoreRing score={calcResult.overall_score} size={148} label="out of 100" />
+                {calcResult.overall_score != null ? (
+                  <ScoreRing score={calcResult.overall_score} size={148} label="out of 100" />
+                ) : (
+                  <Badge tone="neutral">No evidence yet</Badge>
+                )}
                 {calcResult.grade && (
                   <Badge tone="info" className="mt-3">{calcResult.grade}</Badge>
                 )}
               </div>
 
               <div className="flex-1 space-y-3.5 min-w-0">
-                {Object.entries(calcResult.breakdown ?? {}).map(([key, val]: [string, any]) => (
+                {Object.entries(calcResult.breakdown ?? {}).map(([key, val]) => (
                   <Progress
                     key={key}
                     label={`${humanize(key)}  ·  ${(val.weight * 100).toFixed(0)}% weight`}
@@ -329,7 +258,7 @@ export default function TrustPage() {
               )}
             </div>
 
-            {calcResult.recommendations?.length > 0 && (
+            {calcResult.recommendations && calcResult.recommendations.length > 0 && (
               <div className="mt-5 space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400">
                   Recommendations
@@ -427,7 +356,7 @@ export default function TrustPage() {
 
           {alerts.length > 0 ? (
             <ul className="space-y-2.5">
-              {alerts.map((alert: any) => (
+              {alerts.map((alert) => (
                 <li
                   key={alert.id}
                   className={cn(

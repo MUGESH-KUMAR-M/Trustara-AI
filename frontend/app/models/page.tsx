@@ -13,6 +13,9 @@ import {
   LoadingState, PageHeader, Select, Slider, Stat, Tabs,
 } from '@/components/ui'
 import { cn, relativeTime, saveBlob } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { ModelSummary, PredictionResult, TrainResult } from '@/lib/types'
+import type { Scalar } from '@/lib/types'
 
 const MODEL_OPTIONS = [
   { value: 'random_forest', label: 'Random Forest' },
@@ -60,7 +63,7 @@ function ImportanceBar({ label, value, max }: { label: string; value: number; ma
 export default function ModelsPage() {
   const router = useRouter()
 
-  const [models, setModels] = useState<any[]>([])
+  const [models, setModels] = useState<ModelSummary[]>([])
   const [loadingModels, setLoadingModels] = useState(true)
 
   const [fileId, setFileId] = useState<string>(
@@ -73,16 +76,16 @@ export default function ModelsPage() {
   const [testSize, setTestSize] = useState(0.2)
   const [enableTemporal, setEnableTemporal] = useState(false)
   const [training, setTraining] = useState(false)
-  const [trainResult, setTrainResult] = useState<any>(null)
+  const [trainResult, setTrainResult] = useState<TrainResult | null>(null)
   const [trainError, setTrainError] = useState<string | null>(null)
 
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
-  const [modelInfo, setModelInfo] = useState<any>(null)
+  const [modelInfo, setModelInfo] = useState<ModelSummary | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(false)
 
   const [featureInputs, setFeatureInputs] = useState<Record<string, string>>({})
   const [predicting, setPredicting] = useState(false)
-  const [prediction, setPrediction] = useState<any>(null)
+  const [prediction, setPrediction] = useState<PredictionResult | null>(null)
   const [predError, setPredError] = useState<string | null>(null)
 
   const [tab, setTab] = useState<'train' | 'predict'>('train')
@@ -98,8 +101,8 @@ export default function ModelsPage() {
       const blob = await modelAPI.exportModel(modelId)
       const label = (modelType || 'model').toLowerCase().replace(/\s+/g, '_')
       saveBlob(blob, `trustara_${label}_${modelId}.zip`)
-    } catch (err: any) {
-      setExportError(err.response?.data?.detail || 'Could not export that model.')
+    } catch (err) {
+      setExportError(errorMessage(err, 'Could not export that model.'))
     } finally {
       setExporting(null)
     }
@@ -122,8 +125,8 @@ export default function ModelsPage() {
     if (!fileId || fileId === lastFetchedFileId.current) return
     lastFetchedFileId.current = fileId
     dataAPI.getColumns(fileId)
-      .then((d: any) => {
-        setColumns((d.columns || []).map((c: any) => c.name))
+      .then((d) => {
+        setColumns((d.columns || []).map((c) => c.name))
         setTargetCol('')
         setFeatureCols([])
       })
@@ -137,7 +140,7 @@ export default function ModelsPage() {
     setPrediction(null)
     setPredError(null)
     modelAPI.getModelInfo(selectedModelId)
-      .then((info: any) => {
+      .then((info) => {
         setModelInfo(info)
         setFeatureInputs(
           Object.fromEntries((info.feature_columns ?? []).map((f: string) => [f, ''])),
@@ -175,8 +178,8 @@ export default function ModelsPage() {
       setTrainResult(res)
       localStorage.setItem('currentModelId', res.model_id)
       void loadModels()
-    } catch (err: any) {
-      setTrainError(err.response?.data?.detail || err.message || 'Training failed.')
+    } catch (err) {
+      setTrainError(errorMessage(err, 'Training failed.'))
     } finally {
       setTraining(false)
     }
@@ -188,14 +191,14 @@ export default function ModelsPage() {
     setPredError(null)
     setPrediction(null)
     try {
-      const parsed: Record<string, any> = {}
+      const parsed: Record<string, Scalar> = {}
       for (const [k, v] of Object.entries(featureInputs)) {
         if (v === '' || v == null) continue          // unfilled inputs are omitted
         parsed[k] = Number.isNaN(Number(v)) ? v : Number(v)
       }
       setPrediction(await modelAPI.predict(selectedModelId, parsed))
-    } catch (err: any) {
-      setPredError(err.response?.data?.detail || err.message || 'Prediction failed.')
+    } catch (err) {
+      setPredError(errorMessage(err, 'Prediction failed.'))
     } finally {
       setPredicting(false)
     }
@@ -212,7 +215,7 @@ export default function ModelsPage() {
   const contributionRows = useMemo(() => {
     const raw = prediction?.feature_contributions
     if (!raw) return []
-    const entries = Object.entries(raw) as [string, any][]
+    const entries = Object.entries(raw)
     const max = Math.max(...entries.map(([, fc]) => fc.importance), 1e-9)
     return entries
       .sort(([, a], [, b]) => b.importance - a.importance)

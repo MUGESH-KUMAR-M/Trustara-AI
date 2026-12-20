@@ -5,10 +5,7 @@ Unit tests for explainable model builder
 import pytest
 import pandas as pd
 import numpy as np
-import sys
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 from src.core.explainable_model_builder import ExplainableModelBuilder
 
@@ -176,7 +173,7 @@ class TestModelBuilder:
         X, y = classification_data
         
         builder = ExplainableModelBuilder()
-        results = builder.auto_build(X, y)
+        builder.auto_build(X, y)
         
         # Make prediction on new data
         X_new = X.iloc[[0]]

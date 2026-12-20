@@ -1,13 +1,10 @@
 """Questions with an exact answer are computed, never sent to the LLM or misrouted."""
 
 import asyncio
-import sys
-from pathlib import Path
 
 import pandas as pd
 import pytest
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 from src.core.smart_eda_engine import SmartEDAEngine  # noqa: E402
 

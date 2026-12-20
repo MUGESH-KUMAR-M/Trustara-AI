@@ -15,6 +15,8 @@ import {
   PageHeader, Progress, Stat, TableWrap, Td, Th,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { CleanResult, HealthReport } from '@/lib/types'
 
 const ACTION_TONE: Record<string, 'error' | 'warning' | 'success'> = {
   'CAP/REMOVE': 'error',
@@ -36,9 +38,9 @@ function cleanRecommendations(recs: string[] = []): string[] {
 export default function HealthPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [healthReport, setHealthReport] = useState<any>(null)
+  const [healthReport, setHealthReport] = useState<HealthReport | null>(null)
   const [cleaning, setCleaning] = useState<'conservative' | 'aggressive' | null>(null)
-  const [cleanResult, setCleanResult] = useState<any>(null)
+  const [cleanResult, setCleanResult] = useState<CleanResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fileId, setFileId] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
@@ -50,8 +52,8 @@ export default function HealthPage() {
     setHealthReport(null)
     try {
       setHealthReport(await dataAPI.checkHealth(id, force))
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Could not run the health check.')
+    } catch (err) {
+      setError(errorMessage(err, 'Could not run the health check.'))
     } finally {
       setLoading(false)
     }
@@ -82,8 +84,8 @@ export default function HealthPage() {
       localStorage.setItem('currentFileId', result.cleaned_id)
       setFileId(result.cleaned_id)
       await runHealthCheck(result.cleaned_id)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Cleaning failed.')
+    } catch (err) {
+      setError(errorMessage(err, 'Cleaning failed.'))
     } finally {
       setCleaning(null)
     }
@@ -269,7 +271,7 @@ export default function HealthPage() {
           </div>
 
           {/* ── Outliers ───────────────────────────────────── */}
-          {outliers?.columns_with_outliers > 0 && (
+          {outliers && outliers.columns_with_outliers > 0 && (
             <Card padded={false}>
               <div className="px-6 pt-5 pb-4">
                 <CardHeader
@@ -293,7 +295,7 @@ export default function HealthPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(outliers.details ?? {}).map(([col, d]: [string, any]) => (
+                  {Object.entries(outliers.details ?? {}).map(([col, d]) => (
                     <tr key={col} className="hover:bg-gray-100/50 transition-colors">
                       <Td className="font-semibold text-gray-900">{col}</Td>
                       <Td align="right" mono>{d.count_iqr}</Td>
@@ -328,8 +330,8 @@ export default function HealthPage() {
               />
               <div className="space-y-3">
                 {Object.entries(imbalance.class_distribution ?? {})
-                  .sort(([, a]: any, [, b]: any) => b - a)
-                  .map(([cls, pct]: [string, any]) => (
+                  .sort(([, a], [, b]) => b - a)
+                  .map(([cls, pct]) => (
                     <Progress
                       key={cls}
                       label={cls.trim() || '(blank)'}
@@ -345,7 +347,7 @@ export default function HealthPage() {
           )}
 
           {/* ── Type integrity ─────────────────────────────── */}
-          {typeIssues?.issues_found > 0 && (
+          {typeIssues && typeIssues.issues_found > 0 && (
             <Card>
               <CardHeader
                 icon={ShieldAlert}
@@ -353,7 +355,7 @@ export default function HealthPage() {
                 subtitle={`${typeIssues.issues_found} column${typeIssues.issues_found === 1 ? '' : 's'} whose values do not match their declared type`}
               />
               <ul className="space-y-2">
-                {typeIssues.details.map((issue: any, i: number) => (
+                {typeIssues.details.map((issue, i) => (
                   <li
                     key={i}
                     className="flex gap-2.5 items-start p-3 rounded-lg bg-gray-100/60 border border-gray-200 text-[13px] text-gray-700"

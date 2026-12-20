@@ -21,8 +21,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Creates all 12 tables on an empty data directory
-      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      # The schema is created by the backend at startup (alembic upgrade head).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trustai} -d ${POSTGRES_DB:-trustai_db}"]
       interval: 10s

@@ -14,6 +14,8 @@ import {
     PageHeader, ScoreRing, Select, Slider, Stat, TableWrap, Tabs, Td, Th,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { BiasResult, CounterfactualResult, FairFeatureSelection, FairnessReport, FeatureAnalysisResult, ModelSummary } from '@/lib/types'
 
 type TabKey = 'detector' | 'engineer' | 'counterfactual' | 'report'
 
@@ -52,35 +54,35 @@ export default function FairnessPage() {
     const [targetColumn, setTargetColumn] = useState('')
     const [sensitiveAttr, setSensitiveAttr] = useState('')
     const [columns, setColumns] = useState<string[]>([])
-    const [biasResult, setBiasResult] = useState<any>(null)
+    const [biasResult, setBiasResult] = useState<BiasResult | null>(null)
     const [activeLoading, setActiveLoading] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [activeTab, setActiveTab] = useState<TabKey>('detector')
 
-    const [analysisResult, setAnalysisResult] = useState<any>(null)
+    const [analysisResult, setAnalysisResult] = useState<FeatureAnalysisResult | null>(null)
 
-    const [optimizationResult, setOptimizationResult] = useState<any>(null)
+    const [optimizationResult, setOptimizationResult] = useState<FairFeatureSelection | null>(null)
     const [maxBias, setMaxBias] = useState(0.3)
     const [minUtility, setMinUtility] = useState(0.1)
     const [expandedRejected, setExpandedRejected] = useState(false)
 
-    const [models, setModels] = useState<any[]>([])
+    const [models, setModels] = useState<ModelSummary[]>([])
     const [selectedModelId, setSelectedModelId] = useState('')
     const [sampleSize, setSampleSize] = useState(100)
-    const [counterfactualResult, setCounterfactualResult] = useState<any>(null)
+    const [counterfactualResult, setCounterfactualResult] = useState<CounterfactualResult | null>(null)
     const [showAllExamples, setShowAllExamples] = useState(false)
 
-    const [reportData, setReportData] = useState<any>(null)
+    const [reportData, setReportData] = useState<FairnessReport | null>(null)
 
     useEffect(() => {
         if (!fileId) return
         dataAPI.getColumns(fileId)
-            .then((data: any) => setColumns((data.columns || []).map((c: any) => c.name)))
+            .then((data) => setColumns((data.columns || []).map((c) => c.name)))
             .catch(() => setColumns([]))
     }, [fileId])
 
     useEffect(() => {
-        modelAPI.listModels().then((list: any[]) => setModels(list || [])).catch(() => setModels([]))
+        modelAPI.listModels().then((list) => setModels(list || [])).catch(() => setModels([]))
     }, [])
 
     const run = async (key: string, fn: () => Promise<void>) => {
@@ -88,8 +90,8 @@ export default function FairnessPage() {
         setError(null)
         try {
             await fn()
-        } catch (err: any) {
-            setError(err.response?.data?.detail || err.message || 'That step failed.')
+        } catch (err) {
+            setError(errorMessage(err, 'That step failed.'))
         } finally {
             setActiveLoading(null)
         }
@@ -279,7 +281,7 @@ export default function FairnessPage() {
                                             />
 
                                             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                                {Object.entries(biasResult.distribution || {}).map(([label, pct]: [string, any]) => (
+                                                {Object.entries(biasResult.distribution || {}).map(([label, pct]) => (
                                                     <Stat
                                                         key={label}
                                                         label={label || '(blank)'}
@@ -347,7 +349,7 @@ export default function FairnessPage() {
                                                     </strong>{' '}
                                                     flagged as high bias
                                                 </p>
-                                                {analysisResult.features.map((f: any) => (
+                                                {analysisResult.features.map((f) => (
                                                     <div key={f.feature} className="p-4 rounded-xl border border-gray-200 bg-gray-100/40">
                                                         <div className="flex items-start justify-between gap-4 mb-2.5">
                                                             <div className="min-w-0">
@@ -468,7 +470,7 @@ export default function FairnessPage() {
                                                     </button>
                                                     {expandedRejected && (
                                                         <div className="space-y-1.5">
-                                                            {optimizationResult.rejected_features.map((r: any) => (
+                                                            {optimizationResult.rejected_features.map((r) => (
                                                                 <div
                                                                     key={r.feature}
                                                                     className="flex justify-between gap-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[12px]"
@@ -490,7 +492,7 @@ export default function FairnessPage() {
                                                         Pareto frontier
                                                     </p>
                                                     <div className="space-y-1.5">
-                                                        {optimizationResult.pareto_frontier.map((p: any) => (
+                                                        {optimizationResult.pareto_frontier.map((p) => (
                                                             <div key={p.feature} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-100/60 border border-gray-200">
                                                                 <span className="w-32 shrink-0 font-mono text-[11.5px] font-semibold text-gray-700 truncate">
                                                                     {p.feature}
@@ -526,7 +528,7 @@ export default function FairnessPage() {
                                                     onChange={(e) => setSelectedModelId(e.target.value)}
                                                 >
                                                     <option value="">Select a model…</option>
-                                                    {models.map((m: any) => (
+                                                    {models.map((m) => (
                                                         <option key={m.model_id} value={m.model_id}>
                                                             {m.model_type} — {m.model_id.slice(0, 8)}
                                                         </option>
@@ -611,7 +613,7 @@ export default function FairnessPage() {
                                                             {(showAllExamples
                                                                 ? counterfactualResult.examples
                                                                 : counterfactualResult.examples.slice(0, 5)
-                                                            ).map((ex: any, i: number) => (
+                                                            ).map((ex, i) => (
                                                                 <tr key={i} className="hover:bg-gray-100/50 transition-colors">
                                                                     <Td mono>{ex.index}</Td>
                                                                     <Td className="font-semibold text-gray-900">
@@ -701,9 +703,9 @@ export default function FairnessPage() {
                                                         </thead>
                                                         <tbody>
                                                             {Object.entries(reportData.feature_scores)
-                                                                .sort(([, a]: any, [, b]: any) =>
+                                                                .sort(([, a], [, b]) =>
                                                                     (a.fairness_score ?? 0) - (b.fairness_score ?? 0))
-                                                                .map(([feature, score]: [string, any]) => (
+                                                                .map(([feature, score]) => (
                                                                     <tr key={feature} className="hover:bg-gray-100/50 transition-colors">
                                                                         <Td mono className="font-semibold text-gray-900">{feature}</Td>
                                                                         <Td align="right" mono>
@@ -731,7 +733,7 @@ export default function FairnessPage() {
                                                         Pareto frontier
                                                     </h3>
                                                     <div className="space-y-1.5">
-                                                        {reportData.pareto_frontier.map((p: any) => (
+                                                        {reportData.pareto_frontier.map((p) => (
                                                             <div key={p.feature} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-100/60 border border-gray-200">
                                                                 <span className="w-36 shrink-0 font-mono text-[11.5px] font-semibold text-gray-700 truncate">
                                                                     {p.feature}

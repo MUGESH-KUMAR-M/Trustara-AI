@@ -411,11 +411,16 @@ class TrustAuditor:
         
         timeline = []
         for event in all_events:
-            timeline.append({
+            item = {
                 'timestamp': event['timestamp'],
                 'action': event['action'],
                 'description': self._format_event_description(event)
-            })
+            }
+            # Hashes let the UI jump from an event to its lineage trace.
+            for key in ('data_hash', 'model_hash'):
+                if event.get(key):
+                    item[key] = event[key]
+            timeline.append(item)
         
         return timeline
     

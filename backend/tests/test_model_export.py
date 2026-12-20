@@ -9,18 +9,15 @@ These tests guard that property.
 """
 
 import io
-import sys
 import zipfile
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
-import pytest
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 
 def _fitted_parts():
@@ -100,11 +97,11 @@ def test_missing_median_key_is_tolerated():
 
 def test_export_route_is_registered_and_protected():
     import importlib
-    routes = importlib.import_module("api.routes.models")
+    routes = importlib.import_module("app.api.legacy.routes.models")
     paths = [getattr(r, "path", "") for r in routes.router.routes]
     assert "/export/{model_id}" in paths
 
-    src = Path(__file__).parent.parent / "api" / "routes" / "models.py"
+    src = Path(__file__).parent.parent / "app" / "api" / "legacy" / "routes" / "models.py"
     body = src.read_text(encoding="utf-8")
     export_block = body[body.index("async def export_model"):]
     # Ownership is enforced by passing user_id into both lookups
@@ -113,7 +110,7 @@ def test_export_route_is_registered_and_protected():
 
 def test_bundle_layout_is_what_predict_script_expects():
     """The script reads two fixed filenames; keep the writer in step with it."""
-    src = Path(__file__).parent.parent / "api" / "routes" / "models.py"
+    src = Path(__file__).parent.parent / "app" / "api" / "legacy" / "routes" / "models.py"
     body = src.read_text(encoding="utf-8")
 
     assert 'MODEL_FILE = "model.joblib"' in body

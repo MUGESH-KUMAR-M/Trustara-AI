@@ -17,6 +17,17 @@ import {
   PageHeader, Stat, TableWrap, Td, Th,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { ColumnsResponse, EdaAnalysis, EdaVisualizations } from '@/lib/types'
+
+/** Everything the page renders, assembled from five endpoints. */
+type ExploreData = EdaAnalysis & {
+  columns: ColumnsResponse
+  visualizations: EdaVisualizations
+  shape: [number, number]
+  missing_values: { total: number }
+  duplicates: number
+}
 
 const BINS = 20
 
@@ -40,7 +51,7 @@ export default function ExplorePage() {
 
   const [fileId, setFileId] = useState('')
   const [loading, setLoading] = useState(false)
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<ExploreData | null>(null)
   const [error, setError] = useState('')
   const [mounted, setMounted] = useState(false)
 
@@ -49,7 +60,7 @@ export default function ExplorePage() {
   const [exporting, setExporting] = useState(false)
 
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState<any>(null)
+  const [answer, setAnswer] = useState<{ answer: string } | null>(null)
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState('')
 
@@ -92,8 +103,8 @@ export default function ExplorePage() {
         drivers: result.drivers || null,
         insights: result.insights || [],
       })
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Analysis failed. Please try again.')
+    } catch (err) {
+      setError(errorMessage(err, 'Analysis failed. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -127,8 +138,8 @@ export default function ExplorePage() {
     setAnswer(null)
     try {
       setAnswer(await edaAPI.askQuestion(fileId, question))
-    } catch (err: any) {
-      setAskError(err?.response?.data?.detail || 'Could not get an answer. The local LLM may not be running.')
+    } catch (err) {
+      setAskError(errorMessage(err, 'Could not get an answer. The local LLM may not be running.'))
     } finally {
       setAsking(false)
     }
@@ -148,8 +159,8 @@ export default function ExplorePage() {
   const numericBins = useMemo(() => {
     const dists = data?.visualizations?.distributions
     if (!dists) return []
-    return Object.entries(dists).map(([col, values]: [string, any]) => {
-      const nums = (values as any[]).filter((v) => typeof v === 'number')
+    return Object.entries(dists).map(([col, values]) => {
+      const nums = values.filter((v): v is number => typeof v === 'number')
       if (nums.length === 0) return null
       // reduce, not spread — spread overflows the call stack on large columns
       const min = nums.reduce((a, b) => (a < b ? a : b), nums[0])
@@ -164,7 +175,7 @@ export default function ExplorePage() {
         if (idx >= 0 && idx < BINS) bins[idx].count++
       }
       return { col, bins }
-    }).filter(Boolean) as { col: string; bins: any[] }[]
+    }).filter((x): x is { col: string; bins: { bin: string; count: number }[] } => x !== null)
   }, [data])
 
   const correlation = data?.visualizations?.correlation
@@ -283,8 +294,8 @@ export default function ExplorePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(data.summary.numeric_summary).map(([col, stats]: [string, any]) => {
-                    const fmt = (v: any) =>
+                  {Object.entries(data.summary.numeric_summary).map(([col, stats]) => {
+                    const fmt = (v: number | null | undefined) =>
                       v == null || Number.isNaN(Number(v)) ? '—' : Number(v).toFixed(4)
                     return (
                       <tr key={col} className="hover:bg-gray-100/50 transition-colors">
@@ -323,7 +334,7 @@ export default function ExplorePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(data.summary.categorical_summary).map(([col, stats]: [string, any]) => {
+                  {Object.entries(data.summary.categorical_summary).map(([col, stats]) => {
                     const share = Math.min(
                       100,
                       (Number(stats.top_frequency) / (data.shape?.[0] || 1)) * 100,
@@ -364,7 +375,7 @@ export default function ExplorePage() {
               />
               <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                 {data.correlations?.length > 0 ? (
-                  data.correlations.map((corr: any, i: number) => (
+                  data.correlations.map((corr, i) => (
                     <div
                       key={i}
                       className="p-3.5 rounded-xl bg-gray-100/60 border border-gray-200"
@@ -400,7 +411,7 @@ export default function ExplorePage() {
                   subtitle={`${data.columns.columns.length} in this dataset`}
                 />
                 <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                  {data.columns.columns.map((col: any) => (
+                  {data.columns.columns.map((col) => (
                     <div
                       key={col.name}
                       className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-100/60 border border-gray-200"
@@ -438,7 +449,7 @@ export default function ExplorePage() {
                 action={<Badge tone="info">{data.patterns.length}</Badge>}
               />
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[30rem] overflow-y-auto pr-1">
-                {data.patterns.map((p: any, i: number) => (
+                {data.patterns.map((p, i) => (
                   <div key={i} className="p-4 rounded-xl border border-gray-200 bg-gray-100/40">
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <span className="text-[12.5px] font-bold text-gray-900 truncate">{p.column}</span>
@@ -469,7 +480,7 @@ export default function ExplorePage() {
                 action={<Badge tone="error">{data.anomalies.length}</Badge>}
               />
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                {data.anomalies.map((a: any, i: number) => (
+                {data.anomalies.map((a, i) => (
                   <div key={i} className="p-4 rounded-xl border border-red-200 bg-red-50/60">
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <span className="text-[12.5px] font-bold text-gray-900 truncate">{a.column}</span>
@@ -484,9 +495,9 @@ export default function ExplorePage() {
                         {a.percentage != null ? Number(a.percentage).toFixed(2) : '—'}%
                       </span>
                     </div>
-                    {a.example_values?.length > 0 && (
+                    {(a.example_values?.length ?? 0) > 0 && (
                       <p className="mt-1.5 text-[11px] text-gray-400 truncate">
-                        e.g. {a.example_values.slice(0, 3).join(', ')}
+                        e.g. {(a.example_values ?? []).slice(0, 3).join(', ')}
                       </p>
                     )}
                   </div>
@@ -496,7 +507,7 @@ export default function ExplorePage() {
           )}
 
           {/* ── Key drivers ──────────────────────────────── */}
-          {data.drivers?.key_drivers?.length > 0 && (
+          {data.drivers && data.drivers.key_drivers.length > 0 && (
             <Card>
               <CardHeader
                 icon={Target}
@@ -505,12 +516,11 @@ export default function ExplorePage() {
               />
               <div className="space-y-2.5">
                 {(() => {
-                  const max = data.drivers.key_drivers.reduce(
-                    (m: number, x: any) => Math.max(m, x.chi2_statistic ?? 0), 1,
-                  )
-                  return [...data.drivers.key_drivers]
-                    .sort((a: any, b: any) => (b.chi2_statistic ?? 0) - (a.chi2_statistic ?? 0))
-                    .map((d: any, i: number) => (
+                  const drivers = data.drivers?.key_drivers ?? []
+                  const max = drivers.reduce((m, x) => Math.max(m, x.chi2_statistic ?? 0), 1)
+                  return [...drivers]
+                    .sort((a, b) => (b.chi2_statistic ?? 0) - (a.chi2_statistic ?? 0))
+                    .map((d, i) => (
                       <div key={i} className="flex items-center gap-3">
                         <span className="w-32 shrink-0 text-[12.5px] font-medium text-gray-600 truncate text-right">
                           {d.feature}
@@ -576,7 +586,7 @@ export default function ExplorePage() {
 
                 {data.visualizations.categorical_distributions &&
                   Object.entries(data.visualizations.categorical_distributions).map(
-                    ([col, catDist]: [string, any]) => {
+                    ([col, catDist]) => {
                       const chartData = (catDist.labels || []).map((label: string, i: number) => ({
                         name: label,
                         value: catDist.values[i],
@@ -757,11 +767,6 @@ export default function ExplorePage() {
                   )
                 })}
             </div>
-            {answer.code && (
-              <pre className="mt-4 p-4 rounded-lg bg-gray-950/90 text-gray-100 font-mono text-[12px] overflow-x-auto">
-                {answer.code}
-              </pre>
-            )}
           </div>
         )}
       </Card>

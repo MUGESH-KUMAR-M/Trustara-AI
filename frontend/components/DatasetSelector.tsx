@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { dataAPI } from '@/lib/api'
 import { Check, ChevronDown, Database, Loader2, Sparkles, Upload } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useClientValue } from '@/lib/useClientValue'
 
 type Dataset = {
     file_id: string
@@ -22,45 +23,54 @@ interface DatasetSelectorProps {
 }
 
 export default function DatasetSelector({ onSelect, currentFileId, label = 'Active dataset' }: DatasetSelectorProps) {
-    const [datasets, setDatasets] = useState<Dataset[]>([])
-    const [loading, setLoading] = useState(false)
+    const activeProjectId = useClientValue(() => localStorage.getItem('active_project_id'), null)
+    /** null until the list for the active project has loaded */
+    const [loaded, setLoaded] = useState<{ projectId: string; datasets: Dataset[] } | null>(null)
     const [isOpen, setIsOpen] = useState(false)
-    const [selected, setSelected] = useState<Dataset | null>(null)
+    const [chosen, setChosen] = useState<Dataset | null>(null)
     const autoSelectedRef = useRef(false)
     const rootRef = useRef<HTMLDivElement>(null)
 
+    const datasets = useMemo(
+        () => (loaded && loaded.projectId === activeProjectId ? loaded.datasets : []),
+        [loaded, activeProjectId],
+    )
+    const loading = activeProjectId !== null && loaded?.projectId !== activeProjectId
+    // The caller's id wins (only highlighted, never re-fired); else the user's pick.
+    const selected = (currentFileId ? datasets.find((d) => d.file_id === currentFileId) : null) ?? chosen
+
     const handleSelect = useCallback((dataset: Dataset) => {
-        setSelected(dataset)
+        setChosen(dataset)
         localStorage.setItem('currentFileId', dataset.file_id)
         onSelect(dataset.file_id)
         setIsOpen(false)
     }, [onSelect])
 
+    // Latest props for the async callback below
+    const currentFileIdRef = useRef(currentFileId)
+    const handleSelectRef = useRef(handleSelect)
     useEffect(() => {
-        const activeProjectId = localStorage.getItem('active_project_id')
+        currentFileIdRef.current = currentFileId
+        handleSelectRef.current = handleSelect
+    })
+
+    useEffect(() => {
         if (!activeProjectId) return
-
         let cancelled = false
-        setLoading(true)
         dataAPI.listDatasets(activeProjectId)
-            .then((data) => { if (!cancelled) setDatasets(data || []) })
-            .catch(() => { /* interceptor handles auth failures */ })
-            .finally(() => { if (!cancelled) setLoading(false) })
-
+            .then((data) => {
+                if (cancelled) return
+                const list = data || []
+                setLoaded({ projectId: activeProjectId, datasets: list })
+                // Auto-select the newest dataset once, when the caller has no selection yet.
+                if (!currentFileIdRef.current && !autoSelectedRef.current && list.length > 0) {
+                    autoSelectedRef.current = true
+                    handleSelectRef.current(list[0])
+                }
+            })
+            .catch(() => { if (!cancelled) setLoaded({ projectId: activeProjectId, datasets: [] }) })
         return () => { cancelled = true }
-    }, [])
-
-    useEffect(() => {
-        if (datasets.length === 0) return
-        if (currentFileId) {
-            // Caller already owns this id — only highlight it, never re-fire onSelect
-            const match = datasets.find((d) => d.file_id === currentFileId)
-            if (match) setSelected(match)
-        } else if (!autoSelectedRef.current) {
-            autoSelectedRef.current = true
-            handleSelect(datasets[0])
-        }
-    }, [currentFileId, datasets, handleSelect])
+    }, [activeProjectId])
 
     useEffect(() => {
         if (!isOpen) return

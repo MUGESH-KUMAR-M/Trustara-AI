@@ -7,24 +7,18 @@ import pytest
 import pandas as pd
 import numpy as np
 from fastapi.testclient import TestClient
-import sys
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).parent.parent))
 
-from api.main import app
-from api.dependencies import get_current_active_user
+from app.main import app
+from app.api.legacy.dependencies import get_current_active_user
 
 # Mock auth
 app.dependency_overrides[get_current_active_user] = lambda: {"id": 1, "username": "testuser"}
-import api.services.data_service as ds
+import app.services.data_service as ds
 ds.s3_client = None
 
-from api.services.project_service import project_service
-from database.db_manager import db_manager
 
-import api.services.data_service as ds
-from unittest import mock
+import app.services.data_service as ds
 
 client = TestClient(app)
 

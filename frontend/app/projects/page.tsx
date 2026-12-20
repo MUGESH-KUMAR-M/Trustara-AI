@@ -8,6 +8,7 @@ import {
     Alert, Button, Card, EmptyState, Modal, PageHeader, SkeletonCard,
 } from '@/components/ui'
 import { cn, relativeTime } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
 
 type Project = {
     project_id: string
@@ -58,8 +59,8 @@ export default function ProjectsPage() {
             setName('')
             setDescription('')
             setShowCreate(false)
-        } catch (err: any) {
-            setError(err.response?.data?.detail || 'Could not create the project.')
+        } catch (err) {
+            setError(errorMessage(err, 'Could not create the project.'))
         } finally {
             setCreating(false)
         }

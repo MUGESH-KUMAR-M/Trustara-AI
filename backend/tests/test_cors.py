@@ -11,21 +11,29 @@ which made the failure look random rather than systematic.
 import importlib
 import os
 import sys
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-sys.path.append(str(Path(__file__).parent.parent))
 
 
 def _client(environment: str) -> TestClient:
     """Build the app fresh so the CORS middleware re-reads the environment."""
+    # Only the modules that read the CORS environment at import time are
+    # rebuilt; the DB layer stays imported (it would refuse to start in
+    # "production" without a database, which is correct but not under test).
+    previous = os.environ.get("ENVIRONMENT")
     os.environ["ENVIRONMENT"] = environment
     os.environ.setdefault("SECRET_KEY", "test-secret-for-cors")
-    for name in [m for m in list(sys.modules) if m.startswith("api")]:
-        sys.modules.pop(name, None)
-    module = importlib.import_module("api.main")
+    try:
+        for name in ("app.main", "app.middleware.cors"):
+            sys.modules.pop(name, None)
+        module = importlib.import_module("app.main")
+    finally:
+        if previous is None:
+            os.environ.pop("ENVIRONMENT", None)
+        else:
+            os.environ["ENVIRONMENT"] = previous
     return TestClient(module.app)
 
 

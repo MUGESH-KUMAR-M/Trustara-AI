@@ -1,9 +1,5 @@
 /**
- * Shared chart theming.
- *
- * Plotly renders into its own canvas and knows nothing about our CSS tokens,
- * so axis text and gridlines have to be handed to it explicitly or it falls
- * back to its own blue-grey defaults, which clash with the navy palette.
+ * Shared chart theming for Recharts (the only chart library; see CLAUDE.md).
  */
 
 /**
@@ -11,8 +7,7 @@
  *
  * Ordered so that adjacent entries stay distinguishable, and chosen to remain
  * separable for the common forms of colour-vision deficiency — hue alone is
- * never the only difference, lightness varies too. The old palette here was
- * ten shades of grey, which made a multi-series line chart unreadable.
+ * never the only difference, lightness varies too.
  */
 export const SERIES_COLORS = [
     '#2f4370', // brand navy
@@ -29,42 +24,20 @@ export const SERIES_COLORS = [
 
 export const seriesColor = (i: number) => SERIES_COLORS[i % SERIES_COLORS.length]
 
-/** Layout fragment to merge into any Plotly `layout`. */
-export function plotTheme() {
-    const ink = '#394159'
-    const muted = '#69718a'
-    const grid = '#dfe3ec'
+export const CHART_INK = '#394159'
+export const CHART_MUTED = '#69718a'
+export const CHART_GRID = '#dfe3ec'
 
-    return {
-        paper_bgcolor: 'rgba(0,0,0,0)',
-        plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { family: 'inherit', color: ink, size: 12 },
-        colorway: [...SERIES_COLORS],
-        xaxis: { gridcolor: grid, zerolinecolor: grid, linecolor: grid, tickfont: { color: muted } },
-        yaxis: { gridcolor: grid, zerolinecolor: grid, linecolor: grid, tickfont: { color: muted } },
-        legend: { font: { color: ink } },
-        hoverlabel: {
-            bgcolor: '#ffffff',
-            bordercolor: grid,
-            font: { color: ink },
-        },
-    }
-}
+export const AXIS_TICK = { fill: CHART_MUTED, fontSize: 11 }
 
-/** Merge the theme into a layout without losing per-chart axis settings. */
-export function mergeLayout(layout: Record<string, any> = {}) {
-    const theme = plotTheme()
-    return {
-        ...theme,
-        ...layout,
-        font: { ...theme.font, ...(layout.font ?? {}) },
-        xaxis: { ...theme.xaxis, ...(layout.xaxis ?? {}) },
-        yaxis: { ...theme.yaxis, ...(layout.yaxis ?? {}) },
-        legend: { ...theme.legend, ...(layout.legend ?? {}) },
-    }
-}
-
-export const PLOT_CONFIG = {
-    displayModeBar: false,
-    responsive: true,
+export const TOOLTIP_STYLE = {
+    contentStyle: {
+        backgroundColor: '#ffffff',
+        border: `1px solid ${CHART_GRID}`,
+        borderRadius: '8px',
+        fontSize: '12px',
+        boxShadow: '0 4px 12px -2px rgb(19 26 46 / 0.09)',
+    },
+    itemStyle: { color: '#161d33', fontSize: '12px' },
+    labelStyle: { color: CHART_INK, fontWeight: 600 },
 } as const

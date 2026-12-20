@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import dynamic from 'next/dynamic'
 import {
   Activity, AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight,
   BarChart3, BookOpen, ChevronDown, ChevronUp, Clock, History,
@@ -14,13 +13,14 @@ import {
   Alert, Badge, Button, Card, CardHeader, EmptyState, Field,
   LoadingState, PageHeader, ScoreRing, Select,
 } from '@/components/ui'
-import { PLOT_CONFIG, mergeLayout, seriesColor } from '@/lib/charts'
+import {
+  Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts'
+import ChartDataTable from '@/components/ChartDataTable'
+import { AXIS_TICK, CHART_GRID, TOOLTIP_STYLE, seriesColor } from '@/lib/charts'
 import { cn, humanize } from '@/lib/utils'
-
-const Plot = dynamic(() => import('react-plotly.js'), {
-  ssr: false,
-  loading: () => <LoadingState label="" className="h-72" />,
-})
+import { errorMessage } from '@/lib/errors'
+import type { ConsistencyResult, CriticalMoment, EvolutionSummary, ModelSummary, TrackResult } from '@/lib/types'
 
 function HBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0
@@ -45,19 +45,19 @@ function HBar({ label, value, max, color }: { label: string; value: number; max:
 export default function TemporalPage() {
   const router = useRouter()
 
-  const [models, setModels] = useState<any[]>([])
+  const [models, setModels] = useState<ModelSummary[]>([])
   const [selectedModel, setSelectedModel] = useState('')
   const [fileId, setFileId] = useState('')
   const [epoch, setEpoch] = useState(1)
   const [sampleSize, setSampleSize] = useState(100)
 
   const [tracking, setTracking] = useState(false)
-  const [trackResult, setTrackResult] = useState<any>(null)
+  const [trackResult, setTrackResult] = useState<TrackResult | null>(null)
   const [trackError, setTrackError] = useState<string | null>(null)
 
-  const [evolution, setEvolution] = useState<any>(null)
-  const [consistency, setConsistency] = useState<any>(null)
-  const [criticalMoments, setCriticalMoments] = useState<any[]>([])
+  const [evolution, setEvolution] = useState<EvolutionSummary | null>(null)
+  const [consistency, setConsistency] = useState<ConsistencyResult | null>(null)
+  const [criticalMoments, setCriticalMoments] = useState<CriticalMoment[]>([])
   const [loadingEvolution, setLoadingEvolution] = useState(false)
   const [evolutionError, setEvolutionError] = useState<string | null>(null)
 
@@ -65,7 +65,7 @@ export default function TemporalPage() {
 
   useEffect(() => {
     modelAPI.listModels()
-      .then((data: any) => setModels(Array.isArray(data) ? data : Object.values(data || {})))
+      .then((data) => setModels(Array.isArray(data) ? data : Object.values(data || {})))
       .catch(() => setModels([]))
 
     const savedModel = localStorage.getItem('temporalModelId')
@@ -86,10 +86,9 @@ export default function TemporalPage() {
       setEvolution(evolData)
       setConsistency(consData)
       setCriticalMoments(critData.critical_moments || [])
-    } catch (err: any) {
+    } catch (err) {
       setEvolutionError(
-        err.response?.data?.detail ||
-          'No evolution history for this model yet. Track a data-fraction checkpoint, or retrain with temporal tracking enabled.',
+        errorMessage(err, 'No evolution history for this model yet. Track a data-fraction checkpoint, or retrain with temporal tracking enabled.'),
       )
     } finally {
       setLoadingEvolution(false)
@@ -106,46 +105,39 @@ export default function TemporalPage() {
       setTrackResult(result)
       localStorage.setItem('temporalModelId', selectedModel)
       await loadEvolution(selectedModel)
-    } catch (err: any) {
-      setTrackError(err.response?.data?.detail || err.message || 'Tracking failed.')
+    } catch (err) {
+      setTrackError(errorMessage(err, 'Tracking failed.'))
     } finally {
       setTracking(false)
     }
   }
 
-  const evolutionTraces = useMemo(() => {
-    if (!evolution?.feature_evolution) return []
-    return Object.keys(evolution.feature_evolution).slice(0, 8).map((feat, i) => {
-      const series: any[] = evolution.feature_evolution[feat] || []
-      return {
-        x: series.map((p) => p.epoch),
-        y: series.map((p) => p.importance),
-        type: 'scatter',
-        mode: 'lines+markers',
-        name: feat,
-        line: { color: seriesColor(i), width: 2.5, shape: 'spline', smoothing: 0.4 },
-        marker: { size: 6, color: seriesColor(i) },
+  /** One row per checkpoint, one column per feature (top 8). */
+  const evolution_ = useMemo(() => {
+    if (!evolution?.feature_evolution) return { features: [] as string[], rows: [] as Record<string, number>[] }
+    const features = Object.keys(evolution.feature_evolution).slice(0, 8)
+    const byEpoch = new Map<number, Record<string, number>>()
+    for (const feat of features) {
+      for (const p of evolution.feature_evolution[feat] || []) {
+        const row = byEpoch.get(p.epoch) ?? { epoch: p.epoch }
+        row[feat] = p.importance
+        byEpoch.set(p.epoch, row)
       }
-    })
+    }
+    return { features, rows: [...byEpoch.values()].sort((a, b) => a.epoch - b.epoch) }
   }, [evolution])
 
-  const shapBarData = useMemo(() => {
-    if (!trackResult?.feature_importance) return null
-    const entries = Object.entries(trackResult.feature_importance as Record<string, number>)
-      .sort((a, b) => a[1] - b[1])          // ascending, so the largest sits at the top
-      .slice(-12)
-    return {
-      x: entries.map(([, v]) => v),
-      y: entries.map(([k]) => k),
-      type: 'bar',
-      orientation: 'h',
-      marker: { color: '#2f4370' },
-      hovertemplate: '%{y}: %{x:.4f}<extra></extra>',
-    }
+  /** Top 12 features by importance, largest first. */
+  const shapBars = useMemo(() => {
+    if (!trackResult?.feature_importance) return []
+    return Object.entries(trackResult.feature_importance)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([feature, importance]) => ({ feature, importance }))
   }, [trackResult])
 
   const importanceMax = trackResult?.feature_importance
-    ? Math.max(...Object.values(trackResult.feature_importance as Record<string, number>))
+    ? Math.max(...Object.values(trackResult.feature_importance))
     : 1
 
   const shapRows = useMemo(() => {
@@ -192,7 +184,7 @@ export default function TemporalPage() {
           <Field label="Model" className="lg:col-span-2">
             <Select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)}>
               <option value="">Select a trained model…</option>
-              {models.map((m: any) => (
+              {models.map((m) => (
                 <option key={m.model_id} value={m.model_id}>
                   {m.model_type ? `${m.model_type} — ` : ''}{m.model_id}
                 </option>
@@ -254,17 +246,25 @@ export default function TemporalPage() {
                 title={`Feature importance · checkpoint ${trackResult.epoch}`}
                 subtitle="Top 12 by magnitude"
               />
-              {shapBarData && (
-                <Plot
-                  data={[shapBarData as any]}
-                  layout={mergeLayout({
-                    height: 320,
-                    margin: { l: 130, r: 20, t: 8, b: 40 },
-                    xaxis: { title: { text: 'Importance' } },
-                  })}
-                  config={PLOT_CONFIG}
-                  className="w-full"
-                />
+              {shapBars.length > 0 && (
+                <>
+                  <div className="h-80 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={shapBars} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+                        <CartesianGrid stroke={CHART_GRID} horizontal={false} />
+                        <XAxis type="number" tick={AXIS_TICK} stroke={CHART_GRID} />
+                        <YAxis type="category" dataKey="feature" width={120} tick={AXIS_TICK} stroke={CHART_GRID} />
+                        <Tooltip {...TOOLTIP_STYLE} formatter={(v) => Number(v).toFixed(4)} />
+                        <Bar dataKey="importance" name="Importance" fill="#2f4370" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <ChartDataTable
+                    caption={`Feature importance at checkpoint ${trackResult.epoch}`}
+                    columns={['Feature', 'Importance']}
+                    rows={shapBars.map((b) => [b.feature, b.importance])}
+                  />
+                </>
               )}
             </Card>
 
@@ -326,7 +326,7 @@ export default function TemporalPage() {
                 subtitle="Expand a row to see its per-feature contributions"
               />
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {(trackResult.sample_predictions || []).map((pred: any) => {
+                {(trackResult.sample_predictions || []).map((pred) => {
                   const open = expandedPrediction === pred.index
                   return (
                     <div
@@ -356,7 +356,7 @@ export default function TemporalPage() {
 
                       {open && (
                         <div className="px-4 pb-3">
-                          {(pred.top_contributors || []).map((c: any, ci: number) => {
+                          {(pred.top_contributors || []).map((c, ci) => {
                             const up = c.impact === 'increases'
                             return (
                               <div
@@ -448,24 +448,32 @@ export default function TemporalPage() {
             </Card>
           </div>
 
-          {evolutionTraces.length > 0 && (
+          {evolution_.rows.length > 0 && (
             <Card>
               <CardHeader
                 icon={TrendingUp}
                 title="Importance across checkpoints"
-                subtitle="Crossing lines mean the model reordered its reasoning mid-training"
+                subtitle="Crossing lines mean the model reordered its reasoning between data-fraction checkpoints"
               />
-              <Plot
-                data={evolutionTraces as any}
-                layout={mergeLayout({
-                  height: 390,
-                  margin: { l: 55, r: 20, t: 10, b: 56 },
-                  legend: { orientation: 'h', y: -0.22 },
-                  xaxis: { title: { text: 'Checkpoint' }, dtick: 1 },
-                  yaxis: { title: { text: 'Importance' } },
-                })}
-                config={PLOT_CONFIG}
-                className="w-full"
+              <div className="h-96 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={evolution_.rows} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+                    <CartesianGrid stroke={CHART_GRID} />
+                    <XAxis dataKey="epoch" tick={AXIS_TICK} stroke={CHART_GRID} allowDecimals={false}
+                      label={{ value: 'Checkpoint', position: 'insideBottom', offset: -2, fill: '#69718a', fontSize: 11 }} />
+                    <YAxis tick={AXIS_TICK} stroke={CHART_GRID} />
+                    <Tooltip {...TOOLTIP_STYLE} formatter={(v) => Number(v).toFixed(4)} labelFormatter={(l) => `Checkpoint ${l}`} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    {evolution_.features.map((f, i) => (
+                      <Line key={f} type="monotone" dataKey={f} stroke={seriesColor(i)} strokeWidth={2.5} dot={{ r: 3 }} />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <ChartDataTable
+                caption="Feature importance per data-fraction checkpoint"
+                columns={['Checkpoint', ...evolution_.features]}
+                rows={evolution_.rows.map((r) => [String(r.epoch), ...evolution_.features.map((f) => r[f] ?? 0)])}
               />
             </Card>
           )}
@@ -484,7 +492,7 @@ export default function TemporalPage() {
               />
               {criticalMoments.length > 0 ? (
                 <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
-                  {criticalMoments.map((moment: any, i: number) => (
+                  {criticalMoments.map((moment, i) => (
                     <div key={i} className="p-4 rounded-xl bg-red-50 border border-red-200">
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-[13px] font-bold text-gray-900">
@@ -507,7 +515,7 @@ export default function TemporalPage() {
                               {label}
                             </p>
                             <div className="flex flex-wrap gap-1">
-                              {(feats || []).map((f: string) => (
+                              {feats.map((f) => (
                                 <span
                                   key={f}
                                   className="px-1.5 py-0.5 rounded bg-white border border-red-200 font-mono text-[10.5px] text-gray-600"
@@ -520,7 +528,8 @@ export default function TemporalPage() {
                         ))}
                       </div>
                       <p className="text-[11.5px] text-gray-400 mt-2.5">
-                        {moment.overlap_count}/5 features retained
+                        {moment.new_top_features.filter((f) => moment.previous_top_features.includes(f)).length}
+                        /{moment.previous_top_features.length} top features retained
                       </p>
                     </div>
                   ))}

@@ -13,6 +13,8 @@ import {
   ScoreRing, Stat, TableWrap, Td, Th,
 } from '@/components/ui'
 import { cn, formatBytes, scoreTone } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { HealthReport, UploadResult } from '@/lib/types'
 
 /** The backend accepts exactly these; anything else is rejected with a 400. */
 const ACCEPTED = ['.csv', '.xlsx', '.xls']
@@ -46,8 +48,8 @@ export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const [loadingBenchmark, setLoadingBenchmark] = useState<string | null>(null)
-  const [healthCheck, setHealthCheck] = useState<any>(null)
-  const [uploadData, setUploadData] = useState<any>(null)
+  const [healthCheck, setHealthCheck] = useState<HealthReport | null>(null)
+  const [uploadData, setUploadData] = useState<UploadResult | null>(null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -95,8 +97,8 @@ export default function UploadPage() {
       const data = await dataAPI.uploadFile(file, projectId)
       setUploadData(data)
       await analyse(data.file_id)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Upload failed. Please try again.')
+    } catch (err) {
+      setError(errorMessage(err, 'Upload failed. Please try again.'))
     } finally {
       setUploading(false)
     }
@@ -111,8 +113,8 @@ export default function UploadPage() {
       const data = await dataAPI.loadBenchmark(id, projectId)
       setUploadData(data)
       await analyse(data.file_id)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Could not load that benchmark dataset.')
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load that benchmark dataset.'))
     } finally {
       setLoadingBenchmark(null)
     }
@@ -336,7 +338,7 @@ export default function UploadPage() {
       </div>
 
       {/* ── Preview ──────────────────────────────────────────── */}
-      {uploadData?.preview?.length > 0 && (
+      {uploadData && uploadData.preview.length > 0 && (
         <Card className="mt-5 scale-in" padded={false}>
           <div className="px-6 pt-5 pb-4">
             <CardHeader
@@ -366,7 +368,7 @@ export default function UploadPage() {
               </tr>
             </thead>
             <tbody>
-              {uploadData.preview.map((row: any, i: number) => (
+              {uploadData.preview.map((row, i) => (
                 <tr key={i} className="hover:bg-gray-100/50 transition-colors">
                   {uploadData.column_names.map((col: string) => {
                     const v = row[col]

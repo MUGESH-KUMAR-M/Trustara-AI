@@ -1,131 +1,148 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import dynamic from 'next/dynamic'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { BarChart3, Brain, RefreshCw } from 'lucide-react'
+import {
+    Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts'
 import { trustAPI } from '@/lib/api'
 import { Button, Card, CardHeader, EmptyState, LoadingState } from '@/components/ui'
+import ChartDataTable from '@/components/ChartDataTable'
+import { AXIS_TICK, CHART_GRID, TOOLTIP_STYLE, seriesColor } from '@/lib/charts'
+import { humanize } from '@/lib/utils'
+import type { TrustTrend } from '@/lib/types'
 
-const Plot = dynamic(() => import('react-plotly.js'), {
-    ssr: false,
-    loading: () => <LoadingState label="Loading charts…" className="h-[560px]" />,
-})
+const HISTORY_DAYS = 30
 
-interface TrustDashboardProps {
-    projectId: string
-}
-
-export default function TrustDashboard({ projectId }: TrustDashboardProps) {
-    const [plotData, setPlotData] = useState<any>(null)
-    const [loading, setLoading] = useState(true)
-    const [refreshing, setRefreshing] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-
-    const fetchDashboard = useCallback(async (silent = false) => {
-        if (silent) setRefreshing(true)
-        else setLoading(true)
-        setError(null)
-        try {
-            setPlotData(await trustAPI.getDashboard(projectId))
-        } catch {
-            setError('Could not load the dashboard. It needs at least one completed trust audit.')
-        } finally {
-            setLoading(false)
-            setRefreshing(false)
-        }
-    }, [projectId])
+/**
+ * Trust score history and the latest per-pillar scores, built from the
+ * project's recorded audits (GET /api/trust/trend).
+ */
+export default function TrustDashboard({ projectId }: { projectId: string }) {
+    const [trend, setTrend] = useState<TrustTrend | null>(null)
+    const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
-        if (projectId) void fetchDashboard()
-    }, [projectId, fetchDashboard])
+        let cancelled = false
+        trustAPI.getTrend(projectId, HISTORY_DAYS)
+            .then((t) => { if (!cancelled) { setTrend(t); setState('ready') } })
+            .catch(() => { if (!cancelled) setState('error') })
+        return () => { cancelled = true }
+    }, [projectId, reloadKey])
 
-    if (loading) {
-        return <Card><LoadingState label="Building the trust dashboard…" className="h-[520px]" /></Card>
+    const reload = () => { setState('loading'); setReloadKey((k) => k + 1) }
+
+    const history = useMemo(
+        () => (trend?.history ?? [])
+            .filter((h) => h.overall_score != null && h.timestamp)
+            .map((h) => ({
+                time: new Date(h.timestamp as string).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                score: h.overall_score as number,
+            })),
+        [trend],
+    )
+
+    const pillars = useMemo(() => {
+        const latest = trend?.history?.[trend.history.length - 1]
+        return Object.entries(latest?.breakdown ?? {}).map(([key, d]) => ({ pillar: humanize(key), score: d.score }))
+    }, [trend])
+
+    if (state === 'loading') {
+        return <Card><LoadingState label="Loading trust history…" className="h-[320px]" /></Card>
     }
 
-    if (error) {
+    if (state === 'error') {
         return (
             <Card>
                 <EmptyState
                     icon={BarChart3}
                     title="Dashboard unavailable"
-                    description={error}
-                    action={
-                        <Button variant="secondary" icon={RefreshCw} onClick={() => fetchDashboard()}>
-                            Try again
-                        </Button>
-                    }
+                    description="Could not load the trust history for this project."
+                    action={<Button variant="secondary" icon={RefreshCw} onClick={reload}>Try again</Button>}
                 />
             </Card>
         )
     }
 
-    if (!plotData || (plotData.data && plotData.data.length === 0)) {
+    if (history.length === 0) {
         return (
             <Card>
                 <EmptyState
                     icon={BarChart3}
                     title="No trust history yet"
                     description="Train a model and run a trust audit — the charts build from that history."
-                    action={
-                        <Link href="/models">
-                            <Button icon={Brain}>Train a model</Button>
-                        </Link>
-                    }
+                    action={<Link href="/models"><Button icon={Brain}>Train a model</Button></Link>}
                 />
             </Card>
         )
     }
 
-    // The API renders its own layout; re-tint the type and gridlines so the
-    // chart matches the product palette rather than Plotly's defaults.
-    const ink = '#394159'
-    const grid = '#dfe3ec'
-
     return (
-        <Card padded={false}>
-            <div className="px-6 pt-5 pb-3">
-                <CardHeader
-                    className="mb-0"
-                    icon={BarChart3}
-                    title="Trust dashboard"
-                    subtitle="Score history, pillar breakdown and drift"
-                    action={
-                        <button
-                            onClick={() => fetchDashboard(true)}
-                            title="Refresh"
-                            aria-label="Refresh dashboard"
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-                        >
-                            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} strokeWidth={2.2} />
-                        </button>
-                    }
-                />
-            </div>
+        <Card>
+            <CardHeader
+                icon={BarChart3}
+                title="Trust dashboard"
+                subtitle={`Score history (last ${HISTORY_DAYS} days) and the latest pillar scores`}
+                action={
+                    <button
+                        onClick={reload}
+                        title="Refresh"
+                        aria-label="Refresh dashboard"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                    >
+                        <RefreshCw size={15} strokeWidth={2.2} />
+                    </button>
+                }
+            />
 
-            <div className="px-3 pb-4 overflow-x-auto">
-                <Plot
-                    data={plotData.data}
-                    layout={{
-                        ...plotData.layout,
-                        autosize: true,
-                        margin: { l: 48, r: 32, t: 56, b: 44 },
-                        paper_bgcolor: 'rgba(0,0,0,0)',
-                        plot_bgcolor: 'rgba(0,0,0,0)',
-                        font: { family: 'inherit', color: ink, size: 12 },
-                        xaxis: { ...(plotData.layout?.xaxis ?? {}), gridcolor: grid, zerolinecolor: grid },
-                        yaxis: { ...(plotData.layout?.yaxis ?? {}), gridcolor: grid, zerolinecolor: grid },
-                        legend: { ...(plotData.layout?.legend ?? {}), font: { color: ink } },
-                    }}
-                    useResizeHandler
-                    style={{ width: '100%', height: '560px' }}
-                    config={{
-                        responsive: true,
-                        displaylogo: false,
-                        modeBarButtonsToRemove: ['select2d', 'lasso2d'],
-                    }}
-                />
+            <div className="grid lg:grid-cols-2 gap-6">
+                <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-gray-400 mb-2">Overall score</p>
+                    <div className="h-64 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={history} margin={{ top: 8, right: 12, bottom: 4, left: -16 }}>
+                                <CartesianGrid stroke={CHART_GRID} />
+                                <XAxis dataKey="time" tick={AXIS_TICK} stroke={CHART_GRID} minTickGap={24} />
+                                <YAxis domain={[0, 100]} tick={AXIS_TICK} stroke={CHART_GRID} />
+                                <Tooltip {...TOOLTIP_STYLE} formatter={(v) => Number(v).toFixed(1)} />
+                                <Line type="monotone" dataKey="score" name="Trust score" stroke={seriesColor(0)} strokeWidth={2.5} dot={{ r: 3 }} />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                    <ChartDataTable
+                        caption="Overall trust score per audit"
+                        columns={['Audit', 'Score']}
+                        rows={history.map((h) => [h.time, h.score])}
+                    />
+                </div>
+
+                <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-gray-400 mb-2">Latest pillar scores</p>
+                    {pillars.length > 0 ? (
+                        <>
+                            <div className="h-64 w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={pillars} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 8 }}>
+                                        <CartesianGrid stroke={CHART_GRID} horizontal={false} />
+                                        <XAxis type="number" domain={[0, 100]} tick={AXIS_TICK} stroke={CHART_GRID} />
+                                        <YAxis type="category" dataKey="pillar" width={130} tick={AXIS_TICK} stroke={CHART_GRID} />
+                                        <Tooltip {...TOOLTIP_STYLE} formatter={(v) => Number(v).toFixed(1)} />
+                                        <Bar dataKey="score" name="Score" fill={seriesColor(0)} radius={[0, 4, 4, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                            <ChartDataTable
+                                caption="Latest score per trust pillar"
+                                columns={['Pillar', 'Score']}
+                                rows={pillars.map((p) => [p.pillar, p.score])}
+                            />
+                        </>
+                    ) : (
+                        <p className="text-[13px] text-gray-500">The latest audit has no pillar with evidence.</p>
+                    )}
+                </div>
             </div>
         </Card>
     )

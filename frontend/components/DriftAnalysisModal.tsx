@@ -6,6 +6,8 @@ import { dataAPI } from '@/lib/api'
 import DatasetSelector from './DatasetSelector'
 import { Alert, Button, Modal } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { DriftResult } from '@/lib/types'
 
 interface DriftAnalysisModalProps {
     isOpen: boolean
@@ -22,7 +24,7 @@ export default function DriftAnalysisModal({
 }: DriftAnalysisModalProps) {
     const [baselineId, setBaselineId] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
-    const [result, setResult] = useState<any>(null)
+    const [result, setResult] = useState<DriftResult | null>(null)
     const [error, setError] = useState<string | null>(null)
 
     const handleAnalyze = async () => {
@@ -31,8 +33,8 @@ export default function DriftAnalysisModal({
         setError(null)
         try {
             setResult(await dataAPI.checkDrift(currentFileId, baselineId))
-        } catch (err: any) {
-            setError(err.response?.data?.detail || err.message || 'Could not analyse drift.')
+        } catch (err) {
+            setError(errorMessage(err, 'Could not analyse drift.'))
         } finally {
             setLoading(false)
         }

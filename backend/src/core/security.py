@@ -5,7 +5,7 @@ import logging
 import os
 from datetime import datetime, timedelta
 from typing import Optional, Union, Any
-from jose import jwt
+import jwt  # PyJWT (MIT); replaced python-jose, which has unfixed advisories
 from passlib.context import CryptContext
 
 logger = logging.getLogger(__name__)

@@ -9,6 +9,7 @@ import { auth } from '@/lib/auth'
 import AuthLayout from '@/components/AuthLayout'
 import PasswordField from '@/components/PasswordField'
 import { Alert, Button, Field } from '@/components/ui'
+import { errorMessage, errorStatus } from '@/lib/errors'
 
 export default function LoginPage() {
     const router = useRouter()
@@ -28,18 +29,17 @@ export default function LoginPage() {
             const data = await authAPI.login(formData)
             auth.setToken(data.access_token)
             router.push('/')
-        } catch (err: any) {
-            const status = err.response?.status
+        } catch (err) {
+            const status = errorStatus(err)
             if (status === 429) {
                 // The backend locks an account out after repeated failures;
                 // say so plainly rather than repeating "wrong password".
                 setRateLimited(true)
                 setError(
-                    err.response?.data?.detail ||
-                        'Too many failed attempts. Please wait a few minutes and try again.',
+                    errorMessage(err, 'Too many failed attempts. Please wait a few minutes and try again.'),
                 )
             } else {
-                setError(err.response?.data?.detail || 'Incorrect email or password.')
+                setError(errorMessage(err, 'Incorrect email or password.'))
             }
             setLoading(false)
         }

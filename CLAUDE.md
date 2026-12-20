@@ -48,21 +48,25 @@ Phases 0–4 are written. On 2026-11-20 the founder approved starting Phase 5 an
 
 ## 5. Commands (current layout; updated as milestones land)
 ```bash
-# Backend (from backend/)
-python -m venv venv && venv/Scripts/pip install -r requirements.txt   # Windows
-#   Linux: conda create -n trustai python=3.11 && pip install -r requirements.txt
-ENVIRONMENT=test pytest -q                                              # 113 pass, 3 skip (no DB) as of 2026-12-20
-DATABASE_URL=postgresql+asyncpg://trustai@localhost:5433/trustai_test pytest -q   # + live-DB e2e flow
-uvicorn api.main:app --reload --port 8000                               # needs DATABASE_URL (or POSTGRES_*) and SECRET_KEY
+# Everything (from the repo root) — lint + types + tests, backend and frontend
+make check PYTHON=path/to/python           # green as of 2026-12-20
+make openapi                               # regenerate backend/openapi/v1.yaml (CI fails if stale)
+make migrate                               # alembic upgrade head (the API also runs it at startup)
+
+# Backend (from backend/) — package is app/ (legacy /api routes in app/api/legacy/); src/ moves to engine/ in M3
+pip install -r requirements-dev.txt        # Linux: conda create -n trustai python=3.11 first
+pytest -q                                  # 126 pass, 3 skip without a DB (2026-12-20)
+DATABASE_URL=postgresql+asyncpg://trustai@localhost:5433/trustai_test pytest -q   # + live-DB e2e flow (128 pass)
+uvicorn app.main:app --reload --port 8000  # needs DATABASE_URL (or POSTGRES_*) and SECRET_KEY; see .env.example
+alembic revision -m "..."                  # new migration; never edit a released one
 
 # Frontend (from frontend/)
 npm ci
 npm run dev
-npm run typecheck   # passes
-npm run lint        # 134 errors as of 2026-12-20 (fix in M1-07)
-npm run build       # passes
+npm run lint && npm run typecheck && npm test   # all clean (0 lint errors)
+npm run test:e2e                                # Playwright; PW_CHANNEL=chrome to use an installed Chrome
 
-# Everything
+# Containers
 docker compose up --build        # needs SECRET_KEY and POSTGRES_PASSWORD in .env
 .\run.ps1                         # Windows: backend + frontend dev
 ```
@@ -71,6 +75,7 @@ docker compose up --build        # needs SECRET_KEY and POSTGRES_PASSWORD in .en
 * State in process memory (`audit_service.auditors`, `trust.trust_monitors`, `temporal.temporal_explainers`, `ModelService.model_cache`) breaks with more than one replica.
 * `TrustAuditor` audit JSON is not tamper-evident despite older docs claiming it is.
 * The Kendall-τ drift detector underperforms PSI in our own benchmark; keep it experimental.
-* Dependency pins that matter: `numpy<2`, so `pyarrow<20` (pyarrow 20+ needs NumPy 2; uploads 500 without it) and `xgboost<3.1` (3.1+ stores `base_score` as a vector that shap 0.49 cannot parse; SHAP on XGBoost fails).
-* Legacy routes raise `HTTPException(500, f"...{e}")`; `api/main.py` replaces any 5xx detail with a generic message. Do not rely on 5xx details reaching the client.
+* Dependency pins that matter: `xgboost-cpu<3.1` (3.1+ stores `base_score` as a vector that shap 0.49 cannot parse, so SHAP on XGBoost fails; the `-cpu` wheel avoids the proprietary NCCL dependency). NumPy 2 + `pyarrow>=23.0.1` (security fix). JWTs use PyJWT (python-jose has unfixed advisories). Migrations run on asyncpg (no LGPL psycopg2).
+* Config comes only from `app/config.py` (`get_settings()`); `tests/test_foundations.py` fails if `.env.example` misses a setting.
+* Legacy routes raise `HTTPException(500, f"...{e}")`; `app/main.py` replaces any 5xx detail with a generic message. Do not rely on 5xx details reaching the client.
 * Fixed in M0 (2026-12-20), kept here so nobody reintroduces them: fabricated `visualizations.py` (deleted), discarded feedback (now persisted), training preprocessing leakage (fit on train split only), missing `fairlearn`.

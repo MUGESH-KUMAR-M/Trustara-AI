@@ -64,6 +64,8 @@
 | M1-09 | OpenAPI export | M1-02 | `make openapi` writes `backend/openapi/v1.yaml`; CI fails if it is out of date | 0.5 |
 | **M1 exit** | | | CI green on `dev`; `docker compose up` works with the new layout | |
 
+> **M1 status (2026-12-20): done except M1-01, and two exit checks pending.** Done: M1-02 (`backend/app/`, legacy routes in `app/api/legacy/`, no `sys.path` hacks), M1-03 (`app/config.py`), M1-04 (structlog JSON + `X-Request-ID`; ruff T20 bans `print` in `app/`), M1-05 (Alembic baseline `0000_legacy` on asyncpg, applied at startup under an advisory lock; the SQL splitter and the Postgres init-script mounts are gone), M1-06 (`pyproject.toml`, ruff, strict mypy on new modules, `make check`), M1-07 (0 ESLint errors via typed API responses in `frontend/lib/types.ts`; Vitest + Playwright smoke), M1-08 (`.github/workflows/ci.yml`), M1-09 (`make openapi`). Deviations: pip + `requirements*.txt` instead of `uv` (uv is not installed on the dev machine); `ruff format --check` not enforced yet (reformatting the legacy code would bury real diffs). **M1-01 is blocked**: `scripts/`, `results/`, `data/` and the paper docs have uncommitted research changes (including deleted benchmark CSVs) that the owner must commit or discard before the `git mv`. **Pending exit checks**: CI has not run yet (no GitHub remote for this repo is configured besides the backup), and `docker compose up` was not run (Docker is not running on the dev machine). Also done while here: Plotly replaced by Recharts (CLAUDE.md rule), every chart has a data table, dependency audit clean (NumPy 2, pyarrow 23, PyJWT), licence allowlist enforced in CI.
+
 ## M2 — Identity and tenancy (FR-002, FR-003, FR-018 keys)
 
 | ID | Task | Deps | Acceptance criteria | Effort |

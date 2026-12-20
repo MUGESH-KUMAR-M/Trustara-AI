@@ -13,6 +13,8 @@ import {
   LoadingState, PageHeader, ScoreRing, Stat, Tabs,
 } from '@/components/ui'
 import { cn, humanize, relativeTime } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { AuditReport, ComplianceChecks, LineageResult, TimelineEvent } from '@/lib/types'
 
 type Tab = 'summary' | 'timeline' | 'compliance' | 'lineage'
 
@@ -34,13 +36,13 @@ export default function AuditPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const [report, setReport] = useState<any>(null)
-  const [timeline, setTimeline] = useState<any[]>([])
-  const [compliance, setCompliance] = useState<any>(null)
+  const [report, setReport] = useState<AuditReport | null>(null)
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([])
+  const [compliance, setCompliance] = useState<ComplianceChecks | null>(null)
 
   const [hashInput, setHashInput] = useState('')
   const [lineageType, setLineageType] = useState<'data' | 'model'>('data')
-  const [lineageResult, setLineageResult] = useState<any>(null)
+  const [lineageResult, setLineageResult] = useState<LineageResult | null>(null)
   const [lineageLoading, setLineageLoading] = useState(false)
   const [lineageError, setLineageError] = useState<string | null>(null)
 
@@ -55,11 +57,10 @@ export default function AuditPage() {
         auditAPI.getCompliance(pid),
       ])
       setReport(rep)
-      setTimeline(Array.isArray(tl) ? tl : (tl.timeline ?? []))
-      // The compliance endpoint returns a flat object; the report nests it
-      setCompliance(comp.compliance ?? comp)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Could not load the audit trail.')
+      setTimeline(tl.timeline ?? [])
+      setCompliance(comp)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load the audit trail.'))
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -82,10 +83,10 @@ export default function AuditPage() {
       const data = lineageType === 'data'
         ? await auditAPI.getDataLineage(pid, hashInput.trim())
         : await auditAPI.getModelLineage(pid, hashInput.trim())
-      if (data?.error) setLineageError(data.error)
+      if ('error' in data && typeof data.error === 'string') setLineageError(data.error)
       else setLineageResult(data)
-    } catch (err: any) {
-      setLineageError(err.response?.data?.detail || 'Lineage trace failed.')
+    } catch (err) {
+      setLineageError(errorMessage(err, 'Lineage trace failed.'))
     } finally {
       setLineageLoading(false)
     }
@@ -109,7 +110,9 @@ export default function AuditPage() {
   if (error) return <Alert tone="error">{error}</Alert>
 
   const summ = report?.summary ?? {}
-  const comp = report?.compliance ?? compliance ?? {}
+  const dataLineage = lineageResult && 'lineage_chain' in lineageResult ? lineageResult : null
+  const modelLineage = lineageResult && 'training_data_lineage' in lineageResult ? lineageResult : null
+  const comp: Partial<ComplianceChecks> = report?.compliance ?? compliance ?? {}
   const complianceScore = (comp.compliance_score ?? 0) * 100
   const checklist = Object.entries(comp).filter(
     ([k]) => !['compliance_score', 'status'].includes(k),
@@ -202,7 +205,7 @@ export default function AuditPage() {
                 />
               ) : (
                 <ol className="space-y-3.5">
-                  {timeline.slice(-5).reverse().map((ev: any, i: number) => (
+                  {timeline.slice(-5).reverse().map((ev, i) => (
                     <li key={i} className="flex gap-3">
                       <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-brand-500" />
                       <span className="min-w-0">
@@ -265,7 +268,7 @@ export default function AuditPage() {
             />
           ) : (
             <ol className="relative ml-2 pl-7 border-l border-gray-200 space-y-6">
-              {[...timeline].reverse().map((ev: any, i: number) => (
+              {[...timeline].reverse().map((ev, i) => (
                 <li key={i} className="relative group">
                   <span className="absolute -left-[35px] top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-brand-500 transition-transform group-hover:scale-125" />
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -284,7 +287,7 @@ export default function AuditPage() {
                           {ev.data_hash}
                         </span>
                         <button
-                          onClick={() => { setHashInput(ev.data_hash); setLineageType('data'); setTab('lineage') }}
+                          onClick={() => { setHashInput(ev.data_hash ?? ""); setLineageType('data'); setTab('lineage') }}
                           className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600 hover:text-brand-700 transition-colors"
                         >
                           <Search size={12} strokeWidth={2.5} /> Trace lineage
@@ -415,7 +418,7 @@ export default function AuditPage() {
                   Known hashes in this project
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {Object.entries(report?.data_lineage ?? {}).map(([stage, info]: [string, any]) => (
+                  {Object.entries(report?.data_lineage ?? {}).map(([stage, info]) => (
                     <button
                       key={stage}
                       onClick={() => { setHashInput(info.hash ?? ''); setLineageType('data') }}
@@ -424,7 +427,7 @@ export default function AuditPage() {
                       {humanize(stage)}
                     </button>
                   ))}
-                  {(report?.model_versions ?? []).slice(0, 6).map((v: any, i: number) => (
+                  {(report?.model_versions ?? []).slice(0, 6).map((v, i) => (
                     <button
                       key={i}
                       onClick={() => { setHashInput(v.model_hash ?? ''); setLineageType('model') }}
@@ -447,21 +450,21 @@ export default function AuditPage() {
                 title="Lineage"
                 action={
                   <Badge tone="neutral" className="font-mono">
-                    {lineageResult.target_hash || lineageResult.model_hash || hashInput}
+                    {dataLineage?.target_hash || modelLineage?.model_hash || hashInput}
                   </Badge>
                 }
               />
 
-              {lineageResult.lineage_chain != null && (
-                lineageResult.lineage_chain.length === 0 ? (
+              {dataLineage && (
+                dataLineage.lineage_chain.length === 0 ? (
                   <EmptyState
                     icon={GitBranch}
                     title="No transformation chain recorded"
-                    description={`Target ${lineageResult.target_hash} exists but has no recorded upstream steps.`}
+                    description={`Target ${dataLineage.target_hash} exists but has no recorded upstream steps.`}
                   />
                 ) : (
                   <ol className="space-y-3">
-                    {lineageResult.lineage_chain.map((step: any, i: number) => (
+                    {dataLineage.lineage_chain.map((step, i) => (
                       <li key={i} className="flex gap-3.5 items-start">
                         <span className="shrink-0 w-8 h-8 rounded-lg gradient-primary text-white flex items-center justify-center text-[12px] font-bold tabular">
                           {i + 1}
@@ -474,9 +477,9 @@ export default function AuditPage() {
                             <span className="font-mono text-[11.5px] text-gray-400">{step.hash}</span>
                           </div>
                           <p className="text-[11.5px] text-gray-400">{relativeTime(step.timestamp)}</p>
-                          {step.operations?.length > 0 && (
+                          {(step.operations?.length ?? 0) > 0 && (
                             <div className="flex flex-wrap gap-1.5 mt-2.5">
-                              {step.operations.map((op: string) => (
+                              {(step.operations ?? []).map((op: string) => (
                                 <span key={op} className="badge badge-neutral">{op}</span>
                               ))}
                             </div>
@@ -488,7 +491,7 @@ export default function AuditPage() {
                 )
               )}
 
-              {lineageResult.training_data_lineage != null && (
+              {modelLineage && (
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="p-5 rounded-xl bg-gray-100/60 border border-gray-200">
                     <h4 className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-3">
@@ -497,12 +500,12 @@ export default function AuditPage() {
                     <dl className="space-y-2 text-[13.5px]">
                       <div className="flex justify-between gap-3">
                         <dt className="text-gray-500">Type</dt>
-                        <dd className="font-semibold text-gray-900">{lineageResult.model_type}</dd>
+                        <dd className="font-semibold text-gray-900">{modelLineage.model_type}</dd>
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt className="text-gray-500">Trained</dt>
                         <dd className="font-semibold text-gray-900">
-                          {relativeTime(lineageResult.trained_at)}
+                          {relativeTime(modelLineage.trained_at)}
                         </dd>
                       </div>
                     </dl>
@@ -514,13 +517,13 @@ export default function AuditPage() {
                     <p className="text-[13.5px] text-gray-600 leading-relaxed flex-1">
                       Trained on a dataset with{' '}
                       <strong className="text-gray-900">
-                        {lineageResult.training_data_lineage.total_transformations}
+                        {modelLineage.training_data_lineage.total_transformations}
                       </strong>{' '}
                       recorded transformations.
                     </p>
                     <Button
                       variant="secondary" size="sm" className="mt-3"
-                      onClick={() => setLineageResult(lineageResult.training_data_lineage)}
+                      onClick={() => setLineageResult(modelLineage.training_data_lineage)}
                     >
                       View data history
                     </Button>

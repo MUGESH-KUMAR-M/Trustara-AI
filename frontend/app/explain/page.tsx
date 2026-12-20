@@ -12,6 +12,9 @@ import {
   LoadingState, PageHeader, Select,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { errorMessage } from '@/lib/errors'
+import type { DatasetSummary, ModelSummary, PredictionResult } from '@/lib/types'
+import type { Scalar } from '@/lib/types'
 
 type Column = { name: string; dtype: string }
 
@@ -31,15 +34,15 @@ export default function ExplainPage() {
   const [selectedFileId, setSelectedFileId] = useState('')
 
   const [columns, setColumns] = useState<Column[]>([])
-  const [features, setFeatures] = useState<Record<string, any>>({})
+  const [features, setFeatures] = useState<Record<string, Scalar>>({})
   const [predicting, setPredicting] = useState(false)
-  const [prediction, setPrediction] = useState<any>(null)
+  const [prediction, setPrediction] = useState<PredictionResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [configLoading, setConfigLoading] = useState(false)
   const [loadingData, setLoadingData] = useState(true)
 
-  const [models, setModels] = useState<any[]>([])
-  const [datasets, setDatasets] = useState<any[]>([])
+  const [models, setModels] = useState<ModelSummary[]>([])
+  const [datasets, setDatasets] = useState<DatasetSummary[]>([])
 
   useEffect(() => {
     ;(async () => {
@@ -58,10 +61,10 @@ export default function ExplainPage() {
         const storedFileId = localStorage.getItem('currentFileId') || ''
 
         setSelectedModelId(
-          mArr.some((m: any) => m.model_id === storedModelId) ? storedModelId : mArr[0]?.model_id || '',
+          mArr.some((m) => m.model_id === storedModelId) ? storedModelId : mArr[0]?.model_id || '',
         )
         setSelectedFileId(
-          dArr.some((d: any) => d.file_id === storedFileId) ? storedFileId : dArr[0]?.file_id || '',
+          dArr.some((d) => d.file_id === storedFileId) ? storedFileId : dArr[0]?.file_id || '',
         )
       } catch {
         setError('Could not load your models or datasets.')
@@ -91,7 +94,7 @@ export default function ExplainPage() {
       setTargetColumn(target)
       setModelType(
         modelInfo?.model_type ||
-          models.find((m: any) => m.model_id === selectedModelId)?.model_type ||
+          models.find((m) => m.model_id === selectedModelId)?.model_type ||
           '',
       )
 
@@ -109,8 +112,8 @@ export default function ExplainPage() {
       setActiveFileId(selectedFileId)
       localStorage.setItem('currentModelId', selectedModelId)
       localStorage.setItem('currentFileId', selectedFileId)
-    } catch (e: any) {
-      setError(e?.response?.data?.detail || 'Could not load the model or dataset details.')
+    } catch (e) {
+      setError(errorMessage(e, 'Could not load the model or dataset details.'))
     } finally {
       setConfigLoading(false)
     }
@@ -123,8 +126,8 @@ export default function ExplainPage() {
     setPrediction(null)
     try {
       setPrediction(await modelAPI.predict(modelId, features))
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Prediction failed.')
+    } catch (err) {
+      setError(errorMessage(err, 'Prediction failed.'))
     } finally {
       setPredicting(false)
     }
@@ -159,7 +162,7 @@ export default function ExplainPage() {
   const contributions = useMemo(() => {
     const raw = prediction?.feature_contributions
     if (!raw) return []
-    return (Object.entries(raw) as [string, any][])
+    return Object.entries(raw)
       .sort((a, b) => b[1].importance - a[1].importance)
       .slice(0, 10)
   }, [prediction])
@@ -296,7 +299,7 @@ export default function ExplainPage() {
                     className="input-custom"
                     type={numeric ? 'number' : 'text'}
                     step={/float|number/i.test(col.dtype) ? '0.01' : '1'}
-                    value={features[col.name] ?? ''}
+                    value={String(features[col.name] ?? '')}
                     onChange={(e) => {
                       const raw = e.target.value
                       setFeatures((prev) => ({

@@ -7,8 +7,6 @@ import sys
 import os
 from pathlib import Path
 
-# Add parent directory to path
-sys.path.append(str(Path(__file__).parent))
 
 def main():
     """Start the FastAPI server"""
@@ -25,7 +23,7 @@ def main():
     
     # Configuration
     config = {
-        "app": "api.main:app",
+        "app": "app.main:app",
         "host": "0.0.0.0",
         "port": 8000,
         "reload": os.getenv("ENV") != "production",

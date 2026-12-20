@@ -1,0 +1,1780 @@
+components:
+  schemas:
+    Body_login_for_access_token_api_auth_login_post:
+      properties:
+        client_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Id
+        client_secret:
+          anyOf:
+          - type: string
+          - type: 'null'
+          format: password
+          title: Client Secret
+        grant_type:
+          anyOf:
+          - pattern: ^password$
+            type: string
+          - type: 'null'
+          title: Grant Type
+        password:
+          format: password
+          title: Password
+          type: string
+        scope:
+          default: ''
+          title: Scope
+          type: string
+        username:
+          title: Username
+          type: string
+      required:
+      - username
+      - password
+      title: Body_login_for_access_token_api_auth_login_post
+      type: object
+    Body_upload_file_api_data_upload_post:
+      properties:
+        file:
+          contentMediaType: application/octet-stream
+          format: binary
+          title: File
+          type: string
+        project_id:
+          default: default
+          title: Project Id
+          type: string
+      required:
+      - file
+      title: Body_upload_file_api_data_upload_post
+      type: object
+    CounterfactualRequest:
+      properties:
+        file_id:
+          title: File Id
+          type: string
+        model_id:
+          title: Model Id
+          type: string
+        sample_size:
+          default: 100
+          title: Sample Size
+          type: integer
+        sensitive_attribute:
+          title: Sensitive Attribute
+          type: string
+      required:
+      - model_id
+      - file_id
+      - sensitive_attribute
+      title: CounterfactualRequest
+      type: object
+    FairnessAnalysisRequest:
+      properties:
+        features_to_analyze:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Features To Analyze
+        file_id:
+          title: File Id
+          type: string
+        sensitive_attribute:
+          title: Sensitive Attribute
+          type: string
+        target_column:
+          title: Target Column
+          type: string
+      required:
+      - file_id
+      - target_column
+      - sensitive_attribute
+      title: FairnessAnalysisRequest
+      type: object
+    FeatureSelectionRequest:
+      properties:
+        file_id:
+          title: File Id
+          type: string
+        max_bias_threshold:
+          default: 0.3
+          title: Max Bias Threshold
+          type: number
+        min_utility_threshold:
+          default: 0.1
+          title: Min Utility Threshold
+          type: number
+        sensitive_attribute:
+          title: Sensitive Attribute
+          type: string
+        target_column:
+          title: Target Column
+          type: string
+      required:
+      - file_id
+      - target_column
+      - sensitive_attribute
+      title: FeatureSelectionRequest
+      type: object
+    FeedbackRequest:
+      properties:
+        comment:
+          anyOf:
+          - maxLength: 4000
+            type: string
+          - type: 'null'
+          title: Comment
+        prediction_id:
+          anyOf:
+          - maxLength: 100
+            type: string
+          - type: 'null'
+          title: Prediction Id
+        rating:
+          maximum: 5.0
+          minimum: 1.0
+          title: Rating
+          type: integer
+      required:
+      - rating
+      title: FeedbackRequest
+      type: object
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          title: Detail
+          type: array
+      title: HTTPValidationError
+      type: object
+    PredictRequest:
+      properties:
+        features:
+          additionalProperties: true
+          title: Features
+          type: object
+        model_id:
+          title: Model Id
+          type: string
+      required:
+      - model_id
+      - features
+      title: PredictRequest
+      type: object
+    TemporalTrackingRequest:
+      properties:
+        file_id:
+          title: File Id
+          type: string
+        model_id:
+          title: Model Id
+          type: string
+        sample_size:
+          default: 100
+          title: Sample Size
+          type: integer
+      required:
+      - model_id
+      - file_id
+      title: TemporalTrackingRequest
+      type: object
+    Token:
+      properties:
+        access_token:
+          title: Access Token
+          type: string
+        token_type:
+          title: Token Type
+          type: string
+      required:
+      - access_token
+      - token_type
+      title: Token
+      type: object
+    TrainRequest:
+      properties:
+        enable_temporal:
+          default: false
+          title: Enable Temporal
+          type: boolean
+        feature_columns:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Feature Columns
+        file_id:
+          title: File Id
+          type: string
+        model_preference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model Preference
+        target_column:
+          title: Target Column
+          type: string
+        test_size:
+          default: 0.2
+          title: Test Size
+          type: number
+      required:
+      - file_id
+      - target_column
+      title: TrainRequest
+      type: object
+    TrustCalculationRequest:
+      properties:
+        file_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: File Id
+        model_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model Id
+        project_id:
+          title: Project Id
+          type: string
+        user_feedback:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: User Feedback
+      required:
+      - project_id
+      title: TrustCalculationRequest
+      type: object
+    UserCreate:
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        password:
+          title: Password
+          type: string
+      required:
+      - email
+      - password
+      title: UserCreate
+      type: object
+    UserResponse:
+      properties:
+        email:
+          title: Email
+          type: string
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        id:
+          title: Id
+          type: integer
+        is_active:
+          title: Is Active
+          type: boolean
+      required:
+      - id
+      - email
+      - full_name
+      - is_active
+      title: UserResponse
+      type: object
+    ValidationError:
+      properties:
+        ctx:
+          title: Context
+          type: object
+        input:
+          title: Input
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          title: Location
+          type: array
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+      type: object
+  securitySchemes:
+    OAuth2PasswordBearer:
+      flows:
+        password:
+          scopes: {}
+          tokenUrl: /api/auth/login
+      type: oauth2
+info:
+  description: End-to-End Trustworthy AI with Complete Innovation Suite
+  title: TrustAI Platform API
+  version: 2.0.0
+openapi: 3.1.0
+paths:
+  /:
+    get:
+      description: Root endpoint
+      operationId: root__get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Root
+  /api/audit/compliance/{project_id}:
+    get:
+      description: Get compliance status for project
+      operationId: get_compliance_status_api_audit_compliance__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Compliance Status
+      tags:
+      - Audit & Compliance
+  /api/audit/lineage/data/{project_id}/{data_hash}:
+    get:
+      description: Trace data lineage
+      operationId: get_data_lineage_api_audit_lineage_data__project_id___data_hash__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: path
+        name: data_hash
+        required: true
+        schema:
+          title: Data Hash
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Data Lineage
+      tags:
+      - Audit & Compliance
+  /api/audit/lineage/model/{project_id}/{model_hash}:
+    get:
+      description: Trace model lineage
+      operationId: get_model_lineage_api_audit_lineage_model__project_id___model_hash__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: path
+        name: model_hash
+        required: true
+        schema:
+          title: Model Hash
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Model Lineage
+      tags:
+      - Audit & Compliance
+  /api/audit/report/{project_id}:
+    get:
+      description: Get comprehensive audit report for project
+      operationId: get_audit_report_api_audit_report__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Audit Report
+      tags:
+      - Audit & Compliance
+  /api/audit/timeline/{project_id}:
+    get:
+      description: Get project timeline of all events
+      operationId: get_timeline_api_audit_timeline__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Timeline
+      tags:
+      - Audit & Compliance
+  /api/auth/login:
+    post:
+      description: 'OAuth2 compatible token login, retrieve an access token for future requests.
+
+
+        IMPORTANT: For the `username` field, please enter your registered **EMAIL ADDRESS**.'
+      operationId: login_for_access_token_api_auth_login_post
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Body_login_for_access_token_api_auth_login_post'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Login For Access Token
+      tags:
+      - Authentication
+  /api/auth/me:
+    get:
+      description: Get current user info
+      operationId: read_users_me_api_auth_me_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: Successful Response
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Read Users Me
+      tags:
+      - Authentication
+  /api/auth/register:
+    post:
+      description: Register a new user
+      operationId: register_api_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Register
+      tags:
+      - Authentication
+  /api/data/clean/{file_id}:
+    post:
+      description: 'Auto-clean data based on health check results.
+
+        Saves the cleaned file under the original uploaded filename,
+
+        in the same project as the source file.'
+      operationId: clean_data_api_data_clean__file_id__post
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: aggressive
+        required: false
+        schema:
+          default: false
+          title: Aggressive
+          type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Clean Data
+      tags:
+      - Data Management
+  /api/data/columns/{file_id}:
+    get:
+      description: Get detailed column information
+      operationId: get_columns_api_data_columns__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Columns
+      tags:
+      - Data Management
+  /api/data/datasets/{project_id}:
+    get:
+      description: 'List all datasets in a project. Use project_id=''all'' to return every dataset
+
+        belonging to the current user regardless of project.'
+      operationId: list_datasets_api_data_datasets__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: query
+        name: cleaned_only
+        required: false
+        schema:
+          default: false
+          title: Cleaned Only
+          type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: List Datasets
+      tags:
+      - Data Management
+  /api/data/download/{file_id}:
+    get:
+      description: 'Download the dataset (raw or cleaned) as CSV or XLSX.
+
+        Use ?fmt=csv  (default) or ?fmt=xlsx'
+      operationId: download_dataset_api_data_download__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: fmt
+        required: false
+        schema:
+          default: csv
+          title: Fmt
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Download Dataset
+      tags:
+      - Data Management
+  /api/data/drift/{file_id}/{baseline_id}:
+    get:
+      description: Detect statistical drift between current dataset and baseline
+      operationId: check_drift_api_data_drift__file_id___baseline_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: path
+        name: baseline_id
+        required: true
+        schema:
+          title: Baseline Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Check Drift
+      tags:
+      - Data Management
+  /api/data/health/{file_id}:
+    get:
+      description: 'Run comprehensive health check on uploaded data.
+
+        Returns cached report unless force=true.'
+      operationId: check_health_api_data_health__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: force
+        required: false
+        schema:
+          default: false
+          title: Force
+          type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Check Health
+      tags:
+      - Data Management
+  /api/data/load-benchmark/{dataset_name}:
+    post:
+      description: Load a standard benchmark dataset and store it.
+      operationId: load_benchmark_api_data_load_benchmark__dataset_name__post
+      parameters:
+      - in: path
+        name: dataset_name
+        required: true
+        schema:
+          title: Dataset Name
+          type: string
+      - in: query
+        name: project_id
+        required: false
+        schema:
+          default: default
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Load Benchmark
+      tags:
+      - Data Management
+  /api/data/report/{file_id}:
+    get:
+      description: Generate and download a data quality report
+      operationId: download_report_api_data_report__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: format
+        required: false
+        schema:
+          default: markdown
+          title: Format
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Download Report
+      tags:
+      - Data Management
+  /api/data/summary/{file_id}:
+    get:
+      description: Get statistical summary of data
+      operationId: get_summary_api_data_summary__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Summary
+      tags:
+      - Data Management
+  /api/data/upload:
+    post:
+      description: 'Upload CSV or Excel file and return basic info
+
+        Supported formats: .csv, .xlsx, .xls
+
+        Requires Authentication'
+      operationId: upload_file_api_data_upload_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_file_api_data_upload_post'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Upload File
+      tags:
+      - Data Management
+  /api/data/validate/{file_id}/{schema_id}:
+    post:
+      description: Validate dataset against a known schema from another dataset
+      operationId: validate_schema_api_data_validate__file_id___schema_id__post
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: path
+        name: schema_id
+        required: true
+        schema:
+          title: Schema Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Validate Schema
+      tags:
+      - Data Management
+  /api/eda/analyze/{file_id}:
+    get:
+      description: Run automated EDA and generate insights
+      operationId: analyze_data_api_eda_analyze__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Analyze Data
+      tags:
+      - Exploratory Data Analysis
+  /api/eda/patterns/{file_id}:
+    get:
+      description: Get detected patterns in data
+      operationId: get_patterns_api_eda_patterns__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Patterns
+      tags:
+      - Exploratory Data Analysis
+  /api/eda/question/{file_id}:
+    post:
+      description: Ask natural language question about data
+      operationId: ask_question_api_eda_question__file_id__post
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: question
+        required: true
+        schema:
+          title: Question
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Ask Question
+      tags:
+      - Exploratory Data Analysis
+  /api/eda/visualizations/{file_id}:
+    get:
+      description: Get data prepared for visualizations
+      operationId: get_visualizations_api_eda_visualizations__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Visualizations
+      tags:
+      - Exploratory Data Analysis
+  /api/fairness/analyze-features:
+    post:
+      description: Analyze fairness of individual features
+      operationId: analyze_feature_fairness_api_fairness_analyze_features_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FairnessAnalysisRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Analyze Feature Fairness
+      tags:
+      - Fairness Engineering
+  /api/fairness/counterfactual-fairness:
+    post:
+      description: Check counterfactual fairness of trained model
+      operationId: check_counterfactual_fairness_api_fairness_counterfactual_fairness_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CounterfactualRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Check Counterfactual Fairness
+      tags:
+      - Fairness Engineering
+  /api/fairness/detect-bias:
+    post:
+      description: Detect bias in dataset using BiasDetector
+      operationId: detect_bias_api_fairness_detect_bias_post
+      parameters:
+      - in: query
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: target_column
+        required: true
+        schema:
+          title: Target Column
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Detect Bias
+      tags:
+      - Fairness Engineering
+  /api/fairness/fairness-report/{file_id}:
+    get:
+      description: Get comprehensive fairness report
+      operationId: get_fairness_report_api_fairness_fairness_report__file_id__get
+      parameters:
+      - in: path
+        name: file_id
+        required: true
+        schema:
+          title: File Id
+          type: string
+      - in: query
+        name: target
+        required: true
+        schema:
+          title: Target
+          type: string
+      - in: query
+        name: sensitive_attr
+        required: true
+        schema:
+          title: Sensitive Attr
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Fairness Report
+      tags:
+      - Fairness Engineering
+  /api/fairness/select-fair-features:
+    post:
+      description: Select features using Pareto optimization
+      operationId: select_fair_features_api_fairness_select_fair_features_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureSelectionRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Select Fair Features
+      tags:
+      - Fairness Engineering
+  /api/models/export/{model_id}:
+    get:
+      description: 'Download a trained model as a portable bundle.
+
+
+        Exports the raw estimator and the fitted preprocessing separately rather
+
+        than pickling the internal builder. A pickle of a custom class can only be
+
+        loaded where that class is importable, which would make the export useless
+
+        outside this platform — the one thing an export has to do.'
+      operationId: export_model_api_models_export__model_id__get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Export Model
+      tags:
+      - Model Training & Prediction
+  /api/models/model/{model_id}:
+    get:
+      description: Get detailed model information
+      operationId: get_model_info_api_models_model__model_id__get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Model Info
+      tags:
+      - Model Training & Prediction
+  /api/models/models:
+    get:
+      description: List all trained models
+      operationId: list_models_api_models_models_get
+      parameters:
+      - in: query
+        name: project_id
+        required: false
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: List Models
+      tags:
+      - Model Training & Prediction
+  /api/models/predict:
+    post:
+      description: Make prediction with explanation
+      operationId: predict_api_models_predict_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PredictRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Predict
+      tags:
+      - Model Training & Prediction
+  /api/models/train:
+    post:
+      description: Train explainable model
+      operationId: train_model_api_models_train_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Train Model
+      tags:
+      - Model Training & Prediction
+  /api/projects/:
+    get:
+      description: List all projects for the current user
+      operationId: list_projects_api_projects__get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      security:
+      - OAuth2PasswordBearer: []
+      summary: List Projects
+      tags:
+      - Project Management
+    post:
+      description: Create a new project with a unique UUID
+      operationId: create_project_api_projects__post
+      parameters:
+      - in: query
+        name: name
+        required: true
+        schema:
+          title: Name
+          type: string
+      - in: query
+        name: description
+        required: false
+        schema:
+          title: Description
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Create Project
+      tags:
+      - Project Management
+  /api/temporal/consistency/{model_id}:
+    get:
+      description: Get explanation consistency score
+      operationId: get_explanation_consistency_api_temporal_consistency__model_id__get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Explanation Consistency
+      tags:
+      - Temporal Explainer
+  /api/temporal/critical-moments/{model_id}:
+    get:
+      description: Get critical moments when model changed behavior
+      operationId: get_critical_moments_api_temporal_critical_moments__model_id__get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Critical Moments
+      tags:
+      - Temporal Explainer
+  /api/temporal/evolution/{model_id}:
+    get:
+      description: Get summary of model evolution
+      operationId: get_evolution_summary_api_temporal_evolution__model_id__get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Evolution Summary
+      tags:
+      - Temporal Explainer
+  /api/temporal/track/{model_id}/{epoch}:
+    post:
+      description: Track SHAP values at a data-fraction checkpoint (not a training epoch)
+      operationId: track_epoch_api_temporal_track__model_id___epoch__post
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      - in: path
+        name: epoch
+        required: true
+        schema:
+          title: Epoch
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemporalTrackingRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Track Epoch
+      tags:
+      - Temporal Explainer
+  /api/trust/alerts/{project_id}:
+    get:
+      description: Get trust alerts
+      operationId: get_trust_alerts_api_trust_alerts__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: query
+        name: unread_only
+        required: false
+        schema:
+          default: false
+          title: Unread Only
+          type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Trust Alerts
+      tags:
+      - Trust Monitoring
+  /api/trust/alerts/{project_id}/{alert_id}/read:
+    post:
+      description: Mark alert as read
+      operationId: mark_alert_read_api_trust_alerts__project_id___alert_id__read_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: path
+        name: alert_id
+        required: true
+        schema:
+          title: Alert Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Mark Alert Read
+      tags:
+      - Trust Monitoring
+  /api/trust/calculate:
+    post:
+      description: Calculate current trust score
+      operationId: calculate_trust_score_api_trust_calculate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrustCalculationRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Calculate Trust Score
+      tags:
+      - Trust Monitoring
+  /api/trust/feedback/{project_id}:
+    post:
+      description: 'Record an expert rating (1-5) for the project''s model.
+
+
+        M0-02: this endpoint previously returned "Feedback recorded" and discarded
+
+        the input. Ratings are now persisted and feed the user-confidence
+
+        dimension of the trust calculation.'
+      operationId: submit_user_feedback_api_trust_feedback__project_id__post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Submit User Feedback
+      tags:
+      - Trust Monitoring
+  /api/trust/score/{project_id}:
+    get:
+      description: Get current trust score for project
+      operationId: get_current_trust_score_api_trust_score__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Current Trust Score
+      tags:
+      - Trust Monitoring
+  /api/trust/trend/{project_id}:
+    get:
+      description: Get trust score trend over time
+      operationId: get_trust_trend_api_trust_trend__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: query
+        name: days
+        required: false
+        schema:
+          default: 7
+          title: Days
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Trust Trend
+      tags:
+      - Trust Monitoring
+  /api/trust/visualization/dashboard/{project_id}:
+    get:
+      operationId: get_trust_dashboard_api_trust_visualization_dashboard__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - OAuth2PasswordBearer: []
+      summary: Get Trust Dashboard
+      tags:
+      - Trust Monitoring
+  /health:
+    get:
+      description: 'Readiness probe. Reports the real database state rather than a constant,
+
+        so a pod with an unreachable database is not routed traffic.'
+      operationId: health_check_health_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      summary: Health Check
