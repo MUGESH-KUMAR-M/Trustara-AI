@@ -88,8 +88,8 @@ class ContinuousTrustMonitor:
         
     async def _check_for_alerts(self, trust_result: Dict):
         global redis_available
-        score = trust_result.get('overall_score', 0)
-        if score < 70:
+        score = trust_result.get('overall_score')
+        if score is not None and score < 70:
             alert = {
                 'id': f"alert_{datetime.now().timestamp()}",
                 'timestamp': datetime.now().isoformat(),
@@ -124,13 +124,14 @@ class ContinuousTrustMonitor:
         """
         Calculate current trust score from all available inputs
         """
-        # Calculate individual dimension scores
-        data_quality_score, data_quality_details = (70.0, {})
+        # Calculate individual dimension scores. A dimension without evidence
+        # stays None - it is excluded, never defaulted (M0-09).
+        data_quality_score, data_quality_details = (None, {'status': 'no_evidence'})
         if health_report:
             data_quality_score, data_quality_details = \
                 self.metrics_calculator.calculate_data_quality_score(health_report)
         
-        model_performance_score, model_performance_details = (70.0, {})
+        model_performance_score, model_performance_details = (None, {'status': 'no_evidence'})
         if model_metrics and model_problem_type:
             model_performance_score, model_performance_details = \
                 self.metrics_calculator.calculate_model_performance_score(
@@ -138,19 +139,19 @@ class ContinuousTrustMonitor:
                 )
         
         shap_history = await self.get_shap_history()
-        explainability_score, explainability_details = (70.0, {})
+        explainability_score, explainability_details = (None, {'status': 'no_evidence'})
         if explanations:
             explainability_score, explainability_details = \
                 self.metrics_calculator.calculate_explainability_score(
                     explanations, shap_history
                 )
         
-        fairness_score, fairness_details = (100.0, {})
+        fairness_score, fairness_details = (None, {'status': 'no_evidence'})
         if bias_report:
             fairness_score, fairness_details = \
                 self.metrics_calculator.calculate_fairness_score(bias_report)
         
-        user_confidence_score, user_confidence_details = (70.0, {})
+        user_confidence_score, user_confidence_details = (None, {'status': 'no_evidence'})
         if user_feedback:
             user_confidence_score, user_confidence_details = \
                 self.metrics_calculator.calculate_user_confidence_score(user_feedback)

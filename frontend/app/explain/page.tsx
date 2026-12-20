@@ -1,434 +1,464 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { modelAPI, dataAPI } from '@/lib/api'
-import { Loader2, Brain, Database, Target, Info } from 'lucide-react'
+import {
+  ArrowRight, Brain, Database, Info, MessageSquare,
+  Play, Target, TrendingDown, TrendingUp,
+} from 'lucide-react'
+import { dataAPI, modelAPI } from '@/lib/api'
+import {
+  Alert, Badge, Button, Card, CardHeader, EmptyState, Field,
+  LoadingState, PageHeader, Select,
+} from '@/components/ui'
+import { cn } from '@/lib/utils'
+
+type Column = { name: string; dtype: string }
+
+const isNumeric = (dtype: string) => /int|float|number/i.test(dtype)
 
 export default function ExplainPage() {
-    const router = useRouter()
+  const router = useRouter()
 
-    // Committed (active) configuration
-    const [modelId, setModelId] = useState<string | null>(null)
-    const [activeFileId, setActiveFileId] = useState<string | null>(null)
-    const [targetColumn, setTargetColumn] = useState<string>('')
-    const [modelType, setModelType] = useState<string>('')
+  // Committed configuration
+  const [modelId, setModelId] = useState<string | null>(null)
+  const [activeFileId, setActiveFileId] = useState<string | null>(null)
+  const [targetColumn, setTargetColumn] = useState('')
+  const [modelType, setModelType] = useState('')
 
-    // Dropdown selections (before committing)
-    const [selectedModelId, setSelectedModelId] = useState<string>('')
-    const [selectedFileId, setSelectedFileId] = useState<string>('')
+  // Pending selections
+  const [selectedModelId, setSelectedModelId] = useState('')
+  const [selectedFileId, setSelectedFileId] = useState('')
 
-    const [columns, setColumns] = useState<any[]>([])         // only feature columns (not target)
-    const [features, setFeatures] = useState<Record<string, any>>({})
-    const [predicting, setPredicting] = useState(false)
-    const [prediction, setPrediction] = useState<any>(null)
-    const [error, setError] = useState<string | null>(null)
-    const [configLoading, setConfigLoading] = useState(false)
-    const [loadingData, setLoadingData] = useState(true)
+  const [columns, setColumns] = useState<Column[]>([])
+  const [features, setFeatures] = useState<Record<string, any>>({})
+  const [predicting, setPredicting] = useState(false)
+  const [prediction, setPrediction] = useState<any>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [configLoading, setConfigLoading] = useState(false)
+  const [loadingData, setLoadingData] = useState(true)
 
-    const [models, setModels] = useState<any[]>([])
-    const [datasets, setDatasets] = useState<any[]>([])
+  const [models, setModels] = useState<any[]>([])
+  const [datasets, setDatasets] = useState<any[]>([])
 
-    useEffect(() => {
-        const initialize = async () => {
-            setLoadingData(true)
-            try {
-                const [modelsData, datasetsData] = await Promise.all([
-                    modelAPI.listModels(),
-                    dataAPI.listDatasets('all')
-                ])
-                const mArr = modelsData || []
-                const dArr = datasetsData || []
-                setModels(mArr)
-                setDatasets(dArr)
+  useEffect(() => {
+    ;(async () => {
+      setLoadingData(true)
+      try {
+        const [modelsData, datasetsData] = await Promise.all([
+          modelAPI.listModels(),
+          dataAPI.listDatasets('all'),
+        ])
+        const mArr = modelsData || []
+        const dArr = datasetsData || []
+        setModels(mArr)
+        setDatasets(dArr)
 
-                // Pre-select from localStorage
-                const storedModelId = localStorage.getItem('currentModelId') || ''
-                const storedFileId = localStorage.getItem('currentFileId') || ''
+        const storedModelId = localStorage.getItem('currentModelId') || ''
+        const storedFileId = localStorage.getItem('currentFileId') || ''
 
-                const validModel = storedModelId && mArr.some((m: any) => m.model_id === storedModelId)
-                const validFile = storedFileId && dArr.some((d: any) => d.file_id === storedFileId)
+        setSelectedModelId(
+          mArr.some((m: any) => m.model_id === storedModelId) ? storedModelId : mArr[0]?.model_id || '',
+        )
+        setSelectedFileId(
+          dArr.some((d: any) => d.file_id === storedFileId) ? storedFileId : dArr[0]?.file_id || '',
+        )
+      } catch {
+        setError('Could not load your models or datasets.')
+      } finally {
+        setLoadingData(false)
+      }
+    })()
+  }, [])
 
-                if (validModel) setSelectedModelId(storedModelId)
-                else if (mArr.length > 0) setSelectedModelId(mArr[0].model_id)
-
-                if (validFile) setSelectedFileId(storedFileId)
-                else if (dArr.length > 0) setSelectedFileId(dArr[0].file_id)
-            } catch (err) {
-                console.error('Failed to load assets', err)
-                setError('Failed to load models or datasets')
-            } finally {
-                setLoadingData(false)
-            }
-        }
-        initialize()
-    }, [])
-
-    const handleStartExplaining = async () => {
-        if (!selectedModelId || !selectedFileId) {
-            setError('Please select both a model and a dataset.')
-            return
-        }
-        setError(null)
-        setConfigLoading(true)
-        try {
-            // Fetch model info (for feature_columns + target_column) AND dataset columns in parallel
-            const [modelInfo, colResponse] = await Promise.all([
-                modelAPI.getModelInfo(selectedModelId),
-                dataAPI.getColumns(selectedFileId)
-            ])
-
-            const allCols: any[] = colResponse.columns || []
-            const target: string = modelInfo?.target_column || ''
-            const featureCols: string[] = modelInfo?.feature_columns || []
-            const mType: string = modelInfo?.model_type || models.find((m: any) => m.model_id === selectedModelId)?.model_type || ''
-
-            setTargetColumn(target)
-            setModelType(mType)
-
-            // Filter to only the columns the model was actually trained on
-            // If feature_columns is available, use it; otherwise exclude target from all cols
-            let filteredCols: any[]
-            if (featureCols.length > 0) {
-                filteredCols = featureCols.map((name: string) => {
-                    const found = allCols.find((c: any) => c.name === name)
-                    return found || { name, dtype: 'object' }
-                })
-            } else {
-                filteredCols = allCols.filter((c: any) => c.name !== target)
-            }
-
-            setColumns(filteredCols)
-
-            // Initialize feature values
-            const initialFeatures: Record<string, any> = {}
-            filteredCols.forEach((col: any) => {
-                initialFeatures[col.name] = col.dtype === 'int64' || col.dtype === 'float64' ? 0 : ''
-            })
-            setFeatures(initialFeatures)
-
-            setModelId(selectedModelId)
-            setActiveFileId(selectedFileId)
-            localStorage.setItem('currentModelId', selectedModelId)
-            localStorage.setItem('currentFileId', selectedFileId)
-        } catch (e: any) {
-            setError('Failed to load model or dataset info: ' + (e?.response?.data?.detail || e?.message || 'Unknown error'))
-        } finally {
-            setConfigLoading(false)
-        }
+  const handleStartExplaining = async () => {
+    if (!selectedModelId || !selectedFileId) {
+      setError('Choose both a model and a dataset.')
+      return
     }
+    setError(null)
+    setConfigLoading(true)
+    try {
+      const [modelInfo, colResponse] = await Promise.all([
+        modelAPI.getModelInfo(selectedModelId),
+        dataAPI.getColumns(selectedFileId),
+      ])
 
-    const handlePredict = async () => {
-        if (!modelId) return
-        setPredicting(true)
-        setError(null)
-        setPrediction(null)
-        try {
-            const result = await modelAPI.predict(modelId, features)
-            setPrediction(result)
-        } catch (err: any) {
-            setError(err.response?.data?.detail || 'Failed to make prediction')
-        } finally {
-            setPredicting(false)
-        }
+      const allCols: Column[] = colResponse.columns || []
+      const target: string = modelInfo?.target_column || ''
+      const featureCols: string[] = modelInfo?.feature_columns || []
+
+      setTargetColumn(target)
+      setModelType(
+        modelInfo?.model_type ||
+          models.find((m: any) => m.model_id === selectedModelId)?.model_type ||
+          '',
+      )
+
+      // Restrict inputs to the columns the model was actually trained on
+      const filtered: Column[] = featureCols.length > 0
+        ? featureCols.map((name) => allCols.find((c) => c.name === name) || { name, dtype: 'object' })
+        : allCols.filter((c) => c.name !== target)
+
+      setColumns(filtered)
+      setFeatures(
+        Object.fromEntries(filtered.map((c) => [c.name, isNumeric(c.dtype) ? 0 : ''])),
+      )
+
+      setModelId(selectedModelId)
+      setActiveFileId(selectedFileId)
+      localStorage.setItem('currentModelId', selectedModelId)
+      localStorage.setItem('currentFileId', selectedFileId)
+    } catch (e: any) {
+      setError(e?.response?.data?.detail || 'Could not load the model or dataset details.')
+    } finally {
+      setConfigLoading(false)
     }
+  }
 
-    return (
-        <div className="max-w-6xl mx-auto space-y-8">
-            <div>
-                <h1 className="text-3xl font-black text-black italic">Explain Predictions</h1>
-                <p className="text-lg text-gray-600">
-                    Make predictions and understand the model's reasoning
-                </p>
-            </div>
+  const handlePredict = async () => {
+    if (!modelId) return
+    setPredicting(true)
+    setError(null)
+    setPrediction(null)
+    try {
+      setPrediction(await modelAPI.predict(modelId, features))
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Prediction failed.')
+    } finally {
+      setPredicting(false)
+    }
+  }
 
-            {/* Configuration */}
-            {!modelId ? (
-                <div className="card-custom p-6 bg-gray-50 border-gray-100">
-                    <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                        <span className="bg-black text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
-                        Select Model & Data
-                    </h2>
+  const resetConfig = () => {
+    setModelId(null)
+    setActiveFileId(null)
+    setColumns([])
+    setPrediction(null)
+    setError(null)
+    setTargetColumn('')
+    setModelType('')
+  }
 
-                    {loadingData ? (
-                        <div className="flex items-center gap-3 py-6 justify-center text-gray-500">
-                            <Loader2 className="w-5 h-5 animate-spin" />
-                            <span className="font-medium">Loading models and datasets...</span>
-                        </div>
-                    ) : (
-                        <>
-                            <div className="grid md:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="label-custom flex items-center gap-2 mb-1">
-                                        <Brain className="w-4 h-4 text-black" /> Select Model
-                                    </label>
-                                    <select
-                                        className="input-custom"
-                                        value={selectedModelId}
-                                        onChange={(e) => setSelectedModelId(e.target.value)}
-                                    >
-                                        <option value="">Select a model...</option>
-                                        {models.map(m => (
-                                            <option key={m.model_id} value={m.model_id}>
-                                                {m.model_type} — {m.model_id.slice(0, 8)}
-                                                {m.target_column ? ` (target: ${m.target_column})` : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {models.length === 0 && (
-                                        <p className="text-xs text-orange-600 mt-1 font-medium">No trained models found. Train a model first.</p>
-                                    )}
-                                </div>
-                                <div>
-                                    <label className="label-custom flex items-center gap-2 mb-1">
-                                        <Database className="w-4 h-4 text-black" /> Select Dataset (for Features)
-                                    </label>
-                                    <select
-                                        className="input-custom"
-                                        value={selectedFileId}
-                                        onChange={(e) => setSelectedFileId(e.target.value)}
-                                    >
-                                        <option value="">Select a dataset...</option>
-                                        {datasets.map(d => (
-                                            <option key={d.file_id} value={d.file_id}>
-                                                {d.filename}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {datasets.length === 0 && (
-                                        <p className="text-xs text-orange-600 mt-1 font-medium">No datasets found. Upload a dataset first.</p>
-                                    )}
-                                </div>
-                            </div>
+  /** SHAP values normalised against the largest magnitude, so bars never overflow. */
+  const shapRows = useMemo(() => {
+    const raw = prediction?.shap_values
+    if (!raw) return []
+    const entries = Object.entries(raw) as [string, number][]
+    const max = Math.max(...entries.map(([, v]) => Math.abs(Number(v))), 1e-9)
+    return entries
+      .sort((a, b) => Math.abs(Number(b[1])) - Math.abs(Number(a[1])))
+      .slice(0, 12)
+      .map(([feature, value]) => ({
+        feature,
+        value: Number(value),
+        pct: (Math.abs(Number(value)) / max) * 50, // half-width, diverging from centre
+      }))
+  }, [prediction])
 
-                            {error && (
-                                <div className="mt-3 text-sm text-red-600 font-medium bg-red-50 border border-red-200 rounded-lg px-4 py-2">
-                                    {error}
-                                </div>
-                            )}
+  const contributions = useMemo(() => {
+    const raw = prediction?.feature_contributions
+    if (!raw) return []
+    return (Object.entries(raw) as [string, any][])
+      .sort((a, b) => b[1].importance - a[1].importance)
+      .slice(0, 10)
+  }, [prediction])
 
-                            <button
-                                className="btn-primary mt-4 w-full py-3 flex items-center justify-center gap-2 disabled:opacity-50"
-                                disabled={!selectedModelId || !selectedFileId || configLoading}
-                                onClick={handleStartExplaining}
-                            >
-                                {configLoading ? (
-                                    <><Loader2 className="w-4 h-4 animate-spin" /> Loading columns...</>
-                                ) : (
-                                    'Start Explaining →'
-                                )}
-                            </button>
-                        </>
-                    )}
-                </div>
-            ) : (
-                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
-                    <div className="space-y-1">
-                        <span className="text-xs font-bold text-gray-700 uppercase tracking-widest">Active Configuration</span>
-                        <div className="flex items-center gap-4 text-sm font-medium">
-                            <span className="flex items-center gap-1.5">
-                                <Brain className="w-3.5 h-3.5 text-black" />
-                                {modelType || 'Model'} — <span className="font-mono text-xs">{modelId!.slice(0, 8)}</span>
-                            </span>
-                            <span className="text-gray-300">|</span>
-                            <span className="flex items-center gap-1.5">
-                                <Database className="w-3.5 h-3.5 text-black" />
-                                {datasets.find(d => d.file_id === activeFileId)?.filename || 'Dataset loaded'}
-                            </span>
-                            {targetColumn && (
-                                <>
-                                    <span className="text-gray-300">|</span>
-                                    <span className="flex items-center gap-1.5">
-                                        <Target className="w-3.5 h-3.5 text-black" />
-                                        Predicting: <strong className="text-black">{targetColumn}</strong>
-                                    </span>
-                                </>
-                            )}
-                            <span className="flex items-center gap-1.5 text-black">
-                                <Info className="w-3.5 h-3.5" />
-                                {columns.length} feature{columns.length !== 1 ? 's' : ''}
-                            </span>
-                        </div>
-                    </div>
-                    <button
-                        onClick={() => {
-                            setModelId(null)
-                            setActiveFileId(null)
-                            setColumns([])
-                            setPrediction(null)
-                            setError(null)
-                            setTargetColumn('')
-                            setModelType('')
-                        }}
-                        className="text-sm text-red-600 hover:text-red-700 font-medium shrink-0 ml-4"
-                    >
-                        Change
-                    </button>
-                </div>
+  const predictedValue = Array.isArray(prediction?.prediction)
+    ? prediction.prediction[0]
+    : prediction?.prediction
+
+  return (
+    <div>
+      <PageHeader
+        icon={MessageSquare}
+        eyebrow="Step 5"
+        title="Explain predictions"
+        description="Enter a case, get a prediction, and see exactly which features drove it — with SHAP attributions per feature."
+      />
+
+      {/* ── Configuration ──────────────────────────────────── */}
+      {!modelId ? (
+        <Card>
+          <CardHeader
+            icon={Brain}
+            title="Choose a model and a dataset"
+            subtitle="The dataset supplies the input schema; the model supplies the prediction"
+          />
+
+          {loadingData ? (
+            <LoadingState label="Loading your models and datasets…" />
+          ) : models.length === 0 ? (
+            <EmptyState
+              icon={Brain}
+              title="No trained models yet"
+              description="Train a model first — it will arrive with SHAP explanations already attached."
+              action={<Button icon={Brain} onClick={() => router.push('/models')}>Train a model</Button>}
+            />
+          ) : (
+            <>
+              <div className="grid md:grid-cols-2 gap-4">
+                <Field label="Model" required>
+                  <Select value={selectedModelId} onChange={(e) => setSelectedModelId(e.target.value)}>
+                    <option value="">Select a model…</option>
+                    {models.map((m) => (
+                      <option key={m.model_id} value={m.model_id}>
+                        {m.model_type} — {m.model_id.slice(0, 8)}
+                        {m.target_column ? ` (target: ${m.target_column})` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+
+                <Field
+                  label="Dataset"
+                  hint={datasets.length === 0 ? 'No datasets found — upload one first.' : 'Supplies the input columns'}
+                  required
+                >
+                  <Select value={selectedFileId} onChange={(e) => setSelectedFileId(e.target.value)}>
+                    <option value="">Select a dataset…</option>
+                    {datasets.map((d) => (
+                      <option key={d.file_id} value={d.file_id}>{d.filename}</option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+
+              {error && <Alert tone="error" className="mt-4">{error}</Alert>}
+
+              <Button
+                className="mt-5"
+                fullWidth
+                size="lg"
+                iconRight={ArrowRight}
+                disabled={!selectedModelId || !selectedFileId}
+                loading={configLoading}
+                onClick={handleStartExplaining}
+              >
+                {configLoading ? 'Loading columns…' : 'Continue'}
+              </Button>
+            </>
+          )}
+        </Card>
+      ) : (
+        <Card static className="p-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400">
+              Active
+            </span>
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-800">
+              <Brain size={14} className="text-brand-600" strokeWidth={2.2} />
+              {modelType || 'Model'}
+              <span className="font-mono text-[11.5px] text-gray-400">{modelId.slice(0, 8)}</span>
+            </span>
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-800">
+              <Database size={14} className="text-gray-400" strokeWidth={2.2} />
+              {datasets.find((d) => d.file_id === activeFileId)?.filename || 'Dataset'}
+            </span>
+            {targetColumn && (
+              <span className="flex items-center gap-1.5 text-[13px] text-gray-500">
+                <Target size={14} className="text-gray-400" strokeWidth={2.2} />
+                Predicting <strong className="text-gray-900 font-semibold">{targetColumn}</strong>
+              </span>
             )}
-
-            {/* Input Form */}
-            {modelId && (
-                <div className="card-custom p-6">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-2xl font-bold">Make New Prediction</h2>
-                        {targetColumn && (
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-lg text-sm font-bold text-black">
-                                <Target className="w-4 h-4" />
-                                Predicting: {targetColumn}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-4 mb-6">
-                        {columns.map((col) => (
-                            <div key={col.name}>
-                                <label className="block text-sm font-medium mb-2">
-                                    {col.name}
-                                    <span className="text-gray-500 text-xs ml-2">({col.dtype})</span>
-                                </label>
-                                <input
-                                    type={col.dtype.includes('int') || col.dtype.includes('float') ? 'number' : 'text'}
-                                    step={col.dtype.includes('float') ? '0.01' : '1'}
-                                    value={features[col.name] || ''}
-                                    onChange={(e) => setFeatures({
-                                        ...features,
-                                        [col.name]: col.dtype.includes('int') || col.dtype.includes('float')
-                                            ? parseFloat(e.target.value)
-                                            : e.target.value
-                                    })}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-black"
-                                />
-                            </div>
-                        ))}
-                    </div>
-
-                    <button
-                        onClick={handlePredict}
-                        disabled={predicting}
-                        className="btn-primary w-full py-3 disabled:opacity-50 flex items-center justify-center gap-2"
-                    >
-                        {predicting ? (
-                            <>
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                                Predicting...
-                            </>
-                        ) : (
-                            'Get Prediction & Explanation'
-                        )}
-                    </button>
-                </div>
-            )}
-
-            {modelId && error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">
-                    <strong>Error:</strong> {error}
-                </div>
-            )}
-
-            {/* Prediction Result */}
-            {prediction && (
-                <div className="card-custom p-6 space-y-6">
-                    <h2 className="text-2xl font-bold">Prediction Result</h2>
-
-                    {/* Main Prediction */}
-                    <div className="p-6 bg-green-50 border-2 border-green-500 rounded-lg text-center">
-                        <div className="text-sm text-green-700 font-medium mb-2">PREDICTED VALUE</div>
-                        <div className="text-4xl font-bold text-green-900">
-                            {Array.isArray(prediction.prediction)
-                                ? prediction.prediction[0].toFixed(2)
-                                : prediction.prediction}
-                        </div>
-                        {prediction.confidence && (
-                            <div className="text-sm text-green-700 mt-2">
-                                Confidence: {(prediction.confidence[0] * 100).toFixed(1)}%
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Feature Contributions */}
-                    {prediction.feature_contributions && (
-                        <div>
-                            <h3 className="text-xl font-bold mb-4">Feature Contributions</h3>
-                            <div className="space-y-2">
-                                {Object.entries(prediction.feature_contributions)
-                                    .sort((a: any, b: any) => b[1].importance - a[1].importance)
-                                    .slice(0, 10)
-                                    .map(([feature, info]: [string, any]) => (
-                                        <div key={feature} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                            <div className="w-40 text-sm font-medium truncate">{feature}</div>
-                                            <div className="flex-1">
-                                                <div className="text-xs text-gray-600 mb-1">
-                                                    Value: {typeof info.value === 'number' ? info.value.toFixed(2) : info.value}
-                                                </div>
-                                                <div className="bg-gray-200 rounded-full h-4 overflow-hidden">
-                                                    <div
-                                                        className="bg-black h-full"
-                                                        style={{ width: `${info.importance * 100}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="text-sm font-bold w-16 text-right">
-                                                {(info.importance * 100).toFixed(1)}%
-                                            </div>
-                                        </div>
-                                    ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Natural Language Explanation */}
-                    {prediction.natural_language && (
-                        <div>
-                            <h3 className="text-xl font-bold mb-4">Explanation</h3>
-                            <div className="p-4 bg-gray-100 border border-gray-200 rounded-lg">
-                                <pre className="whitespace-pre-wrap font-sans text-black">
-                                    {prediction.natural_language}
-                                </pre>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* SHAP Values */}
-                    {prediction.shap_values && (
-                        <div>
-                            <h3 className="text-xl font-bold mb-4">SHAP Values (Feature Impact)</h3>
-                            <div className="space-y-2">
-                                {Object.entries(prediction.shap_values)
-                                    .sort((a: any, b: any) => Math.abs(b[1]) - Math.abs(a[1]))
-                                    .slice(0, 10)
-                                    .map(([feature, value]: [string, any]) => (
-                                        <div key={feature} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                            <div className="w-40 text-sm font-medium truncate">{feature}</div>
-                                            <div className="flex-1 flex items-center gap-2">
-                                                <div className="flex-1 h-6 bg-gray-200 rounded relative">
-                                                    <div
-                                                        className={`absolute h-full ${value > 0 ? 'bg-black' : 'bg-red-500'}`}
-                                                        style={{
-                                                            width: `${Math.abs(value) * 50}%`,
-                                                            [value > 0 ? 'left' : 'right']: '50%'
-                                                        }}
-                                                    />
-                                                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-gray-400" />
-                                                </div>
-                                            </div>
-                                            <div className={`text-sm font-bold w-20 text-right ${value > 0 ? 'text-black' : 'text-red-600'}`}>
-                                                {value > 0 ? '↑' : '↓'} {Math.abs(value).toFixed(3)}
-                                            </div>
-                                        </div>
-                                    ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
-
+            <Badge tone="neutral" icon={Info}>
+              {columns.length} feature{columns.length === 1 ? '' : 's'}
+            </Badge>
             <button
-                onClick={() => router.push('/trust')}
-                className="btn-primary w-full py-4 text-lg"
+              onClick={resetConfig}
+              className="ml-auto text-[13px] font-semibold text-brand-600 hover:text-brand-700 transition-colors"
             >
-                Next: Trust Monitor →
+              Change
             </button>
+          </div>
+        </Card>
+      )}
+
+      {/* ── Input form ─────────────────────────────────────── */}
+      {modelId && (
+        <Card className="mt-5">
+          <CardHeader
+            icon={Play}
+            title="Describe the case"
+            subtitle="Values are passed to the model exactly as entered"
+          />
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {columns.map((col) => {
+              const numeric = isNumeric(col.dtype)
+              return (
+                <Field
+                  key={col.name}
+                  label={col.name}
+                  hint={col.dtype}
+                >
+                  <input
+                    className="input-custom"
+                    type={numeric ? 'number' : 'text'}
+                    step={/float|number/i.test(col.dtype) ? '0.01' : '1'}
+                    value={features[col.name] ?? ''}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setFeatures((prev) => ({
+                        ...prev,
+                        [col.name]: numeric
+                          ? (raw === '' ? '' : Number(raw))
+                          : raw,
+                      }))
+                    }}
+                  />
+                </Field>
+              )
+            })}
+          </div>
+
+          <Button
+            className="mt-6"
+            fullWidth
+            size="lg"
+            icon={Play}
+            onClick={handlePredict}
+            loading={predicting}
+          >
+            {predicting ? 'Predicting…' : 'Predict and explain'}
+          </Button>
+
+          {error && <Alert tone="error" className="mt-4">{error}</Alert>}
+        </Card>
+      )}
+
+      {/* ── Result ─────────────────────────────────────────── */}
+      {prediction && (
+        <div className="mt-5 space-y-5 scale-in">
+          <div className="grid sm:grid-cols-3 gap-4">
+            <Card className="sm:col-span-1 flex flex-col items-center justify-center py-8">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-gray-400">
+                Predicted {targetColumn || 'value'}
+              </p>
+              <p className="mt-3 text-[38px] font-extrabold text-gray-900 leading-none tabular">
+                {typeof predictedValue === 'number'
+                  ? (Number.isInteger(predictedValue) ? predictedValue : predictedValue.toFixed(3))
+                  : String(predictedValue ?? '—')}
+              </p>
+              {prediction.confidence && (
+                <Badge tone="success" className="mt-4">
+                  {(prediction.confidence[0] * 100).toFixed(1)}% confidence
+                </Badge>
+              )}
+            </Card>
+
+            {prediction.natural_language && (
+              <Card className="sm:col-span-2">
+                <CardHeader icon={MessageSquare} title="Why the model decided this" className="mb-3" />
+                <p className="text-[13.5px] text-gray-600 leading-relaxed whitespace-pre-wrap text-pretty">
+                  {prediction.natural_language}
+                </p>
+              </Card>
+            )}
+          </div>
+
+          {/* SHAP: diverging bars around a centre line */}
+          {shapRows.length > 0 && (
+            <Card>
+              <CardHeader
+                icon={TrendingUp}
+                title="SHAP attributions"
+                subtitle="How far each feature pushed the prediction up or down from the baseline"
+              />
+              <div className="space-y-1.5">
+                {shapRows.map(({ feature, value, pct }) => {
+                  const up = value > 0
+                  return (
+                    <div key={feature} className="flex items-center gap-3">
+                      <span className="w-36 shrink-0 text-[12.5px] font-medium text-gray-600 truncate text-right" title={feature}>
+                        {feature}
+                      </span>
+                      <div className="relative flex-1 h-6 rounded-md bg-gray-100 overflow-hidden">
+                        <span className="absolute left-1/2 top-0 bottom-0 w-px bg-gray-300" />
+                        <span
+                          className={cn(
+                            'absolute top-1 bottom-1 rounded-sm transition-all duration-700',
+                            up ? 'bg-green-500 left-1/2' : 'bg-red-500 right-1/2',
+                          )}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={cn(
+                          'w-20 shrink-0 flex items-center justify-end gap-1 text-[12.5px] font-bold tabular',
+                          up ? 'text-green-600' : 'text-red-600',
+                        )}
+                      >
+                        {up ? <TrendingUp size={12} strokeWidth={2.8} /> : <TrendingDown size={12} strokeWidth={2.8} />}
+                        {Math.abs(value).toFixed(3)}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mt-4 pt-3 border-t border-gray-200 flex items-center gap-5 text-[11.5px] text-gray-400">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-3 h-2.5 rounded-sm bg-green-500" /> pushes prediction up
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-3 h-2.5 rounded-sm bg-red-500" /> pushes prediction down
+                </span>
+              </div>
+            </Card>
+          )}
+
+          {/* Relative importance */}
+          {contributions.length > 0 && (
+            <Card>
+              <CardHeader
+                icon={Target}
+                title="Feature contributions"
+                subtitle="Relative influence on this single prediction"
+              />
+              <div className="space-y-2.5">
+                {contributions.map(([feature, info]) => (
+                  <div key={feature} className="flex items-center gap-3">
+                    <span className="w-36 shrink-0 text-[12.5px] font-medium text-gray-600 truncate text-right" title={feature}>
+                      {feature}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline justify-between mb-1">
+                        <span className="text-[11.5px] text-gray-400">
+                          value: <span className="font-mono">
+                            {typeof info.value === 'number' ? info.value.toFixed(2) : String(info.value)}
+                          </span>
+                        </span>
+                        <span className="text-[12px] font-bold text-gray-900 tabular">
+                          {(info.importance * 100).toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-gray-200 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-brand-500 transition-all duration-700"
+                          style={{ width: `${Math.min(100, info.importance * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
-    )
+      )}
+
+      {prediction && (
+        <Button
+          className="mt-5"
+          size="lg"
+          fullWidth
+          variant="secondary"
+          iconRight={ArrowRight}
+          onClick={() => router.push('/temporal')}
+        >
+          Next: temporal XAI
+        </Button>
+      )}
+    </div>
+  )
 }

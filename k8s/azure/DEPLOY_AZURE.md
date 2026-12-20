@@ -69,7 +69,11 @@ kubectl apply -f k8s\azure\03-postgres-pvc-azure.yaml
 kubectl apply -f k8s\azure\05b-backend-data-pvc-azure.yaml
 
 # Secrets & Config
-kubectl apply -f k8s\02-secret.yaml
+# Real values are never committed; see k8s/02-secret.example.yaml
+kubectl -n trustai create secret generic trustai-secret `
+  --from-literal=POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" `
+  --from-literal=SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" `
+  --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f k8s\azure\01-configmap-azure.yaml
 
 # PostgreSQL

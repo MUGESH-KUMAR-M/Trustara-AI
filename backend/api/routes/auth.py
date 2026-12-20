@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 from typing import Optional
@@ -7,6 +7,7 @@ from datetime import timedelta
 from src.core.security import verify_password, get_password_hash, create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
 from database.db_manager import db_manager
 from api.dependencies import get_current_active_user
+from src.core.rate_limit import client_key, login_limiter, register_limiter
 
 router = APIRouter()
 
@@ -29,10 +30,19 @@ class UserResponse(BaseModel):
     is_active: bool
 
 @router.post("/register", response_model=UserResponse)
-async def register(user: UserCreate):
+async def register(user: UserCreate, request: Request):
     """
     Register a new user
     """
+    allowed, retry_after = register_limiter.check(client_key(request))
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many registration attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    register_limiter.record_failure(client_key(request))
+
     # Check if user exists
     check_query = "SELECT id FROM users WHERE email = :email"
     existing_user = await db_manager.fetch_one(check_query, {"email": user.email})
@@ -73,6 +83,8 @@ async def register(user: UserCreate):
                 "is_active": result[3]
             }
             
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=500,
@@ -80,32 +92,51 @@ async def register(user: UserCreate):
         )
 
 @router.post("/login", response_model=Token)
-async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
+async def login_for_access_token(
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+):
     """
     OAuth2 compatible token login, retrieve an access token for future requests.
     
     IMPORTANT: For the `username` field, please enter your registered **EMAIL ADDRESS**.
     """
+    # Throttle before touching the database so guessing costs the attacker,
+    # not us. Keyed on IP + target account.
+    key = client_key(request, form_data.username)
+    allowed, retry_after = login_limiter.check(key)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed sign-in attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     # Authenticate user
     query = "SELECT id, email, hashed_password FROM users WHERE email = :email"
     user = await db_manager.fetch_one(query, {"email": form_data.username})
-    
+
+    # One shared failure path so response timing/wording never reveals
+    # whether the email exists.
+    invalid_credentials = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Incorrect email or password",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-        
+        login_limiter.record_failure(key)
+        raise invalid_credentials
+
     user_id, email, hashed_password = user
-    
+
     if not verify_password(form_data.password, hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-        
+        login_limiter.record_failure(key)
+        raise invalid_credentials
+
+    login_limiter.reset(key)
+
+    
     # Generate token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(

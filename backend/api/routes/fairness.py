@@ -17,6 +17,7 @@ from src.preprocessing.bias_detector import BiasDetector
 from api.services.data_service import DataService
 from api.services.model_service import ModelService
 from api.dependencies import get_current_active_user
+from src.utils.concurrency import run_cpu_bound
 
 router = APIRouter()
 
@@ -83,7 +84,8 @@ async def analyze_feature_fairness(
         
         results = []
         for feature in features_to_analyze:
-            result = engineer.analyze_feature_fairness(
+            result = await run_cpu_bound(
+                engineer.analyze_feature_fairness,
                 df,
                 feature,
                 request.target_column,
@@ -139,7 +141,8 @@ async def select_fair_features(
         engineer = FairFeatureEngineer()
         
         # Select features
-        selection_result = engineer.select_fair_features(
+        selection_result = await run_cpu_bound(
+            engineer.select_fair_features,
             df,
             request.target_column,
             request.sensitive_attribute,
@@ -191,7 +194,8 @@ async def check_counterfactual_fairness(
         # Pass the full builder (not builder.model) so preprocessing is available
         engineer = FairFeatureEngineer()
         
-        result = engineer.check_counterfactual_fairness(
+        result = await run_cpu_bound(
+            engineer.check_counterfactual_fairness,
             builder,   # full builder — has .transform() + .model
             df,
             request.sensitive_attribute,
@@ -239,11 +243,14 @@ async def get_fairness_report(
             if c not in [target, sensitive_attr]
         ]
         
-        for feature in numeric_features:
-            engineer.analyze_feature_fairness(df, feature, target, sensitive_attr)
-        
-        # Generate report
-        report_text = engineer.generate_fair_features_report()
+        def _build_report():
+            # One pass over every feature plus report rendering - all CPU-bound,
+            # so it runs as a single unit on a worker thread.
+            for feature in numeric_features:
+                engineer.analyze_feature_fairness(df, feature, target, sensitive_attr)
+            return engineer.generate_fair_features_report()
+
+        report_text = await run_cpu_bound(_build_report)
         
         return JSONResponse(content={
             'report': report_text,

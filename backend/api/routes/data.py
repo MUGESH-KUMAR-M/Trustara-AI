@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
 import pandas as pd
 import io
+import os
 from typing import Optional
 import sys
 import json
@@ -24,6 +25,7 @@ from src.utils.report_generator import ReportGenerator
 from src.utils.benchmark_datasets import load_dataset
 
 from api.dependencies import get_current_active_user
+from src.utils.concurrency import run_cpu_bound
 from fastapi import APIRouter, File, UploadFile, HTTPException, Depends, Form
 from fastapi.responses import Response
 
@@ -31,6 +33,8 @@ from fastapi.responses import Response
 
 router = APIRouter()
 data_service = DataService()
+
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "200")) * 1024 * 1024
 
 @router.post("/load-benchmark/{dataset_name}")
 async def load_benchmark(
@@ -69,6 +73,8 @@ async def load_benchmark(
         return JSONResponse(content=info)
     except ValueError as ve:
         raise HTTPException(400, str(ve))
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error loading benchmark: {str(e)}")
 
@@ -95,10 +101,23 @@ async def upload_file(
                 f"Unsupported file type. Supported formats: {', '.join(supported_extensions)}"
             )
         
-        # Validate file size (200MB max)
-        contents = await file.read()
-        if len(contents) > 200 * 1024 * 1024:  # 200MB
-            raise HTTPException(400, "File size exceeds 200MB limit")
+        # Validate file size BEFORE loading it into memory (M0-06).
+        # Starlette has already spooled the multipart body to a temp file;
+        # `file.size` is known, so oversized files are rejected without ever
+        # being read into RAM. The chunked read is a second guard for clients
+        # that misreport sizes.
+        if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, f"File size exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)}MB limit")
+        buffer = io.BytesIO()
+        while True:
+            chunk = await file.read(1024 * 1024)
+            if not chunk:
+                break
+            buffer.write(chunk)
+            if buffer.tell() > MAX_UPLOAD_BYTES:
+                raise HTTPException(413, f"File size exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)}MB limit")
+        contents = buffer.getvalue()
+        del buffer
         
         # Common sentinel / placeholder strings that represent missing data
         SENTINEL_NA = ['?', 'NA', 'N/A', 'n/a', 'na', 'NaN', 'nan',
@@ -115,6 +134,8 @@ async def upload_file(
                                    na_values=SENTINEL_NA, keep_default_na=True)
             else:
                 raise HTTPException(400, f"Unsupported file extension: {file_ext}")
+        except HTTPException:
+            raise
         except Exception as read_error:
             raise HTTPException(400, f"Failed to read {file_ext} file: {str(read_error)}")
         
@@ -186,13 +207,13 @@ async def check_health(
 
         # ── Serve cached result if available and not forced ──────────────────
         if not force:
-            cached = await data_service.get_health_report(file_id)
+            cached = await data_service.get_health_report(file_id, user_id=current_user['id'])
             if cached:
                 return JSONResponse(content=cached)
 
         # ── Full analysis ──────────────────────────────────────────────
         checker = DataHealthChecker()
-        report = checker.analyze_full_health(df)
+        report = await run_cpu_bound(checker.analyze_full_health, df)
         report_json = to_json_serializable(report)
 
         # Persist so next call is instant
@@ -208,6 +229,8 @@ async def check_health(
 
         return JSONResponse(content=report_json)
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error checking health: {str(e)}")
 
@@ -236,8 +259,14 @@ async def clean_data(file_id: str, aggressive: bool = False, current_user: dict 
 
         # ── Run cleaning ─────────────────────────────────────────────────────
         checker = DataHealthChecker()
-        checker.analyze_full_health(df)          # populate internal state first
-        cleaned_df = checker.auto_clean(df, aggressive=aggressive)
+
+        def _analyse_and_clean():
+            # analyze_full_health must populate internal state before auto_clean,
+            # so both run together on one worker thread.
+            checker.analyze_full_health(df)
+            return checker.auto_clean(df, aggressive=aggressive)
+
+        cleaned_df = await run_cpu_bound(_analyse_and_clean)
 
         # ── Persist with meaningful name in the original project ─────────────
         cleaned_id = await data_service.store_data(
@@ -266,6 +295,8 @@ async def clean_data(file_id: str, aggressive: bool = False, current_user: dict 
             "changes": checker.auto_fixes_applied
         })
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error cleaning data: {str(e)}")
 
@@ -295,6 +326,8 @@ async def get_columns(file_id: str, current_user: dict = Depends(get_current_act
         
         return JSONResponse(content={"columns": columns_info})
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error getting columns: {str(e)}")
 
@@ -321,6 +354,8 @@ async def list_datasets(
             datasets = [d for d in datasets if d.get('is_cleaned', False)]
             
         return JSONResponse(content={"datasets": datasets})
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error listing datasets: {str(e)}")
 
@@ -361,6 +396,8 @@ async def get_summary(file_id: str, current_user: dict = Depends(get_current_act
             "categorical_summary": categorical_summary
         })
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error getting summary: {str(e)}")
 
@@ -380,9 +417,11 @@ async def check_drift(file_id: str, baseline_id: str, current_user: dict = Depen
             
         monitor = DriftMonitor()
         monitor.set_baseline(df_baseline)
-        drift_report = monitor.detect_drift(df_current)
+        drift_report = await run_cpu_bound(monitor.detect_drift, df_current)
         
         return JSONResponse(content=to_json_serializable(drift_report))
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error detecting drift: {str(e)}")
 
@@ -393,15 +432,20 @@ async def download_report(file_id: str, format: str = 'markdown', current_user: 
     Generate and download a data quality report
     """
     try:
-        # Check cache first
-        health_report = await data_service.get_health_report(file_id)
+        # Ownership must be checked BEFORE the cache. Reading the cached
+        # report first meant any authenticated user could download another
+        # tenant's report for any file_id whose health check had already run.
+        if not await data_service.get_file_metadata(file_id, current_user['id']):
+            raise HTTPException(404, "File not found")
+
+        health_report = await data_service.get_health_report(file_id, user_id=current_user['id'])
         if not health_report:
             df = await data_service.get_data(file_id, user_id=current_user['id'])
             if df is None:
                 raise HTTPException(404, "File not found")
             
             checker = DataHealthChecker()
-            health_report = checker.analyze_full_health(df)
+            health_report = await run_cpu_bound(checker.analyze_full_health, df)
             await data_service.store_health_report(file_id, health_report)
             
         generator = ReportGenerator()
@@ -415,6 +459,8 @@ async def download_report(file_id: str, format: str = 'markdown', current_user: 
             media_type=media_type,
             headers={"Content-Disposition": f"attachment; filename={filename}"}
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error generating report: {str(e)}")
 
@@ -484,6 +530,8 @@ async def validate_schema(file_id: str, schema_id: str, current_user: dict = Dep
         results = validator.validate(df)
         
         return JSONResponse(content=results)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error validating schema: {str(e)}")
 

@@ -2,6 +2,7 @@
 Integration tests for TrustAI Platform
 """
 
+import os
 import pytest
 import pandas as pd
 import numpy as np
@@ -28,6 +29,7 @@ from unittest import mock
 client = TestClient(app)
 
 
+@pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs a live PostgreSQL (set DATABASE_URL)")
 def test_api_health():
     """Test API health endpoint"""
     response = client.get("/health")

@@ -40,11 +40,27 @@ CREATE TABLE IF NOT EXISTS datasets (
     column_names JSONB,
     dtypes JSONB,
     preview JSONB,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Cleaning metadata. These are written by every INSERT in data_service.py,
+    -- so they must exist in the base schema: a fresh install that only ran the
+    -- CREATE TABLE above could not accept a single upload.
+    is_cleaned BOOLEAN DEFAULT FALSE,
+    clean_type VARCHAR(20) DEFAULT NULL,
+    parent_file_id VARCHAR(50) DEFAULT NULL,
+    cleaning_details JSONB DEFAULT NULL,
+    cleaned_at TIMESTAMP DEFAULT NULL
 );
 
--- Migration: add updated_at to datasets if it was created without it
+-- Idempotent top-ups for databases created before the columns above existed.
 ALTER TABLE datasets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE datasets ADD COLUMN IF NOT EXISTS is_cleaned BOOLEAN DEFAULT FALSE;
+ALTER TABLE datasets ADD COLUMN IF NOT EXISTS clean_type VARCHAR(20) DEFAULT NULL;
+ALTER TABLE datasets ADD COLUMN IF NOT EXISTS parent_file_id VARCHAR(50) DEFAULT NULL;
+ALTER TABLE datasets ADD COLUMN IF NOT EXISTS cleaning_details JSONB DEFAULT NULL;
+ALTER TABLE datasets ADD COLUMN IF NOT EXISTS cleaned_at TIMESTAMP DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_datasets_is_cleaned ON datasets(is_cleaned);
+CREATE INDEX IF NOT EXISTS idx_datasets_parent_id ON datasets(parent_file_id);
 
 -- Data health reports table
 CREATE TABLE IF NOT EXISTS data_health_reports (
@@ -146,6 +162,20 @@ CREATE TABLE IF NOT EXISTS user_feedback (
     comment TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Project-level expert feedback (M0-02). The Trust page collects a 1-5 rating
+-- about the project's model, not about a stored prediction, so it cannot use
+-- user_feedback (whose prediction_id must reference a predictions row).
+CREATE TABLE IF NOT EXISTS project_feedback (
+    id SERIAL PRIMARY KEY,
+    project_id VARCHAR(50) REFERENCES projects(project_id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    comment TEXT,
+    subject_ref VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_project_feedback_project_id ON project_feedback(project_id);
 
 -- Alerts table
 CREATE TABLE IF NOT EXISTS alerts (

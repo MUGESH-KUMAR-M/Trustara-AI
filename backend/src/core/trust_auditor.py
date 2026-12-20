@@ -8,9 +8,26 @@ import numpy as np
 from typing import Dict, List, Optional, Any
 import json
 import hashlib
+import html as _html
+import re
 from datetime import datetime
 import pickle
 import os
+
+
+_SAFE_NAME_RE = re.compile(r'[^A-Za-z0-9_.-]')
+
+
+def _safe_filename_component(value: str) -> str:
+    """
+    Reduce an arbitrary identifier to a filesystem-safe component.
+
+    project_id reaches this class straight from the upload form, so values
+    like '../../etc' must never be able to escape the audit directory.
+    """
+    cleaned = _SAFE_NAME_RE.sub('_', str(value or 'unknown'))
+    cleaned = cleaned.strip('.') or 'unknown'
+    return cleaned[:128]
 
 
 class TrustAuditor:
@@ -449,7 +466,9 @@ class TrustAuditor:
         }
         
         compliance['compliance_score'] = sum(compliance.values()) / len(compliance)
-        compliance['status'] = 'COMPLIANT' if compliance['compliance_score'] >= 0.8 else 'NEEDS_IMPROVEMENT'
+        # Share of audit-trail checks satisfied. This is NOT a regulatory compliance
+        # verdict (docs/CLAUDE.md rule 2: never claim compliance).
+        compliance['status'] = 'CHECKS_COMPLETE' if compliance['compliance_score'] >= 0.8 else 'INCOMPLETE'
         
         return compliance
     
@@ -472,12 +491,12 @@ class TrustAuditor:
     
     def _load_audit_log(self):
         """Load audit log from disk if it exists"""
-        filepath = os.path.join(self.audit_dir, f"{self.project_name}_audit.json")
+        filepath = os.path.join(self.audit_dir, f"{_safe_filename_component(self.project_name)}_audit.json")
         if not os.path.exists(filepath):
             return
 
         try:
-            with open(filepath, 'r') as f:
+            with open(filepath, 'r', encoding='utf-8') as f:
                 data = json.load(f)
                 self.audit_log = data.get('audit_log', [])
                 self.data_lineage = data.get('data_lineage', {})
@@ -493,7 +512,7 @@ class TrustAuditor:
 
     def _save_audit_log(self):
         """Save audit log to disk"""
-        filepath = os.path.join(self.audit_dir, f"{self.project_name}_audit.json")
+        filepath = os.path.join(self.audit_dir, f"{_safe_filename_component(self.project_name)}_audit.json")
         
         full_log = {
             'project_name': self.project_name,
@@ -505,7 +524,7 @@ class TrustAuditor:
             'version_history': self.version_history
         }
         
-        with open(filepath, 'w') as f:
+        with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(full_log, f, indent=2)
     
     def export_report(self, format: str = 'html') -> str:
@@ -524,12 +543,17 @@ class TrustAuditor:
     
     def _generate_html_report(self, report: Dict) -> str:
         """Generate HTML audit report"""
-        
+        # Every interpolated value is escaped (M0-07): project names, file
+        # paths and event descriptions are user-controlled and previously
+        # produced stored XSS in the downloaded report.
+        e = lambda v: _html.escape(str(v), quote=True)
+        compliance_bg = '#d4edda' if report['compliance']['status'] in ('CHECKS_COMPLETE', 'COMPLIANT') else '#f8d7da'
+
         html = f"""
         <!DOCTYPE html>
         <html>
         <head>
-            <title>TrustAI Audit Report - {report['project_name']}</title>
+            <title>TrustAI Audit Report - {e(report['project_name'])}</title>
             <style>
                 body {{ font-family: Arial, sans-serif; margin: 40px; }}
                 h1 {{ color: #2c3e50; }}
@@ -537,7 +561,7 @@ class TrustAuditor:
                 .summary {{ background: #ecf0f1; padding: 20px; border-radius: 5px; }}
                 .timeline {{ margin-top: 20px; }}
                 .event {{ padding: 10px; border-left: 3px solid #3498db; margin-bottom: 10px; }}
-                .compliance {{ background: #{'d4edda' if report['compliance']['status'] == 'COMPLIANT' else '#f8d7da'}; 
+                .compliance {{ background: {compliance_bg}; 
                               padding: 15px; border-radius: 5px; }}
                 table {{ border-collapse: collapse; width: 100%; }}
                 th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
@@ -546,9 +570,9 @@ class TrustAuditor:
         </head>
         <body>
             <h1>TrustAI Audit Report</h1>
-            <p><strong>Project:</strong> {report['project_name']}</p>
-            <p><strong>Session ID:</strong> {report['session_id']}</p>
-            <p><strong>Generated:</strong> {report['report_generated']}</p>
+            <p><strong>Project:</strong> {e(report['project_name'])}</p>
+            <p><strong>Session ID:</strong> {e(report['session_id'])}</p>
+            <p><strong>Generated:</strong> {e(report['report_generated'])}</p>
             
             <h2>Summary</h2>
             <div class="summary">
@@ -562,10 +586,10 @@ class TrustAuditor:
             
             <h2>Compliance Status</h2>
             <div class="compliance">
-                <p><strong>Status:</strong> {report['compliance']['status']}</p>
+                <p><strong>Status:</strong> {e(report['compliance']['status'])}</p>
                 <p><strong>Score:</strong> {report['compliance']['compliance_score']:.0%}</p>
                 <ul>
-                    {''.join([f"<li>{'✅' if v else '❌'} {k.replace('_', ' ').title()}</li>" 
+                    {''.join([f"<li>{'✅' if v else '❌'} {e(k.replace('_', ' ').title())}</li>" 
                               for k, v in report['compliance'].items() 
                               if k not in ['compliance_score', 'status']])}
                 </ul>
@@ -573,7 +597,7 @@ class TrustAuditor:
             
             <h2>Timeline</h2>
             <div class="timeline">
-                {''.join([f"<div class='event'><strong>{event['timestamp']}</strong>: {event['description']}</div>" 
+                {''.join([f"<div class='event'><strong>{e(event['timestamp'])}</strong>: {e(event['description'])}</div>" 
                           for event in report['timeline'][-20:]])}
             </div>
             
@@ -585,7 +609,7 @@ class TrustAuditor:
                     <th>Timestamp</th>
                     <th>Performance</th>
                 </tr>
-                {''.join([f"<tr><td>{v['version']}</td><td>{v['model_hash']}</td><td>{v['timestamp']}</td><td>{v['performance']}</td></tr>" 
+                {''.join([f"<tr><td>{e(v['version'])}</td><td>{e(v['model_hash'])}</td><td>{e(v['timestamp'])}</td><td>{e(v['performance'])}</td></tr>" 
                           for v in report['model_versions']])}
             </table>
         </body>
@@ -593,8 +617,8 @@ class TrustAuditor:
         """
         
         # Save HTML report
-        output_path = os.path.join(self.audit_dir, f"{self.project_name}_report.html")
-        with open(output_path, 'w') as f:
+        output_path = os.path.join(self.audit_dir, f"{_safe_filename_component(self.project_name)}_report.html")
+        with open(output_path, 'w', encoding='utf-8') as f:
             f.write(html)
         
         return output_path
@@ -645,8 +669,8 @@ class TrustAuditor:
             md += f"| {v['version']} | {v['model_hash']} | {v['timestamp']} | {v['performance']} |\n"
         
         # Save markdown report
-        output_path = os.path.join(self.audit_dir, f"{self.project_name}_report.md")
-        with open(output_path, 'w') as f:
+        output_path = os.path.join(self.audit_dir, f"{_safe_filename_component(self.project_name)}_report.md")
+        with open(output_path, 'w', encoding='utf-8') as f:
             f.write(md)
         
         return output_path

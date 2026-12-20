@@ -17,6 +17,7 @@ from src.visualization.temporal_viz import create_evolution_chart, create_stabil
 from api.services.model_service import ModelService
 from api.services.data_service import DataService
 from api.dependencies import get_current_active_user
+from src.utils.concurrency import run_cpu_bound
 
 router = APIRouter()
 
@@ -39,7 +40,7 @@ async def track_epoch(
     current_user: dict = Depends(get_current_active_user)
 ):
     """
-    Track SHAP values for a specific epoch
+    Track SHAP values at a data-fraction checkpoint (not a training epoch)
     """
     try:
         # Get model (verifies access)
@@ -74,26 +75,38 @@ async def track_epoch(
             X_sample = X_sample[available_features].copy()
 
         # Apply fitted encoders & scaler – returns a numeric numpy array
-        X_numeric = builder.transform(X_sample)
+        X_numeric = await run_cpu_bound(builder.transform, X_sample)
 
         # Wrap back into a DataFrame so feature names survive into SHAP output
         feature_cols = (builder.feature_names or X_sample.columns.tolist())
         feature_cols = [f for f in feature_cols if f in X_sample.columns]
         X_sample_processed = pd.DataFrame(X_numeric, columns=feature_cols[:X_numeric.shape[1]])
 
-        # Get or create temporal explainer
-        if model_id not in temporal_explainers:
-            temporal_explainers[model_id] = TemporalExplainer()
-        
-        explainer = temporal_explainers[model_id]
-        
-        # Track this epoch
-        epoch_data = explainer.track_epoch(
+        # Reuse the persisted explainer when one exists - creating a fresh
+        # instance on a cache miss silently discarded every epoch tracked
+        # before the last restart (and clobbered it on the next save).
+        explainer = _get_explainer(model_id)
+        if explainer is None:
+            explainer = TemporalExplainer()
+        temporal_explainers[model_id] = explainer
+
+        # SHAP over the sample is CPU-bound - keep it off the event loop
+        epoch_data = await run_cpu_bound(
+            explainer.track_epoch,
             builder.model,
             X_sample_processed,
             epoch,
-            explainer_type='tree'
+            explainer_type='tree',
         )
+
+        # Persist so the next pod / restart sees this epoch
+        try:
+            storage_dir = Path("models/temporal")
+            storage_dir.mkdir(parents=True, exist_ok=True)
+            import joblib
+            joblib.dump(explainer, storage_dir / f"{model_id}.joblib")
+        except Exception as persist_error:
+            print(f"Warning: could not persist temporal explainer {model_id}: {persist_error}")
         
         # Store in database (optional - implement if needed)
         # _store_shap_history(model_id, epoch_data)
@@ -220,6 +233,8 @@ def _get_explainer(model_id: str) -> Optional[TemporalExplainer]:
             explainer = joblib.load(storage_path)
             temporal_explainers[model_id] = explainer
             return explainer
+        except HTTPException:
+            raise
         except Exception as e:
             print(f"Error loading temporal explainer {model_id}: {e}")
     

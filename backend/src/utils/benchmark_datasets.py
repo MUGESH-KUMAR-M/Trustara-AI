@@ -61,6 +61,7 @@ def load_dataset(name: str):
         df = pd.read_csv(os.path.join(data_dir, 'student_performance.csv'))
         target = 'G3'
         sensitive = 'sex'
+        df[target] = (df[target] >= 10).astype(int)
         
     else:
         raise ValueError(f"Unknown dataset: {name}")

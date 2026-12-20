@@ -207,13 +207,24 @@ Write-Step "Applying Kubernetes manifests"
 $manifests = @(
     "k8s\00-namespace.yaml",
     "k8s\01-configmap.yaml",
-    "k8s\02-secret.yaml",
     "k8s\03-postgres-pvc.yaml",
     "k8s\04-postgres.yaml",
     "k8s\05-backend.yaml",
     "k8s\06-frontend.yaml",
     "k8s\07-backend-nodeport.yaml"
 )
+
+# The secret is created out-of-band (never from a committed file). Generate one
+# with fresh random values unless it already exists. See k8s/02-secret.example.yaml.
+kubectl get namespace trustai 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) { kubectl apply -f "$ROOT\k8s\00-namespace.yaml" }
+kubectl -n trustai get secret trustai-secret 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    $pg  = python -c "import secrets; print(secrets.token_urlsafe(32))"
+    $jwt = python -c "import secrets; print(secrets.token_urlsafe(64))"
+    kubectl -n trustai create secret generic trustai-secret --from-literal=POSTGRES_PASSWORD=$pg --from-literal=SECRET_KEY=$jwt
+    if ($LASTEXITCODE -ne 0) { Write-Host "Secret creation FAILED" -ForegroundColor Red; exit 1 }
+}
 
 foreach ($m in $manifests) {
     Write-Host "  Applying $m ..." -NoNewline

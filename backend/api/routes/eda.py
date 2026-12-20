@@ -59,6 +59,8 @@ async def analyze_data(file_id: str, current_user: dict = Depends(get_current_ac
         
         return JSONResponse(content=results_json)
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error analyzing data: {str(e)}")
 
@@ -83,6 +85,8 @@ async def ask_question(file_id: str, question: str = Query(...), current_user: d
         
         return JSONResponse(content={"answer": answer})
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error processing question: {str(e)}")
 
@@ -126,6 +130,8 @@ async def get_visualizations(file_id: str, current_user: dict = Depends(get_curr
                     float(v) for v in series.tolist()
                     if v == v and v not in (float('inf'), float('-inf'))
                 ]
+            except HTTPException:
+                raise
             except Exception:
                 distributions[col] = []
 
@@ -139,6 +145,8 @@ async def get_visualizations(file_id: str, current_user: dict = Depends(get_curr
                     "labels": [str(x) for x in value_counts.index.tolist()],
                     "values": [int(x) for x in value_counts.values.tolist()]
                 }
+            except HTTPException:
+                raise
             except Exception:
                 categorical_distributions[col] = {"labels": [], "values": []}
 
@@ -148,6 +156,8 @@ async def get_visualizations(file_id: str, current_user: dict = Depends(get_curr
             "categorical_distributions": categorical_distributions
         })
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error getting visualizations: {str(e)}")
 
@@ -170,6 +180,8 @@ async def get_patterns(file_id: str, current_user: dict = Depends(get_current_ac
         
         return JSONResponse(content={"patterns": patterns})
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Error getting patterns: {str(e)}")
 

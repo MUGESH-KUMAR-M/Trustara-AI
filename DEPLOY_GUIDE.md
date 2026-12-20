@@ -99,7 +99,11 @@ configmap/trustai-config created
 ### 3c. Create Secret (passwords & JWT key)
 
 ```powershell
-kubectl apply -f k8s\02-secret.yaml
+# Real values are never committed; see k8s/02-secret.example.yaml
+kubectl -n trustai create secret generic trustai-secret `
+  --from-literal=POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" `
+  --from-literal=SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" `
+  --dry-run=client -o yaml | kubectl apply -f -
 ```
 ```
 secret/trustai-secret created

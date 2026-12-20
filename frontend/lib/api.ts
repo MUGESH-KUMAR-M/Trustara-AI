@@ -1,7 +1,28 @@
 import axios, { AxiosError } from 'axios'
 import { auth } from './auth'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+/**
+ * Where the browser reaches the API.
+ *
+ * NEXT_PUBLIC_API_URL always wins — Docker and Kubernetes both set it at
+ * build time. Only when it is unset do we derive the host, so that opening
+ * the dev server at the machine's LAN address (or from a phone on the same
+ * network) talks to that machine's backend instead of the viewing device's
+ * own localhost, which is nothing.
+ */
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL
+  if (configured) return configured.replace(/\/$/, '')
+
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname } = window.location
+    return `${protocol}//${hostname}:8000`
+  }
+
+  return 'http://localhost:8000'
+}
+
+const API_BASE_URL = resolveApiBase()
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -34,19 +55,58 @@ api.interceptors.request.use(
   }
 )
 
+/**
+ * Pull a readable message out of an axios error.
+ *
+ * `error.response.data` is often `{}` — and an empty object is truthy, so
+ * the old `data || message` fallback printed a bare "{}" and never reached
+ * the real message.
+ */
+function describeError(error: AxiosError): string {
+  const status = error.response?.status
+  const method = error.config?.method?.toUpperCase() ?? 'REQUEST'
+  const url = error.config?.url ?? 'unknown'
+
+  const data = error.response?.data as { detail?: unknown; error?: unknown } | undefined
+  const detail =
+    (typeof data?.detail === 'string' && data.detail) ||
+    (typeof data?.error === 'string' && data.error) ||
+    (data && Object.keys(data).length > 0 && JSON.stringify(data)) ||
+    error.message ||
+    'no further detail'
+
+  return status
+    ? `${method} ${url} → ${status}: ${detail}`
+    : `${method} ${url} → no response (${detail})`
+}
+
 // Response interceptor for API calls
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+
+    if (status === 401) {
       // Auto logout on 401
       auth.removeToken()
       if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
         window.location.href = '/login'
       }
     }
-    console.error('API Error:', error.response?.data || error.message)
-    throw error
+
+    // Only surface genuinely unexpected failures. Every call site catches its
+    // own errors and shows a message, so logging handled 4xx responses (a 404
+    // for a dataset with no history, say) just produced red console noise for
+    // something the UI had already dealt with.
+    const handledByCaller = status !== undefined && status >= 400 && status < 500
+    if (handledByCaller) {
+      // Visible under verbose logging, but not as a red error
+      console.debug('[api]', describeError(error))
+    } else {
+      console.error('[api]', describeError(error))
+    }
+
+    return Promise.reject(error)
   }
 )
 
@@ -139,15 +199,6 @@ export const dataAPI = {
     return response.data
   },
 
-  getScatterMatrix: async (fileId: string) => {
-    const response = await api.get(`/api/data/visualization/scatter/${fileId}`)
-    return response.data
-  },
-
-  getCorrelationHeatmap: async (fileId: string) => {
-    const response = await api.get(`/api/data/visualization/correlation/${fileId}`)
-    return response.data
-  },
 
   checkDrift: async (fileId: string, baselineId: string) => {
     const response = await api.get(`/api/data/drift/${fileId}/${baselineId}`)
@@ -231,6 +282,14 @@ export const modelAPI = {
   getModelInfo: async (modelId: string) => {
     const response = await api.get(`/api/models/model/${modelId}`)
     return response.data
+  },
+
+  /** Returns a zip bundle: the fitted model, a scoring script and a model card. */
+  exportModel: async (modelId: string) => {
+    const response = await api.get(`/api/models/export/${modelId}`, {
+      responseType: 'blob',
+    })
+    return response.data as Blob
   },
 }
 
@@ -388,117 +447,5 @@ export const auditAPI = {
   },
 }
 
-// Visualization endpoints
-export const visualizationAPI = {
-  getArchitectureDiagram: async (format: 'png' | 'base64' | 'html' = 'base64') => {
-    if (format === 'png') {
-      const response = await api.get('/api/visualizations/architecture-diagram', {
-        params: { format },
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get('/api/visualizations/architecture-diagram', {
-        params: { format }
-      })
-      return response.data
-    }
-  },
-
-  getTrustBreakdown: async (fileId: string, format: 'png' | 'base64' | 'json' = 'base64') => {
-    if (format === 'png') {
-      const response = await api.get(`/api/visualizations/trust-breakdown/${fileId}`, {
-        params: { format },
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get(`/api/visualizations/trust-breakdown/${fileId}`, {
-        params: { format }
-      })
-      return response.data
-    }
-  },
-
-  getFeatureImportance: async (fileId: string, targetColumn?: string, format: 'png' | 'base64' | 'json' = 'base64') => {
-    const params: any = { format }
-    if (targetColumn) params.target_column = targetColumn
-
-    if (format === 'png') {
-      const response = await api.get(`/api/visualizations/feature-importance/${fileId}`, {
-        params,
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get(`/api/visualizations/feature-importance/${fileId}`, {
-        params
-      })
-      return response.data
-    }
-  },
-
-  getMLPipeline: async (fileId: string, format: 'png' | 'base64' | 'json' = 'base64') => {
-    if (format === 'png') {
-      const response = await api.get(`/api/visualizations/ml-pipeline/${fileId}`, {
-        params: { format },
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get(`/api/visualizations/ml-pipeline/${fileId}`, {
-        params: { format }
-      })
-      return response.data
-    }
-  },
-
-  getTemporalShap: async (modelId: string, epochs: number = 10, format: 'png' | 'base64' | 'json' = 'base64') => {
-    if (format === 'png') {
-      const response = await api.get(`/api/visualizations/temporal-shap/${modelId}`, {
-        params: { format, epochs },
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get(`/api/visualizations/temporal-shap/${modelId}`, {
-        params: { format, epochs }
-      })
-      return response.data
-    }
-  },
-
-  getFairnessAnalysis: async (fileId: string, targetColumn: string, sensitiveAttribute: string, format: 'png' | 'base64' | 'json' = 'base64') => {
-    const params = { format, target_column: targetColumn, sensitive_attribute: sensitiveAttribute }
-
-    if (format === 'png') {
-      const response = await api.get(`/api/visualizations/fairness-analysis/${fileId}`, {
-        params,
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get(`/api/visualizations/fairness-analysis/${fileId}`, {
-        params
-      })
-      return response.data
-    }
-  },
-
-  getTrustRadar: async (projectId: string, format: 'png' | 'base64' | 'json' = 'base64') => {
-    if (format === 'png') {
-      const response = await api.get(`/api/visualizations/trust-radar/${projectId}`, {
-        params: { format },
-        responseType: 'blob'
-      })
-      return response.data
-    } else {
-      const response = await api.get(`/api/visualizations/trust-radar/${projectId}`, {
-        params: { format }
-      })
-      return response.data
-    }
-  }
-}
 
 export default api

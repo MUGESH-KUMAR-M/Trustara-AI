@@ -26,7 +26,7 @@ class DataHealthChecker:
     # Strings commonly used as sentinel / placeholder for missing data
     SENTINEL_VALUES = [
         '?', 'N/A', 'n/a', 'NA', 'na', 'NaN', 'nan',
-        'null', 'NULL', 'Null', 'none', 'None', 'NONE',
+        'null', 'NULL', 'Null',
         '-', '--', '---', '', ' ',
     ]
 
@@ -572,10 +572,12 @@ class DataHealthChecker:
             if cleaned_df[col].isnull().any():
                 if pd.api.types.is_numeric_dtype(cleaned_df[col]):
                     # Median for numeric
-                    cleaned_df[col].fillna(cleaned_df[col].median(), inplace=True)
+                    # Assign back instead of chained inplace fillna, which
+                    # silently stops working under pandas copy-on-write (M0-10)
+                    cleaned_df[col] = cleaned_df[col].fillna(cleaned_df[col].median())
                 else:
                     # Mode for categorical
-                    cleaned_df[col].fillna(cleaned_df[col].mode()[0], inplace=True)
+                    cleaned_df[col] = cleaned_df[col].fillna(cleaned_df[col].mode()[0])
                 
                 cleaning_log.append(f"Imputed missing values in '{col}'")
         

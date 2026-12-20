@@ -1,144 +1,140 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Shield, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Lightbulb, RefreshCw, Shield } from 'lucide-react'
 import { trustAPI } from '@/lib/api'
+import { Card, CardHeader, EmptyState, Progress, ScoreRing, Skeleton } from '@/components/ui'
+import { cn } from '@/lib/utils'
 
 interface TrustScoreCardProps {
   projectId: string
   showDetails?: boolean
 }
 
+/** Pillar values arrive either as a plain number or as { score, weight }. */
+function normalisePillar(raw: unknown): { score: number; weight: number } {
+  if (typeof raw === 'number') return { score: raw <= 1 ? raw * 100 : raw, weight: 0 }
+  const v = raw as { score?: number; weight?: number } | null
+  const score = Number(v?.score ?? 0)
+  return { score: Number.isFinite(score) ? score : 0, weight: Number(v?.weight ?? 0) }
+}
+
+/** Same bands as ScoreRing, so the ring colour and the label never disagree. */
+function gradeFor(score: number): { label: string; tone: string } {
+  if (score >= 90) return { label: 'Excellent', tone: 'text-green-700' }
+  if (score >= 80) return { label: 'Good', tone: 'text-green-600' }
+  if (score >= 50) return { label: 'Fair', tone: 'text-amber-600' }
+  if (score > 0) return { label: 'Needs attention', tone: 'text-red-600' }
+  return { label: 'Not scored', tone: 'text-gray-400' }
+}
+
 export default function TrustScoreCard({ projectId, showDetails = false }: TrustScoreCardProps) {
   const [trustData, setTrustData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
-  useEffect(() => {
-    fetchTrustScore()
-  }, [projectId])
-
-  const fetchTrustScore = async () => {
+  const fetchTrustScore = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true)
     try {
-      const data = await trustAPI.getScore(projectId)
-      setTrustData(data)
-    } catch (error) {
-      console.error('Error fetching trust score:', error)
+      setTrustData(await trustAPI.getScore(projectId))
+    } catch {
+      /* interceptor handles auth; leave the previous value on screen */
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
-  }
+  }, [projectId])
+
+  useEffect(() => { void fetchTrustScore() }, [fetchTrustScore])
 
   if (loading) {
     return (
-      <div className="card-custom p-6 animate-pulse">
-        <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
-        <div className="h-24 bg-gray-200 rounded"></div>
-      </div>
-    )
-  }
-
-  if (!trustData) {
-    return (
-      <div className="card-custom p-6">
-        <div className="text-center text-gray-500">
-          No trust data available yet
+      <Card>
+        <Skeleton className="h-4 w-28 mb-5" />
+        <div className="flex justify-center py-2">
+          <Skeleton className="h-36 w-36 rounded-full" />
         </div>
-      </div>
+      </Card>
     )
   }
 
-  const score = trustData?.overall_score
-  const grade = trustData?.grade
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-green-600'
-    if (score >= 60) return 'text-yellow-600'
-    if (score >= 40) return 'text-orange-600'
-    return 'text-red-600'
-  }
-
-  const getScoreBgColor = (score: number) => {
-    if (score >= 80) return 'bg-green-50 border-green-200'
-    if (score >= 60) return 'bg-yellow-50 border-yellow-200'
-    if (score >= 40) return 'bg-orange-50 border-orange-200'
-    return 'bg-red-50 border-red-200'
-  }
+  const score = Number(trustData?.overall_score ?? 0)
+  const scored = Number.isFinite(score) && score > 0
+  const grade = trustData?.grade || gradeFor(score).label
+  const gradeTone = gradeFor(score).tone
+  const pillars = Object.entries(trustData?.breakdown ?? {})
+  const recommendations: string[] = trustData?.recommendations ?? []
 
   return (
-    <div className="card-custom p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Shield className="w-8 h-8 text-black" />
-          <h2 className="text-2xl font-bold">Trust Score</h2>
-        </div>
-        <button
-          onClick={fetchTrustScore}
-          className="text-sm text-gray-600 hover:text-black"
-        >
-          Refresh
-        </button>
-      </div>
+    <Card>
+      <CardHeader
+        title="Continuous Trust Score"
+        subtitle="Aggregated across five pillars"
+        icon={Shield}
+        action={
+          <button
+            onClick={() => fetchTrustScore(true)}
+            title="Refresh"
+            aria-label="Refresh trust score"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+          >
+            <RefreshCw size={15} className={cn(refreshing && 'animate-spin')} strokeWidth={2.2} />
+          </button>
+        }
+      />
 
-      {/* Score Display */}
-      <div className={`p-6 rounded-lg border-2 ${getScoreBgColor(score)} mb-6`}>
-        <div className="text-center">
-          <div className={`text-6xl font-bold ${getScoreColor(score)}`}>
-            {score?.toFixed(1) ?? 'N/A'}
+      {!scored ? (
+        <EmptyState
+          icon={Shield}
+          title="No trust score yet"
+          description="Run a data health check and train a model — the score is computed from both."
+        />
+      ) : (
+        <>
+          <div className="flex flex-col items-center py-1">
+            <ScoreRing score={score} size={158} label="out of 100" />
+            <p className={cn('mt-3 text-[13px] font-bold', gradeTone)}>{grade}</p>
           </div>
-          <div className="text-2xl font-semibold text-gray-700 mt-2">
-            {grade}
-          </div>
-          <div className="text-sm text-gray-600 mt-1">
-            Overall Trust Score
-          </div>
-        </div>
-      </div>
 
-      {/* Breakdown */}
-      {showDetails && trustData.breakdown && (
-        <div className="space-y-3">
-          <h3 className="font-semibold text-lg mb-4">Score Breakdown</h3>
-
-          {Object.entries(trustData.breakdown).map(([key, value]: [string, any]) => (
-            <div key={key} className="space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium capitalize">
-                  {key.replace(/_/g, ' ')}
-                </span>
-                <span className="text-gray-600">
-                  {value?.score?.toFixed(1) ?? 'N/A'} ({(value?.weight * 100)?.toFixed(0) ?? '0'}%)
-                </span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div
-                  className={`h-2 rounded-full ${value.score >= 80 ? 'bg-green-500' :
-                    value.score >= 60 ? 'bg-yellow-500' :
-                      value.score >= 40 ? 'bg-orange-500' :
-                        'bg-red-500'
-                    }`}
-                  style={{ width: `${value.score}%` }}
-                ></div>
-              </div>
+          {showDetails && pillars.length > 0 && (
+            <div className="mt-6 pt-5 border-t border-gray-200 space-y-3.5">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400">
+                Score breakdown
+              </h3>
+              {pillars.map(([key, raw]) => {
+                const { score: s, weight } = normalisePillar(raw)
+                return (
+                  <Progress
+                    key={key}
+                    label={
+                      key.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) +
+                      (weight > 0 ? `  ·  ${(weight * 100).toFixed(0)}% weight` : '')
+                    }
+                    value={s}
+                  />
+                )
+              })}
             </div>
-          ))}
-        </div>
-      )}
+          )}
 
-      {/* Recommendations */}
-      {trustData.recommendations && trustData.recommendations.length > 0 && (
-        <div className="mt-6 pt-6 border-t border-gray-200">
-          <h3 className="font-semibold text-lg mb-3">Recommendations</h3>
-          <div className="space-y-2">
-            {trustData.recommendations.map((rec: string, i: number) => (
-              <div key={i} className="text-sm text-gray-700 flex items-start gap-2">
-                <span className="text-gray-400">•</span>
-                <span>{rec}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+          {recommendations.length > 0 && (
+            <div className="mt-6 pt-5 border-t border-gray-200">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-3">
+                <Lightbulb size={12} strokeWidth={2.4} />
+                Recommendations
+              </h3>
+              <ul className="space-y-2">
+                {recommendations.map((rec, i) => (
+                  <li key={i} className="flex gap-2.5 text-[13px] text-gray-600 leading-relaxed">
+                    <span className="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-400" />
+                    <span className="text-pretty">{rec}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
-    </div>
+    </Card>
   )
 }

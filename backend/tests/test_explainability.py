@@ -260,3 +260,57 @@ class TestEdgeCases:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+class TestNoLeakage:
+    """M0-08: preprocessing must be fitted on the training split only."""
+
+    def test_scaler_fitted_on_training_rows_only(self, classification_data):
+        X, y = classification_data
+        builder = ExplainableModelBuilder()
+        builder.auto_build(X, y, test_size=0.25)
+        # 200 rows, 25% held out -> the scaler must have seen exactly 150 rows
+        assert builder.scaler.n_samples_seen_ == 150
+
+    def test_test_only_extreme_value_does_not_shift_training_stats(self):
+        rng = np.random.RandomState(0)
+        X = pd.DataFrame({'f': rng.randn(100), 'g': rng.randn(100)})
+        y = pd.Series((X['f'] > 0).astype(int))
+        builder = ExplainableModelBuilder()
+        builder.auto_build(X, y, test_size=0.2)
+        train_idx_mean = builder.scaler.mean_[0]
+        # Transforming a scoring batch that contains an absurd outlier must
+        # never change the statistics fitted on the training split.
+        batch = X.iloc[:5].copy()
+        batch.loc[batch.index[0], 'f'] = 1e9
+        builder.transform(batch)
+        assert builder.scaler.mean_[0] == train_idx_mean
+        assert abs(train_idx_mean) < 1  # not contaminated by any 1e9 value
+
+
+class TestTransformFallbacks:
+    """Unseen or missing categories are handled per value, not per column."""
+
+    def test_unseen_category_only_affects_that_row(self):
+        X = pd.DataFrame({
+            'num': np.arange(40, dtype=float),
+            'cat': ['A', 'B', 'A', 'A'] * 10,
+        })
+        y = pd.Series([0, 1] * 20)
+        builder = ExplainableModelBuilder()
+        builder.problem_type = 'classification'
+        builder._preprocess_data(X, y)
+
+        new = pd.DataFrame({'num': [1.0, 2.0, 3.0], 'cat': ['B', 'Z', None]})
+        out = builder.transform(new)
+        le = builder.label_encoders['cat']
+        encoded = builder.scaler.inverse_transform(out)[:, 1].round().astype(int)
+        # 'B' keeps its own code; unseen 'Z' and missing both map to the mode 'A'
+        assert list(le.inverse_transform(encoded)) == ['B', 'A', 'A']
+
+    def test_unseen_target_class_never_counts_as_correct(self):
+        builder = ExplainableModelBuilder()
+        builder.problem_type = 'classification'
+        X = pd.DataFrame({'f': [1.0, 2.0, 3.0, 4.0]})
+        builder._preprocess_data(X, pd.Series(['yes', 'no', 'yes', 'no']))
+        encoded = builder.transform_target(pd.Series(['yes', 'maybe']))
+        assert encoded[0] in (0, 1) and encoded[1] == -1

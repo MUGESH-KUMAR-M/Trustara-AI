@@ -4,13 +4,14 @@ Trust Score API Endpoints
 
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent.parent))
 
+from database.db_manager import db_manager
 from src.core.trust_monitor import ContinuousTrustMonitor
 from api.services.data_service import DataService
 from api.services.model_service import ModelService
@@ -61,31 +62,47 @@ async def calculate_trust_score(
         
         health_report = None
         if request.file_id:
-            # TODO: Verify file belongs to project/user
-            health_report = await data_service.get_health_report(request.file_id)
+            # Verify the file belongs to this user before using its health report
+            file_meta = await data_service.get_file_metadata(request.file_id, current_user['id'])
+            if not file_meta:
+                raise HTTPException(404, "File not found or access denied")
+            health_report = await data_service.get_health_report(request.file_id, user_id=current_user['id'])
         
         model_metrics = None
         model_problem_type = None
         explanations = None
         
         if request.model_id:
-            # TODO: Verify model belongs to project/user
-            model_info = await model_service.get_model_info(request.model_id)
-            if model_info:
-                model_metrics = model_info.get('performance')
-                model_problem_type = model_info.get('problem_type')
-                # Get explanations from model
-                builder = await model_service.get_model(request.model_id)
-                if builder and hasattr(builder, 'explanations'):
-                    explanations = builder.explanations
+            # get_model_info / get_model are scoped by user_id -> returns None if not owned
+            model_info = await model_service.get_model_info(request.model_id, user_id=current_user['id'])
+            if not model_info:
+                raise HTTPException(404, "Model not found or access denied")
+            model_metrics = model_info.get('performance')
+            model_problem_type = model_info.get('problem_type')
+            # Get explanations from model
+            builder = await model_service.get_model(request.model_id, user_id=current_user['id'])
+            if builder and hasattr(builder, 'explanations'):
+                explanations = builder.explanations
         
+        # User confidence comes from persisted expert ratings (M0-02). Ad-hoc
+        # items in the request only count if they carry a numeric rating.
+        ratings = await _project_feedback_ratings(request.project_id)
+        ratings += [f for f in (request.user_feedback or []) if isinstance(f.get('rating'), (int, float))]
+
+        if not health_report and not model_metrics and not explanations and not ratings:
+            raise HTTPException(
+                422,
+                "No evidence to score: run a health check on the dataset and/or "
+                "select a trained model first.",
+            )
+
         # Calculate trust score
         trust_result = await monitor.calculate_current_trust(
             health_report=health_report,
             model_metrics=model_metrics,
             model_problem_type=model_problem_type,
             explanations=explanations,
-            user_feedback=request.user_feedback
+            user_feedback=ratings or None
         )
         
         return JSONResponse(content=trust_result)
@@ -185,38 +202,56 @@ async def mark_alert_read(project_id: str, alert_id: str, current_user: dict = D
     
     
 class FeedbackRequest(BaseModel):
-    prediction_id: str
-    rating: int  # 1-5
-    comment: Optional[str] = None
-    
-    
+    rating: int = Field(..., ge=1, le=5)
+    comment: Optional[str] = Field(None, max_length=4000)
+    # Optional free-form reference (e.g. a prediction or model id). Kept for
+    # traceability only; it is not a foreign key.
+    prediction_id: Optional[str] = Field(None, max_length=100)
+
+
+async def _project_feedback_ratings(project_id: str) -> List[Dict]:
+    """Stored expert ratings for a project, oldest first, in calculator format."""
+    rows = await db_manager.fetch_all(
+        "SELECT rating, created_at FROM project_feedback "
+        "WHERE project_id = :pid ORDER BY created_at ASC",
+        {"pid": project_id},
+    )
+    return [{"rating": int(r[0]), "timestamp": r[1].isoformat() if r[1] else None} for r in rows]
+
+
 @router.post("/feedback/{project_id}")
 async def submit_user_feedback(
-    project_id: str, 
+    project_id: str,
     feedback: FeedbackRequest,
     current_user: dict = Depends(get_current_active_user)
 ):
     """
-    Submit user feedback for prediction
+    Record an expert rating (1-5) for the project's model.
+
+    M0-02: this endpoint previously returned "Feedback recorded" and discarded
+    the input. Ratings are now persisted and feed the user-confidence
+    dimension of the trust calculation.
     """
-    try:
-        if not await project_service.verify_project_access(project_id, current_user['id']):
-            raise HTTPException(403, "Access denied")
+    if not await project_service.verify_project_access(project_id, current_user['id']):
+        raise HTTPException(403, "Access denied")
 
-        # In a real app, we'd pass this to the monitor or save specifically
-        # For now, just logging or acknowledging
-        # monitor = get_or_create_monitor(project_id)
-        # monitor.record_feedback(feedback) 
-        
-        return JSONResponse(content={
-                "status": "success",
-                "message": "Feedback recorded"
-            })
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(500, f"Error submitting feedback: {str(e)}")
+    await db_manager.execute_query(
+        "INSERT INTO project_feedback (project_id, user_id, rating, comment, subject_ref) "
+        "VALUES (:pid, :uid, :rating, :comment, :ref)",
+        {
+            "pid": project_id,
+            "uid": current_user['id'],
+            "rating": feedback.rating,
+            "comment": feedback.comment,
+            "ref": feedback.prediction_id,
+        },
+    )
+    count = len(await _project_feedback_ratings(project_id))
+    return JSONResponse(content={
+        "status": "success",
+        "message": "Feedback recorded",
+        "ratings_recorded": count,
+    })
 
 
 @router.get('/visualization/dashboard/{project_id}')

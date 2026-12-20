@@ -2,6 +2,8 @@
 Generate comprehensive reports
 """
 
+import html as _html
+
 import pandas as pd
 from datetime import datetime
 from typing import Dict
@@ -29,7 +31,9 @@ class ReportGenerator:
     
     def _generate_html_quality_report(self, health_report: Dict) -> str:
         """Generate HTML quality report"""
-        
+        # Values are escaped as defence in depth (M0-07).
+        e = lambda v: _html.escape(str(v), quote=True)
+
         html = f"""
         <!DOCTYPE html>
         <html>
@@ -47,18 +51,18 @@ class ReportGenerator:
             <p>Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
             
             <div class="score">
-                Health Score: {health_report['overall_score']}/100
+                Health Score: {e(health_report['overall_score'])}/100
             </div>
             
             <h2>Summary</h2>
             <div class="metric">
-                <strong>Total Rows:</strong> {health_report['schema']['total_rows']:,}
+                <strong>Total Rows:</strong> {e(format(health_report['schema']['total_rows'], ','))}
             </div>
             <div class="metric">
-                <strong>Total Columns:</strong> {health_report['schema']['total_columns']}
+                <strong>Total Columns:</strong> {e(health_report['schema']['total_columns'])}
             </div>
             <div class="metric">
-                <strong>Missing Values:</strong> {health_report['missing_values']['total_missing']}
+                <strong>Missing Values:</strong> {e(health_report['missing_values']['total_missing'])}
             </div>
         </body>
         </html>

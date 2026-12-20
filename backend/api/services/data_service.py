@@ -34,8 +34,10 @@ try:
     s3_client = boto3.client(
         's3',
         endpoint_url=S3_ENDPOINT,
-        aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID', 'minioadmin'),
-        aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY', 'minioadmin')
+        # No default credentials (M0-03): when unset, boto3 falls back to its
+        # standard chain (env, shared config, instance/workload identity).
+        aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID') or None,
+        aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY') or None
     )
 except Exception as e:
     logger.warning(f"Failed to initialize S3 client: {e}")
@@ -73,7 +75,11 @@ class DataService:
             file_path = f"local://{local_path.as_posix()}"
         
         try:
-            await project_service.ensure_project(project_id, user_id, name=f"Project {project_id}")
+            owns_project = await project_service.ensure_project(
+                project_id, user_id, name=f"Project {project_id}"
+            )
+            if not owns_project:
+                raise ValueError(f"Project '{project_id}' belongs to another user")
             async with self.db.get_session() as session:
                 preview_converted = json.loads(df.head(10).to_json(orient='records', date_format='iso'))
                 
@@ -112,16 +118,41 @@ class DataService:
                 auditor = audit_service.get_or_create_auditor(project_id)
                 auditor.log_data_upload(file_path, df)
                 
-                logger.info(f"✓ Stored dataset {file_id} in database and S3")
+                logger.info(f"✓ Stored dataset {file_id} in database and storage")
         except Exception as e:
             logger.error(f"Error storing data in database: {e}")
+            # Roll back the orphaned payload so storage does not drift from the DB
+            if not (USE_CLOUD_STORAGE and s3_client):
+                try:
+                    (LOCAL_STORAGE_DIR / s3_key).unlink(missing_ok=True)
+                except Exception as cleanup_error:
+                    logger.warning(f"Could not remove orphaned file for {file_id}: {cleanup_error}")
+            raise
         
         return file_id
     
     async def get_data(self, file_id: str, user_id: int = None) -> Optional[pd.DataFrame]:
+        """
+        Load a dataset by file_id.
+
+        SECURITY: when user_id is supplied the lookup is scoped to datasets
+        belonging to that user's projects. Previously user_id was accepted but
+        ignored, letting any authenticated user read any file_id (IDOR).
+        """
         try:
-            query = "SELECT file_path, project_id FROM datasets WHERE file_id = :file_id"
-            result = await self.db.fetch_one(query, {"file_id": file_id})
+            if user_id is not None:
+                query = """
+                SELECT d.file_path, d.project_id
+                FROM datasets d
+                JOIN projects p ON d.project_id = p.project_id
+                WHERE d.file_id = :file_id AND p.user_id = :user_id
+                """
+                params = {"file_id": file_id, "user_id": user_id}
+            else:
+                query = "SELECT file_path, project_id FROM datasets WHERE file_id = :file_id"
+                params = {"file_id": file_id}
+
+            result = await self.db.fetch_one(query, params)
             if not result:
                 return None
             file_path = result[0]
@@ -137,9 +168,10 @@ class DataService:
                 if os.path.exists(local_path):
                     return pd.read_parquet(local_path)
                     
-            return pd.DataFrame() # Mock return if no file found
+            logger.warning(f"Dataset {file_id} has a DB record but no readable file at {file_path}")
+            return None
         except Exception as e:
-            logger.error(f"Error retrieving data from S3: {e}")
+            logger.error(f"Error retrieving data for {file_id}: {e}")
             return None
 
     async def get_file_metadata(self, file_id: str, user_id: int) -> Optional[dict]:
@@ -181,16 +213,36 @@ class DataService:
         except Exception as e:
             logger.error(f"Error storing health report: {e}")
     
-    async def get_health_report(self, file_id: str) -> Optional[dict]:
+    async def get_health_report(self, file_id: str, user_id: int = None) -> Optional[dict]:
+        """
+        Fetch the cached health report.
+
+        SECURITY: pass user_id so the cache is owner-scoped. A cached report
+        is derived from the dataset and must not outlive its access control.
+        """
         try:
-            query = """
-            SELECT report_data 
-            FROM data_health_reports 
-            WHERE file_id = :file_id
-            ORDER BY created_at DESC
-            LIMIT 1
-            """
-            result = await self.db.fetch_one(query, {'file_id': file_id})
+            if user_id is not None:
+                query = """
+                SELECT r.report_data
+                FROM data_health_reports r
+                JOIN datasets d ON r.file_id = d.file_id
+                JOIN projects p ON d.project_id = p.project_id
+                WHERE r.file_id = :file_id AND p.user_id = :user_id
+                ORDER BY r.created_at DESC
+                LIMIT 1
+                """
+                params = {'file_id': file_id, 'user_id': user_id}
+            else:
+                query = """
+                SELECT report_data
+                FROM data_health_reports
+                WHERE file_id = :file_id
+                ORDER BY created_at DESC
+                LIMIT 1
+                """
+                params = {'file_id': file_id}
+
+            result = await self.db.fetch_one(query, params)
             
             if result:
                 report = result[0]

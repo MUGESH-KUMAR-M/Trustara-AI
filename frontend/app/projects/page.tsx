@@ -1,118 +1,229 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Folder, Calendar, ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight, Check, Folder, FolderPlus, Plus } from 'lucide-react'
 import { projectAPI } from '@/lib/api'
+import {
+    Alert, Button, Card, EmptyState, Modal, PageHeader, SkeletonCard,
+} from '@/components/ui'
+import { cn, relativeTime } from '@/lib/utils'
+
+type Project = {
+    project_id: string
+    name: string
+    description?: string | null
+    created_at?: string | null
+}
 
 export default function ProjectsPage() {
     const router = useRouter()
-    const [projects, setProjects] = useState<any[]>([])
+    const [projects, setProjects] = useState<Project[]>([])
     const [loading, setLoading] = useState(true)
     const [creating, setCreating] = useState(false)
-    const [newProjectName, setNewProjectName] = useState('')
+    const [showCreate, setShowCreate] = useState(false)
+    const [name, setName] = useState('')
+    const [description, setDescription] = useState('')
+    const [error, setError] = useState('')
+    const [activeId, setActiveId] = useState<string | null>(null)
 
-    useEffect(() => {
-        fetchProjects()
-    }, [])
-
-    async function fetchProjects() {
+    const fetchProjects = useCallback(async () => {
         try {
-            const data = await projectAPI.list()
-            setProjects(data)
-        } catch (error) {
-            console.error('Failed to fetch projects', error)
+            setProjects(await projectAPI.list())
+        } catch {
+            setError('Could not load your projects. Please refresh.')
         } finally {
             setLoading(false)
         }
-    }
+    }, [])
 
-    async function handleCreateProject(e: React.FormEvent) {
+    useEffect(() => {
+        setActiveId(localStorage.getItem('active_project_id'))
+        void fetchProjects()
+    }, [fetchProjects])
+
+    async function handleCreate(e: React.FormEvent) {
         e.preventDefault()
-        if (!newProjectName.trim()) return
+        const trimmed = name.trim()
+        if (!trimmed) return
 
         setCreating(true)
+        setError('')
         try {
-            const newProject = await projectAPI.create(newProjectName)
-            setProjects([newProject, ...projects])
-            setNewProjectName('')
-        } catch (error) {
-            console.error('Failed to create project', error)
+            const created = await projectAPI.create(trimmed, description.trim() || undefined)
+            setProjects((prev) => [created, ...prev])
+            // A new project becomes the active one — that is what people expect
+            localStorage.setItem('active_project_id', created.project_id)
+            setActiveId(created.project_id)
+            setName('')
+            setDescription('')
+            setShowCreate(false)
+        } catch (err: any) {
+            setError(err.response?.data?.detail || 'Could not create the project.')
         } finally {
             setCreating(false)
         }
     }
 
-    function selectProject(projectId: string) {
+    function openProject(projectId: string) {
         localStorage.setItem('active_project_id', projectId)
         router.push('/')
     }
 
     return (
-        <div className="max-w-5xl mx-auto py-10 px-4">
-            <div className="flex items-center justify-between mb-10">
-                <div>
-                    <h1 className="text-3xl font-black text-black italic">My Projects</h1>
-                    <p className="text-gray-500 text-lg">Select a project to start analyzing your data</p>
-                </div>
+        <div>
+            <PageHeader
+                icon={Folder}
+                eyebrow="Workspaces"
+                title="Projects"
+                description="Each project keeps its own datasets, models, trust history and audit trail. Pick one to work in."
+                actions={
+                    <Button icon={Plus} onClick={() => setShowCreate(true)}>
+                        New project
+                    </Button>
+                }
+            />
 
-                <form onSubmit={handleCreateProject} className="flex gap-2">
-                    <input
-                        type="text"
-                        value={newProjectName}
-                        onChange={(e) => setNewProjectName(e.target.value)}
-                        placeholder="Project Name"
-                        className="px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5"
-                    />
-                    <button
-                        type="submit"
-                        disabled={creating || !newProjectName.trim()}
-                        className="bg-black text-white px-6 py-2 rounded-xl font-medium hover:bg-gray-800 transition-colors flex items-center gap-2 disabled:opacity-50"
-                    >
-                        {creating ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
-                        New Project
-                    </button>
-                </form>
-            </div>
+            {error && <Alert tone="error" className="mb-5">{error}</Alert>}
 
             {loading ? (
-                <div className="flex justify-center py-20">
-                    <Loader2 className="w-10 h-10 animate-spin text-black" />
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <SkeletonCard /><SkeletonCard /><SkeletonCard />
                 </div>
             ) : projects.length === 0 ? (
-                <div className="text-center py-20 bg-white border border-dashed border-gray-300 rounded-3xl">
-                    <Folder className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">No projects yet</h3>
-                    <p className="text-gray-500">Create your first project to get started</p>
-                </div>
+                <Card>
+                    <EmptyState
+                        icon={FolderPlus}
+                        title="No projects yet"
+                        description="Create your first project, then upload a dataset to start the trust pipeline."
+                        action={
+                            <Button icon={Plus} onClick={() => setShowCreate(true)}>
+                                Create a project
+                            </Button>
+                        }
+                    />
+                </Card>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {projects.map((project) => (
-                        <div
-                            key={project.project_id}
-                            onClick={() => selectProject(project.project_id)}
-                            className="bg-white border border-gray-100 p-8 rounded-3xl shadow-sm hover:shadow-xl hover:border-black/10 transition-all cursor-pointer group flex flex-col h-full"
-                        >
-                            <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-black group-hover:text-white transition-colors">
-                                <Folder size={24} />
-                            </div>
-                            <h3 className="text-xl font-bold text-black mb-2">{project.name}</h3>
-                            <p className="text-gray-500 text-sm mb-6 flex-1 line-clamp-2">
-                                {project.description || 'No description provided'}
-                            </p>
-                            <div className="flex items-center justify-between mt-auto pt-6 border-t border-gray-50 text-xs text-gray-400">
-                                <div className="flex items-center gap-1">
-                                    <Calendar size={12} />
-                                    <span>Joined 2024</span>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger">
+                    {projects.map((p) => {
+                        const isActive = p.project_id === activeId
+                        return (
+                            <Card
+                                key={p.project_id}
+                                onClick={() => openProject(p.project_id)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault()
+                                        openProject(p.project_id)
+                                    }
+                                }}
+                                className={cn(
+                                    'group cursor-pointer flex flex-col h-full',
+                                    isActive && 'border-brand-300 ring-1 ring-brand-200',
+                                )}
+                            >
+                                <div className="flex items-start justify-between gap-3 mb-4">
+                                    <span className={cn(
+                                        'w-11 h-11 rounded-xl border flex items-center justify-center transition-colors duration-300',
+                                        isActive
+                                            ? 'bg-brand-50 border-brand-200'
+                                            : 'bg-gray-100 border-gray-200 group-hover:bg-brand-50 group-hover:border-brand-200',
+                                    )}>
+                                        <Folder
+                                            size={19}
+                                            strokeWidth={2.1}
+                                            className={cn(
+                                                'transition-colors duration-300',
+                                                isActive ? 'text-brand-600' : 'text-gray-400 group-hover:text-brand-600',
+                                            )}
+                                        />
+                                    </span>
+                                    {isActive && (
+                                        <span className="badge badge-info">
+                                            <Check size={11} strokeWidth={3} /> Active
+                                        </span>
+                                    )}
                                 </div>
-                                <div className="flex items-center gap-1 font-bold text-black group-hover:translate-x-1 transition-transform">
-                                    Open <ArrowRight size={12} />
+
+                                <h3 className="text-[15px] font-bold text-gray-900 leading-snug">
+                                    {p.name}
+                                </h3>
+                                <p className="text-[13px] text-gray-500 mt-1.5 leading-relaxed flex-1 line-clamp-2">
+                                    {p.description || 'No description'}
+                                </p>
+
+                                <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-gray-200">
+                                    <span className="text-[11.5px] text-gray-400">
+                                        Created {relativeTime(p.created_at)}
+                                    </span>
+                                    <span className="flex items-center gap-1 text-[12.5px] font-semibold text-brand-600">
+                                        Open
+                                        <ArrowRight
+                                            size={13}
+                                            strokeWidth={2.6}
+                                            className="group-hover:translate-x-0.5 transition-transform"
+                                        />
+                                    </span>
                                 </div>
-                            </div>
-                        </div>
-                    ))}
+                            </Card>
+                        )
+                    })}
                 </div>
             )}
+
+            <Modal
+                open={showCreate}
+                onClose={() => setShowCreate(false)}
+                title="New project"
+                description="A project is an isolated workspace. Nothing is shared between projects."
+                size="sm"
+                footer={
+                    <>
+                        <Button variant="secondary" onClick={() => setShowCreate(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleCreate}
+                            loading={creating}
+                            disabled={!name.trim()}
+                            icon={Plus}
+                        >
+                            Create project
+                        </Button>
+                    </>
+                }
+            >
+                <form onSubmit={handleCreate} className="space-y-4">
+                    <div>
+                        <label className="label-custom" htmlFor="project-name">
+                            Project name<span className="text-red-500 ml-0.5">*</span>
+                        </label>
+                        <input
+                            id="project-name"
+                            className="input-custom"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Q3 credit-risk model"
+                            autoFocus
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="label-custom" htmlFor="project-desc">
+                            Description
+                        </label>
+                        <input
+                            id="project-desc"
+                            className="input-custom"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder="What this workspace is for (optional)"
+                        />
+                    </div>
+                </form>
+            </Modal>
         </div>
     )
 }

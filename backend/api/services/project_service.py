@@ -2,11 +2,21 @@
 Project Service for managing User Projects
 """
 import logging
+import re
 from typing import List, Optional
 from sqlalchemy import text
 from database.db_manager import db_manager
 
 logger = logging.getLogger(__name__)
+
+# project_id is client-supplied on upload and ends up in filesystem paths
+# (audit logs, report exports) and storage keys. Restrict it to a safe charset.
+PROJECT_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
+
+
+def is_valid_project_id(project_id: str) -> bool:
+    """True if project_id is safe to use in paths and storage keys."""
+    return bool(project_id and PROJECT_ID_RE.match(str(project_id)))
 
 class ProjectService:
     def __init__(self):
@@ -18,6 +28,10 @@ class ProjectService:
         If not exists, create it.
         If exists but belongs to another user, return False (Ownership Error).
         """
+        if not is_valid_project_id(project_id):
+            logger.warning(f"Rejected unsafe project_id: {project_id!r}")
+            return False
+
         try:
             async with self.db.get_session() as session:
                 # Check existence

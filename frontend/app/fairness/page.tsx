@@ -1,89 +1,53 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { fairnessAPI, dataAPI, modelAPI } from '@/lib/api'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+    AlertCircle, AlertTriangle, ArrowRight, BarChart3, CheckCircle2,
+    ChevronDown, ChevronRight, Download, FileText, Fingerprint, Info,
+    Scale, ShieldCheck, Wand2, XCircle,
+} from 'lucide-react'
+import { dataAPI, fairnessAPI, modelAPI } from '@/lib/api'
 import DatasetSelector from '@/components/DatasetSelector'
 import {
-    Scale, AlertCircle, CheckCircle2, BarChart3, Fingerprint, Wand2,
-    FileText, Loader2, ShieldCheck, TrendingUp, TrendingDown, ChevronDown,
-    ChevronUp, ChevronRight, Info, Target, ArrowRight, AlertTriangle, XCircle
-} from 'lucide-react'
+    Alert, Badge, Button, Card, CardHeader, EmptyState, Field,
+    PageHeader, ScoreRing, Select, Slider, Stat, TableWrap, Tabs, Td, Th,
+} from '@/components/ui'
+import { cn } from '@/lib/utils'
 
-/* ─── RecommendationBadge ────────────────────────────────────────── */
+type TabKey = 'detector' | 'engineer' | 'counterfactual' | 'report'
+
+/** Classify a free-text recommendation into a tone. */
 function RecommendationBadge({ text }: { text: string }) {
-    // Strip ALL non-printable-ASCII characters (includes every emoji variant)
     const clean = text.replace(/[^\x20-\x7E]/g, '').replace(/^\s*[-–—]\s*/, '').trim()
     const upper = clean.toUpperCase()
-    const isDanger = upper.includes('DANGER') || upper.includes('REMOVE') || upper.includes('HIGH BIAS')
-    const isWarn = !isDanger && (upper.includes('WARNING') || upper.includes('MODERATE') || upper.includes('CAUTION') || upper.includes('NEUTRAL'))
-    const isGood = !isDanger && !isWarn && (upper.includes('GOOD') || upper.includes('KEEP') || upper.includes('LOW BIAS') || upper.includes('SAFE'))
-    const cls = isDanger ? 'bg-red-100 text-red-700 border-red-200'
-        : isWarn ? 'bg-yellow-100 text-yellow-700 border-yellow-200'
-            : isGood ? 'bg-green-100 text-green-700 border-green-200'
-                : 'bg-blue-50 text-blue-700 border-blue-100'
-    const Icon = isDanger ? XCircle : isWarn ? AlertTriangle : isGood ? CheckCircle2 : Info
-    return (
-        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${cls}`}>
-            <Icon className="w-3 h-3 shrink-0" />{clean}
-        </span>
-    )
+    const danger = /DANGER|REMOVE|HIGH BIAS/.test(upper)
+    const warn = !danger && /WARNING|MODERATE|CAUTION|NEUTRAL/.test(upper)
+    const good = !danger && !warn && /GOOD|KEEP|LOW BIAS|SAFE/.test(upper)
+
+    const tone = danger ? 'error' : warn ? 'warning' : good ? 'success' : 'info'
+    const Icon = danger ? XCircle : warn ? AlertTriangle : good ? CheckCircle2 : Info
+
+    return <Badge tone={tone} icon={Icon}>{clean}</Badge>
 }
 
-/* ─── tiny helpers ──────────────────────────────────────────────── */
-function ScoreRing({ value, size = 80, color = '#6366f1' }: { value: number; size?: number; color?: string }) {
-    const r = size / 2 - 8
-    const circ = 2 * Math.PI * r
-    const pct = Math.max(0, Math.min(1, value))
-    return (
-        <svg width={size} height={size} className="rotate-[-90deg]">
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e5e7eb" strokeWidth={7} />
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={7}
-                strokeDasharray={circ} strokeDashoffset={circ * (1 - pct)} strokeLinecap="round"
-                style={{ transition: 'stroke-dashoffset 0.8s ease' }} />
-            <text x="50%" y="50%" dominantBaseline="middle" textAnchor="middle"
-                fill={color} fontSize={size * 0.2} fontWeight="bold"
-                style={{ transform: 'rotate(90deg)', transformOrigin: '50% 50%' }}>
-                {(pct * 100).toFixed(0)}%
-            </text>
-        </svg>
-    )
-}
-
+/** Bias magnitude bar — colour encodes severity, not just length. */
 function BiasBar({ value }: { value: number }) {
-    const pct = Math.min(100, value * 100)
-    const color = value > 0.3 ? '#ef4444' : value > 0.1 ? '#f59e0b' : '#22c55e'
+    const pct = Math.min(100, Math.abs(value) * 100)
+    const tone = Math.abs(value) > 0.3 ? 'bg-red-500'
+        : Math.abs(value) > 0.1 ? 'bg-amber-500' : 'bg-green-500'
     return (
-        <div className="w-full bg-gray-100 rounded-full h-2">
-            <div className="h-2 rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+        <div className="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
+            <div className={cn('h-full rounded-full transition-all duration-500', tone)} style={{ width: `${pct}%` }} />
         </div>
     )
 }
 
-function StatCard({ label, value, sub, color = 'blue' }: { label: string; value: string | number; sub?: string; color?: string }) {
-    const bg: Record<string, string> = {
-        blue: 'bg-black border-black', green: 'bg-green-50 border-green-100',
-        red: 'bg-red-50 border-red-100', yellow: 'bg-yellow-50 border-yellow-100',
-        purple: 'bg-black border-black', indigo: 'bg-black border-black',
-        gray: 'bg-gray-50 border-gray-100'
-    }
-    const txt: Record<string, string> = {
-        blue: 'text-white', green: 'text-green-700', red: 'text-red-700',
-        yellow: 'text-yellow-700', purple: 'text-white', indigo: 'text-white',
-        gray: 'text-gray-700'
-    }
-    return (
-        <div className={`p-4 rounded-xl border ${bg[color] || bg.blue}`}>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{label}</div>
-            <div className={`text-2xl font-black ${txt[color] || txt.blue}`}>{value}</div>
-            {sub && <div className="text-xs text-gray-400 mt-0.5">{sub}</div>}
-        </div>
-    )
-}
-
-/* ─── page ──────────────────────────────────────────────────────── */
 export default function FairnessPage() {
+    const router = useRouter()
+
     const [fileId, setFileId] = useState<string | null>(
-        () => (typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null)
+        () => (typeof window !== 'undefined' ? localStorage.getItem('currentFileId') : null),
     )
     const [targetColumn, setTargetColumn] = useState('')
     const [sensitiveAttr, setSensitiveAttr] = useState('')
@@ -91,558 +55,715 @@ export default function FairnessPage() {
     const [biasResult, setBiasResult] = useState<any>(null)
     const [activeLoading, setActiveLoading] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [activeTab, setActiveTab] = useState<'detector' | 'engineer' | 'counterfactual' | 'report'>('detector')
+    const [activeTab, setActiveTab] = useState<TabKey>('detector')
 
-    // Feature Analysis state
     const [analysisResult, setAnalysisResult] = useState<any>(null)
 
-    // Feature Selection state
     const [optimizationResult, setOptimizationResult] = useState<any>(null)
     const [maxBias, setMaxBias] = useState(0.3)
     const [minUtility, setMinUtility] = useState(0.1)
     const [expandedRejected, setExpandedRejected] = useState(false)
 
-    // Counterfactual state
     const [models, setModels] = useState<any[]>([])
     const [selectedModelId, setSelectedModelId] = useState('')
     const [sampleSize, setSampleSize] = useState(100)
     const [counterfactualResult, setCounterfactualResult] = useState<any>(null)
     const [showAllExamples, setShowAllExamples] = useState(false)
 
-    // Report state
     const [reportData, setReportData] = useState<any>(null)
 
     useEffect(() => {
-        if (fileId) {
-            dataAPI.getColumns(fileId).then((data: any) => {
-                setColumns(data.columns.map((c: any) => c.name))
-            }).catch(() => {})
-        }
+        if (!fileId) return
+        dataAPI.getColumns(fileId)
+            .then((data: any) => setColumns((data.columns || []).map((c: any) => c.name)))
+            .catch(() => setColumns([]))
     }, [fileId])
 
     useEffect(() => {
-        modelAPI.listModels().then((list: any[]) => setModels(list || [])).catch(() => {})
+        modelAPI.listModels().then((list: any[]) => setModels(list || [])).catch(() => setModels([]))
     }, [])
 
     const run = async (key: string, fn: () => Promise<void>) => {
         setActiveLoading(key)
         setError(null)
-        try { await fn() } catch (err: any) {
-            setError(err.response?.data?.detail || err.message || `${key} failed`)
-        } finally { setActiveLoading(null) }
+        try {
+            await fn()
+        } catch (err: any) {
+            setError(err.response?.data?.detail || err.message || 'That step failed.')
+        } finally {
+            setActiveLoading(null)
+        }
     }
 
     const handleDetectBias = () => run('bias', async () => {
         if (!fileId || !targetColumn) return
-        const result = await fairnessAPI.detectBias(fileId, targetColumn)
-        setBiasResult(result)
+        setBiasResult(await fairnessAPI.detectBias(fileId, targetColumn))
     })
 
     const handleAnalyzeFeatures = () => run('analyze', async () => {
         if (!fileId || !targetColumn || !sensitiveAttr) return
-        const res = await fairnessAPI.analyzeFeatures({ file_id: fileId, target_column: targetColumn, sensitive_attribute: sensitiveAttr })
-        setAnalysisResult(res)
+        setAnalysisResult(await fairnessAPI.analyzeFeatures({
+            file_id: fileId, target_column: targetColumn, sensitive_attribute: sensitiveAttr,
+        }))
     })
 
     const handleOptimize = () => run('optimize', async () => {
         if (!fileId || !targetColumn || !sensitiveAttr) return
-        const res = await fairnessAPI.selectFairFeatures({ file_id: fileId, target_column: targetColumn, sensitive_attribute: sensitiveAttr, max_bias_threshold: maxBias, min_utility_threshold: minUtility })
-        setOptimizationResult(res)
+        setOptimizationResult(await fairnessAPI.selectFairFeatures({
+            file_id: fileId, target_column: targetColumn, sensitive_attribute: sensitiveAttr,
+            max_bias_threshold: maxBias, min_utility_threshold: minUtility,
+        }))
     })
 
     const handleCounterfactual = () => run('counterfactual', async () => {
         if (!fileId || !selectedModelId || !sensitiveAttr) return
-        const res = await fairnessAPI.checkCounterfactual({ model_id: selectedModelId, file_id: fileId, sensitive_attribute: sensitiveAttr, sample_size: sampleSize })
-        setCounterfactualResult(res)
+        setCounterfactualResult(await fairnessAPI.checkCounterfactual({
+            model_id: selectedModelId, file_id: fileId,
+            sensitive_attribute: sensitiveAttr, sample_size: sampleSize,
+        }))
     })
 
     const handleGenerateReport = () => run('report', async () => {
         if (!fileId || !targetColumn || !sensitiveAttr) return
-        const res = await fairnessAPI.getReport(fileId, targetColumn, sensitiveAttr)
-        setReportData(res)
+        setReportData(await fairnessAPI.getReport(fileId, targetColumn, sensitiveAttr))
     })
 
-    const loading = activeLoading !== null
+    /** The old "Download PDF" button did nothing; export the real report text. */
+    const downloadReport = () => {
+        if (!reportData?.report) return
+        const blob = new Blob([reportData.report], { type: 'text/markdown' })
+        const url = URL.createObjectURL(blob)
+        try {
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `fairness_report_${fileId}.md`
+            a.click()
+        } finally {
+            URL.revokeObjectURL(url)
+        }
+    }
 
-    const TABS = [
-        { key: 'detector' as const, label: 'Bias Detector', icon: BarChart3 },
-        { key: 'engineer' as const, label: 'Feature Engineering', icon: Fingerprint },
-        { key: 'counterfactual' as const, label: 'Counterfactual', icon: ShieldCheck },
-        { key: 'report' as const, label: 'Audit Report', icon: FileText },
-    ]
+    const loading = activeLoading !== null
+    const configured = Boolean(fileId && targetColumn && sensitiveAttr)
+    const violationRate = counterfactualResult?.violation_rate ?? 0
+    const cfPass = violationRate < 0.1
 
     return (
-        <div className="container-custom py-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-                <div>
-                    <h1 className="text-3xl font-black text-black italic">Fairness Engineering</h1>
-                    <p className="text-gray-500 font-medium max-w-2xl">
-                        Detect, debias, and audit your machine learning pipelines for algorithmic fairness.
-                    </p>
-                </div>
-                <div className="w-full md:w-64">
+        <div>
+            <PageHeader
+                icon={Scale}
+                eyebrow="Step 7"
+                title="Fairness"
+                description="Detect bias, measure which features amplify it, and test whether the model's decisions actually depend on a protected attribute."
+            />
+
+            <Card className="mb-5" padded={false}>
+                <div className="p-5">
                     <DatasetSelector onSelect={setFileId} currentFileId={fileId || undefined} />
                 </div>
-            </div>
+            </Card>
 
             {!fileId ? (
-                <div className="py-24 mt-8 text-center border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center">
-                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Scale className="w-8 h-8 text-gray-300" />
-                    </div>
-                    <h3 className="text-xl font-black text-black mb-2">No Dataset Selected</h3>
-                    <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">
-                        Upload a dataset to detect demographic bias, analyze sensitive features, and build Pareto-optimal fair models.
-                    </p>
-                    <a href="/upload" className="btn-primary inline-flex items-center gap-2">
-                        Go to Data Upload
-                    </a>
-                </div>
+                <Card>
+                    <EmptyState
+                        icon={Scale}
+                        title="No dataset selected"
+                        description="Upload a dataset to detect demographic bias and build a fairness-optimised feature set."
+                        action={<Button icon={ArrowRight} onClick={() => router.push('/upload')}>Go to upload</Button>}
+                    />
+                </Card>
             ) : (
                 <>
-
-            {error && (
-                <div className="flex items-start gap-3 p-4 mb-2 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm font-medium">
-                    <AlertCircle className="w-5 h-5 mt-0.5 shrink-0 text-red-500" />
-                    <span>{error}</span>
-                    <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600 font-bold">✕</button>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                {/* Controls Panel */}
-                <div className="lg:col-span-1 space-y-6">
-                    <div className="card-custom p-6 sticky top-8">
-                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                            <Wand2 className="w-5 h-5 text-black" />
-                            Configuration
-                        </h3>
-
-                        <div className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">Target Column</label>
-                                <select
-                                    className="input-custom w-full"
-                                    value={targetColumn}
-                                    onChange={(e) => setTargetColumn(e.target.value)}
+                    {error && (
+                        <Alert tone="error" className="mb-5">
+                            <span className="flex items-start gap-3">
+                                <span className="flex-1">{error}</span>
+                                <button
+                                    onClick={() => setError(null)}
+                                    className="shrink-0 font-bold opacity-60 hover:opacity-100"
+                                    aria-label="Dismiss"
                                 >
-                                    <option value="">Select Target...</option>
-                                    {columns.map(col => <option key={col} value={col}>{col}</option>)}
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">Sensitive Attribute</label>
-                                <select
-                                    className="input-custom w-full"
-                                    value={sensitiveAttr}
-                                    onChange={(e) => setSensitiveAttr(e.target.value)}
-                                >
-                                    <option value="">Select Sensitive...</option>
-                                    {columns.map(col => <option key={col} value={col}>{col}</option>)}
-                                </select>
-                            </div>
-
-                            <button
-                                onClick={handleDetectBias}
-                                disabled={!fileId || !targetColumn || loading}
-                                className="btn-primary w-full py-3 flex items-center justify-center gap-2 group"
-                            >
-                                {activeLoading === 'bias' ? <Loader2 className="w-5 h-5 animate-spin" /> : <BarChart3 className="w-5 h-5 group-hover:scale-110 transition-transform" />}
-                                Run Quick Bias Check
-                            </button>
-                            {biasResult && (
-                                <div className={`p-3 rounded-xl border text-xs font-semibold ${biasResult.severity === 'HIGH' ? 'bg-red-50 border-red-200 text-red-700' : biasResult.severity === 'MODERATE' ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
-                                    <div className="flex justify-between mb-1"><span>Severity</span><span className="font-black">{biasResult.severity}</span></div>
-                                    <div className="flex justify-between"><span>Ratio</span><span className="font-black">{biasResult.ratio?.toFixed(2)}x</span></div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Workspace */}
-                <div className="lg:col-span-3 space-y-8">
-                    {/* Tabs */}
-                    <div className="flex flex-wrap gap-2 p-1 bg-gray-100/50 rounded-xl w-fit">
-                        {TABS.map(({ key, label, icon: Icon }) => (
-                            <button key={key} onClick={() => setActiveTab(key)}
-                                className={`flex items-center gap-2 px-5 py-2 rounded-lg font-bold transition-all text-sm ${activeTab === key ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                                <Icon className="w-4 h-4" />{label}
-                            </button>
-                        ))}
-                    </div>
-
-                    {activeTab === 'detector' && (
-                        <div className="space-y-6">
-                            {biasResult ? (
-                                <div className="card-custom p-8 border-l-4 border-l-black animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                    <div className="flex items-center justify-between mb-8">
-                                        <h2 className="text-2xl font-bold flex items-center gap-3">
-                                            <BarChart3 className="w-7 h-7 text-black" />
-                                            Class Imbalance Analysis
-                                        </h2>
-                                        <span className="px-3 py-1 bg-gray-100 text-black rounded-full text-sm font-bold border border-gray-200">
-                                            Calculated Successfully
-                                        </span>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {Object.entries(biasResult.distribution || {}).map(([label, percentage]: [string, any]) => (
-                                            <div key={label} className="p-6 bg-gray-50 rounded-2xl border border-gray-100 transition-all hover:shadow-md">
-                                                <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Class Label</div>
-                                                <div className="text-2xl font-black mb-2">{label}</div>
-                                                <div className="flex items-end gap-2">
-                                                    <span className="text-3xl font-bold text-black">{Number(percentage).toFixed(1)}%</span>
-                                                    <span className="text-gray-500 text-sm mb-1 font-medium">distribution</span>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    <div className="mt-10 p-6 bg-yellow-50 rounded-2xl border border-yellow-100 flex items-start gap-4">
-                                        <div className="p-2 bg-yellow-200 rounded-lg text-yellow-800">
-                                            <AlertCircle className="w-6 h-6" />
-                                        </div>
-                                        <div>
-                                            <h4 className="font-bold text-yellow-900 mb-1">Intelligence Insight</h4>
-                                            <p className="text-yellow-800 text-sm font-medium">
-                                                {biasResult.is_imbalanced
-                                                    ? `Severe class imbalance detected (Ratio: ${biasResult.ratio.toFixed(1)}). Consider oversampling the minority class.`
-                                                    : `Class distribution is relatively balanced (Ratio: ${biasResult.ratio.toFixed(1)}). No immediate action required.`}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="card-custom p-16 text-center border-2 border-dashed border-gray-200 bg-gray-50/50">
-                                    <Scale className="w-16 h-16 text-gray-300 mx-auto mb-6" />
-                                    <h2 className="text-2xl font-extrabold text-gray-700 mb-2">Ready for Fairness Check</h2>
-                                    <p className="text-gray-500 font-medium max-w-sm mx-auto">
-                                        Select a dataset and target variable to begin identifying potential biases in your sampling distribution.
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                                    ✕
+                                </button>
+                            </span>
+                        </Alert>
                     )}
 
-                    {activeTab === 'engineer' && (
-                        <div className="space-y-8 animate-in fade-in">
-                            <div className="card-custom p-8">
-                                <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                                    <Fingerprint className="text-black" /> Feature Fairness Analysis
-                                </h2>
-                                <p className="text-gray-500 mb-6">Analyze individual features for bias amplification relative to the sensitive attribute.</p>
+                    <div className="grid lg:grid-cols-4 gap-5 items-start">
+                        {/* ── Configuration ──────────────────────────── */}
+                        <div className="lg:col-span-1">
+                            <Card className="lg:sticky lg:top-20">
+                                <CardHeader icon={Wand2} title="Configuration" subtitle="Applies to every tab" />
 
-                                <button
-                                    onClick={handleAnalyzeFeatures}
-                                    disabled={loading || !fileId || !targetColumn || !sensitiveAttr}
-                                    className="btn-secondary mb-6"
-                                >
-                                    {loading ? 'Analyzing...' : 'Analyze All Features'}
-                                </button>
+                                <div className="space-y-4">
+                                    <Field label="Target column" hint="What the model predicts" required>
+                                        <Select value={targetColumn} onChange={(e) => setTargetColumn(e.target.value)}>
+                                            <option value="">Select…</option>
+                                            {columns.map((col) => <option key={col} value={col}>{col}</option>)}
+                                        </Select>
+                                    </Field>
 
-                                {analysisResult && (
-                                    <div className="space-y-3">
-                                        <p className="text-xs text-gray-400">{analysisResult.total_analyzed} features analysed — {analysisResult.high_bias_features?.length ?? 0} high-bias</p>
-                                        {analysisResult.features.map((f: any) => (
-                                            <div key={f.feature} className="p-4 border rounded-xl space-y-2">
-                                                <div className="flex items-start justify-between gap-4">
-                                                    <div>
-                                                        <div className="font-bold text-sm">{f.feature}</div>
-                                                        <div className="text-xs text-gray-400 mt-0.5">Target corr: {f.correlation_with_target?.toFixed(3) ?? 'N/A'} · Sensitive corr: {f.correlation_with_sensitive?.toFixed(3) ?? 'N/A'}</div>
-                                                    </div>
-                                                    <div className="flex items-center gap-3 shrink-0">
-                                                        <ScoreRing value={f.fairness_score ?? 0} size={48} />
-                                                        <RecommendationBadge text={f.recommendation ?? 'keep'} />
-                                                    </div>
-                                                </div>
-                                                <BiasBar value={Math.abs(f.bias_amplification ?? 0)} />
+                                    <Field
+                                        label="Protected attribute"
+                                        hint="e.g. sex, race, age band"
+                                        required
+                                    >
+                                        <Select value={sensitiveAttr} onChange={(e) => setSensitiveAttr(e.target.value)}>
+                                            <option value="">Select…</option>
+                                            {columns.map((col) => <option key={col} value={col}>{col}</option>)}
+                                        </Select>
+                                    </Field>
+
+                                    <Button
+                                        fullWidth
+                                        icon={BarChart3}
+                                        onClick={handleDetectBias}
+                                        loading={activeLoading === 'bias'}
+                                        disabled={!targetColumn || loading}
+                                    >
+                                        Quick bias check
+                                    </Button>
+
+                                    {biasResult && (
+                                        <div className={cn(
+                                            'p-3.5 rounded-xl border text-[12.5px]',
+                                            biasResult.severity === 'HIGH'
+                                                ? 'bg-red-50 border-red-200'
+                                                : biasResult.severity === 'MODERATE'
+                                                    ? 'bg-amber-50 border-amber-200'
+                                                    : 'bg-green-50 border-green-200',
+                                        )}>
+                                            <div className="flex justify-between mb-1">
+                                                <span className="text-gray-500">Severity</span>
+                                                <span className="font-bold text-gray-900">{biasResult.severity}</span>
                                             </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="card-custom p-8 border-t-4 border-t-black">
-                                <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                                    <Scale className="text-black" /> Pareto Optimization
-                                </h2>
-                                <p className="text-gray-500 mb-6">Automatically select a subset of features that balances model utility (accuracy) and fairness.</p>
-
-                                <div className="grid grid-cols-2 gap-8 mb-8">
-                                    <div className="space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <label className="text-sm font-bold text-gray-700">Max Bias Threshold</label>
-                                            <span className="px-2.5 py-0.5 bg-black text-white text-xs font-black rounded-full tabular-nums">{maxBias.toFixed(2)}</span>
-                                        </div>
-                                        <div className="relative pt-1">
-                                            <input
-                                                type="range" min="0" max="1" step="0.05"
-                                                value={maxBias}
-                                                onChange={(e) => setMaxBias(parseFloat(e.target.value))}
-                                                className="range-custom"
-                                                style={{ backgroundImage: `linear-gradient(to right, #111827 0%, #111827 ${maxBias * 100}%, #e5e7eb ${maxBias * 100}%, #e5e7eb 100%)`, backgroundSize: '100% 6px', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' }}
-                                            />
-                                            <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-1.5">
-                                                <span>0</span><span>0.5</span><span>1</span>
+                                            <div className="flex justify-between">
+                                                <span className="text-gray-500">Class ratio</span>
+                                                <span className="font-bold text-gray-900 tabular">
+                                                    {biasResult.ratio?.toFixed(2)}×
+                                                </span>
                                             </div>
                                         </div>
-                                    </div>
-                                    <div className="space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <label className="text-sm font-bold text-gray-700">Min Utility Threshold</label>
-                                            <span className="px-2.5 py-0.5 bg-black text-white text-xs font-black rounded-full tabular-nums">{minUtility.toFixed(2)}</span>
-                                        </div>
-                                        <div className="relative pt-1">
-                                            <input
-                                                type="range" min="0" max="1" step="0.05"
-                                                value={minUtility}
-                                                onChange={(e) => setMinUtility(parseFloat(e.target.value))}
-                                                className="range-custom"
-                                                style={{ backgroundImage: `linear-gradient(to right, #111827 0%, #111827 ${minUtility * 100}%, #e5e7eb ${minUtility * 100}%, #e5e7eb 100%)`, backgroundSize: '100% 6px', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' }}
-                                            />
-                                            <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-1.5">
-                                                <span>0</span><span>0.5</span><span>1</span>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
+                            </Card>
+                        </div>
 
-                                <button
-                                    onClick={handleOptimize}
-                                    disabled={loading || !fileId}
-                                    className="btn-primary px-8 py-3"
-                                >
-                                    {loading ? <Loader2 className="animate-spin" /> : 'Optimize Feature Set'}
-                                </button>
-                            </div>
-                            {optimizationResult && (
-                                <div className="card-custom p-6 border-t-4 border-t-green-500">
-                                    <h4 className="font-bold text-green-900 mb-4 flex items-center gap-2">
-                                        <CheckCircle2 className="w-5 h-5 text-green-600" /> Optimization Complete
-                                    </h4>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                                        <StatCard label="Total Analysed" value={optimizationResult.summary?.total_analyzed ?? '—'} color="blue" />
-                                        <StatCard label="Selected" value={optimizationResult.summary?.selected ?? optimizationResult.selected_features?.length ?? '—'} color="green" />
-                                        <StatCard label="Rejected" value={optimizationResult.summary?.rejected ?? optimizationResult.rejected_features?.length ?? '—'} color="red" />
-                                        <StatCard label="Avg Bias Reduction" value={`${((optimizationResult.summary?.average_bias_reduction ?? 0) * 100).toFixed(1)}%`} color="purple" />
-                                    </div>
-                                    <div className="mb-4">
-                                        <p className="text-sm font-bold mb-2">Selected Features</p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {optimizationResult.selected_features?.map((f: string) => (
-                                                <span key={f} className="px-2 py-1 bg-green-50 rounded border border-green-200 text-xs font-mono text-green-800">{f}</span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    {optimizationResult.rejected_features?.length > 0 && (
-                                        <div className="mb-4">
-                                            <button className="text-sm font-bold text-red-700 flex items-center gap-1 mb-2" onClick={() => setExpandedRejected(v => !v)}>
-                                                <AlertCircle className="w-4 h-4" />
-                                                {expandedRejected ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                                                Rejected Features ({optimizationResult.rejected_features.length})
-                                            </button>
-                                            {expandedRejected && (
-                                                <div className="space-y-1">
-                                                    {optimizationResult.rejected_features.map((r: any) => (
-                                                        <div key={r.feature} className="flex justify-between text-xs px-3 py-2 bg-red-50 border border-red-100 rounded-lg">
-                                                            <span className="font-mono font-bold text-red-800">{r.feature}</span>
-                                                            <span className="text-red-600">{r.reason}</span>
+                        {/* ── Workspace ──────────────────────────────── */}
+                        <div className="lg:col-span-3 space-y-5">
+                            <Tabs
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                tabs={[
+                                    { id: 'detector', label: 'Bias detector', icon: BarChart3 },
+                                    { id: 'engineer', label: 'Feature engineering', icon: Fingerprint },
+                                    { id: 'counterfactual', label: 'Counterfactual', icon: ShieldCheck },
+                                    { id: 'report', label: 'Report', icon: FileText },
+                                ]}
+                            />
+
+                            {/* ── Detector ─────────────────────────── */}
+                            {activeTab === 'detector' && (
+                                <div className="fade-in">
+                                    {biasResult ? (
+                                        <Card>
+                                            <CardHeader
+                                                icon={BarChart3}
+                                                title="Class balance"
+                                                subtitle={`Target column: ${targetColumn}`}
+                                                action={
+                                                    <Badge tone={biasResult.is_imbalanced ? 'warning' : 'success'}>
+                                                        {biasResult.is_imbalanced ? 'Imbalanced' : 'Balanced'}
+                                                    </Badge>
+                                                }
+                                            />
+
+                                            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                {Object.entries(biasResult.distribution || {}).map(([label, pct]: [string, any]) => (
+                                                    <Stat
+                                                        key={label}
+                                                        label={label || '(blank)'}
+                                                        value={Number(pct).toFixed(1)}
+                                                        unit="%"
+                                                        hint="of all rows"
+                                                        tone={Number(pct) < 10 ? 'warning' : 'brand'}
+                                                    />
+                                                ))}
+                                            </div>
+
+                                            <Alert
+                                                tone={biasResult.is_imbalanced ? 'warning' : 'success'}
+                                                className="mt-5"
+                                                title={biasResult.is_imbalanced ? 'Class imbalance detected' : 'Distribution looks reasonable'}
+                                            >
+                                                {biasResult.is_imbalanced
+                                                    ? `The majority class outweighs the minority by ${biasResult.ratio?.toFixed(1)}×. Consider resampling or class weights — an imbalanced target inflates accuracy while hiding poor minority-class performance.`
+                                                    : `Class ratio is ${biasResult.ratio?.toFixed(1)}×. No resampling needed.`}
+                                            </Alert>
+                                        </Card>
+                                    ) : (
+                                        <Card>
+                                            <EmptyState
+                                                icon={Scale}
+                                                title="Run a bias check"
+                                                description="Pick a target column on the left, then run the quick bias check to see the class distribution."
+                                            />
+                                        </Card>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* ── Feature engineering ──────────────── */}
+                            {activeTab === 'engineer' && (
+                                <div className="space-y-5 fade-in">
+                                    <Card>
+                                        <CardHeader
+                                            icon={Fingerprint}
+                                            title="Feature fairness"
+                                            subtitle="How much each feature amplifies bias relative to the protected attribute"
+                                        />
+
+                                        <Button
+                                            variant="secondary"
+                                            onClick={handleAnalyzeFeatures}
+                                            loading={activeLoading === 'analyze'}
+                                            disabled={!configured || loading}
+                                        >
+                                            Analyse all features
+                                        </Button>
+
+                                        {!configured && (
+                                            <p className="text-[12.5px] text-gray-400 mt-2">
+                                                Select a target column and a protected attribute first.
+                                            </p>
+                                        )}
+
+                                        {analysisResult && (
+                                            <div className="mt-5 space-y-2.5">
+                                                <p className="text-[12.5px] text-gray-400">
+                                                    {analysisResult.total_analyzed} features analysed ·{' '}
+                                                    <strong className="text-gray-700">
+                                                        {analysisResult.high_bias_features?.length ?? 0}
+                                                    </strong>{' '}
+                                                    flagged as high bias
+                                                </p>
+                                                {analysisResult.features.map((f: any) => (
+                                                    <div key={f.feature} className="p-4 rounded-xl border border-gray-200 bg-gray-100/40">
+                                                        <div className="flex items-start justify-between gap-4 mb-2.5">
+                                                            <div className="min-w-0">
+                                                                <p className="text-[13.5px] font-bold text-gray-900 truncate">
+                                                                    {f.feature}
+                                                                </p>
+                                                                <p className="text-[11.5px] text-gray-400 mt-0.5 tabular">
+                                                                    target corr {f.correlation_with_target?.toFixed(3) ?? 'n/a'}
+                                                                    {' · '}
+                                                                    protected corr {f.correlation_with_sensitive?.toFixed(3) ?? 'n/a'}
+                                                                </p>
+                                                            </div>
+                                                            <div className="flex items-center gap-3 shrink-0">
+                                                                <ScoreRing
+                                                                    score={(f.fairness_score ?? 0) * 100}
+                                                                    size={52}
+                                                                    strokeWidth={6}
+                                                                />
+                                                                <RecommendationBadge text={f.recommendation ?? 'keep'} />
+                                                            </div>
                                                         </div>
+                                                        <BiasBar value={f.bias_amplification ?? 0} />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </Card>
+
+                                    <Card>
+                                        <CardHeader
+                                            icon={Scale}
+                                            title="Pareto optimisation"
+                                            subtitle="Selects the feature subset that trades utility against fairness"
+                                        />
+
+                                        <div className="grid sm:grid-cols-2 gap-6 mb-5">
+                                            <Slider
+                                                label="Max bias"
+                                                value={maxBias}
+                                                onChange={setMaxBias}
+                                                format={(v) => v.toFixed(2)}
+                                                ticks={['0', '0.5', '1']}
+                                                hint="Features above this are rejected"
+                                            />
+                                            <Slider
+                                                label="Min utility"
+                                                value={minUtility}
+                                                onChange={setMinUtility}
+                                                format={(v) => v.toFixed(2)}
+                                                ticks={['0', '0.5', '1']}
+                                                hint="Features below this are rejected"
+                                            />
+                                        </div>
+
+                                        <Button
+                                            onClick={handleOptimize}
+                                            loading={activeLoading === 'optimize'}
+                                            disabled={!configured || loading}
+                                        >
+                                            Optimise feature set
+                                        </Button>
+                                    </Card>
+
+                                    {optimizationResult && (
+                                        <Card className="scale-in">
+                                            <CardHeader
+                                                icon={CheckCircle2}
+                                                title="Optimisation complete"
+                                                subtitle="Retrain on the selected features to apply this"
+                                            />
+
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                                                <Stat label="Analysed" value={optimizationResult.summary?.total_analyzed ?? '—'} tone="brand" />
+                                                <Stat
+                                                    label="Selected"
+                                                    value={optimizationResult.summary?.selected ?? optimizationResult.selected_features?.length ?? '—'}
+                                                    tone="success"
+                                                />
+                                                <Stat
+                                                    label="Rejected"
+                                                    value={optimizationResult.summary?.rejected ?? optimizationResult.rejected_features?.length ?? '—'}
+                                                    tone="error"
+                                                />
+                                                <Stat
+                                                    label="Avg bias cut"
+                                                    value={((optimizationResult.summary?.average_bias_reduction ?? 0) * 100).toFixed(1)}
+                                                    unit="%"
+                                                    tone="neutral"
+                                                />
+                                            </div>
+
+                                            <div className="mb-5">
+                                                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-2">
+                                                    Keep these features
+                                                </p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {optimizationResult.selected_features?.map((f: string) => (
+                                                        <span
+                                                            key={f}
+                                                            className="px-2.5 py-1 rounded-full bg-green-50 border border-green-200 font-mono text-[11.5px] text-green-700"
+                                                        >
+                                                            {f}
+                                                        </span>
                                                     ))}
                                                 </div>
+                                            </div>
+
+                                            {optimizationResult.rejected_features?.length > 0 && (
+                                                <div className="mb-5">
+                                                    <button
+                                                        onClick={() => setExpandedRejected((v) => !v)}
+                                                        className="flex items-center gap-1.5 text-[12.5px] font-semibold text-red-600 hover:text-red-700 transition-colors mb-2"
+                                                    >
+                                                        {expandedRejected
+                                                            ? <ChevronDown size={14} strokeWidth={2.5} />
+                                                            : <ChevronRight size={14} strokeWidth={2.5} />}
+                                                        {optimizationResult.rejected_features.length} rejected
+                                                    </button>
+                                                    {expandedRejected && (
+                                                        <div className="space-y-1.5">
+                                                            {optimizationResult.rejected_features.map((r: any) => (
+                                                                <div
+                                                                    key={r.feature}
+                                                                    className="flex justify-between gap-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[12px]"
+                                                                >
+                                                                    <span className="font-mono font-semibold text-gray-900 truncate">
+                                                                        {r.feature}
+                                                                    </span>
+                                                                    <span className="text-red-700 shrink-0">{r.reason}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {optimizationResult.pareto_frontier?.length > 0 && (
+                                                <div>
+                                                    <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-2">
+                                                        Pareto frontier
+                                                    </p>
+                                                    <div className="space-y-1.5">
+                                                        {optimizationResult.pareto_frontier.map((p: any) => (
+                                                            <div key={p.feature} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-100/60 border border-gray-200">
+                                                                <span className="w-32 shrink-0 font-mono text-[11.5px] font-semibold text-gray-700 truncate">
+                                                                    {p.feature}
+                                                                </span>
+                                                                <div className="flex-1"><BiasBar value={p.bias} /></div>
+                                                                <span className="shrink-0 text-[11.5px] text-gray-400 tabular">
+                                                                    utility {p.utility?.toFixed(3)}
+                                                                </span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </Card>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* ── Counterfactual ───────────────────── */}
+                            {activeTab === 'counterfactual' && (
+                                <div className="space-y-5 fade-in">
+                                    <Card>
+                                        <CardHeader
+                                            icon={ShieldCheck}
+                                            title="Counterfactual fairness"
+                                            subtitle="Flips the protected attribute and checks whether the prediction changes. It should not."
+                                        />
+
+                                        <div className="grid sm:grid-cols-2 gap-5 mb-5">
+                                            <Field label="Model" required>
+                                                <Select
+                                                    value={selectedModelId}
+                                                    onChange={(e) => setSelectedModelId(e.target.value)}
+                                                >
+                                                    <option value="">Select a model…</option>
+                                                    {models.map((m: any) => (
+                                                        <option key={m.model_id} value={m.model_id}>
+                                                            {m.model_type} — {m.model_id.slice(0, 8)}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                            </Field>
+
+                                            <Slider
+                                                label="Sample size"
+                                                value={sampleSize}
+                                                onChange={(v) => setSampleSize(Math.round(v))}
+                                                min={10}
+                                                max={500}
+                                                step={10}
+                                                format={(v) => `${v} rows`}
+                                                ticks={['10', '500']}
+                                            />
+                                        </div>
+
+                                        <Button
+                                            onClick={handleCounterfactual}
+                                            loading={activeLoading === 'counterfactual'}
+                                            disabled={!selectedModelId || !sensitiveAttr || loading}
+                                        >
+                                            Run counterfactual check
+                                        </Button>
+                                    </Card>
+
+                                    {counterfactualResult && (
+                                        <div className="space-y-5 scale-in">
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                                <Stat label="Samples tested" value={counterfactualResult.total_tested} tone="brand" />
+                                                <Stat label="Violations" value={counterfactualResult.fairness_violations} tone="error" />
+                                                <Stat
+                                                    label="Violation rate"
+                                                    value={(violationRate * 100).toFixed(1)} unit="%"
+                                                    tone={cfPass ? 'success' : 'error'}
+                                                />
+                                                <Stat
+                                                    label="Fairness rate"
+                                                    value={((1 - violationRate) * 100).toFixed(1)} unit="%"
+                                                    tone={cfPass ? 'success' : 'warning'}
+                                                />
+                                            </div>
+
+                                            <Alert tone={cfPass ? 'success' : 'error'}>
+                                                {counterfactualResult.interpretation}
+                                            </Alert>
+
+                                            {counterfactualResult.examples?.length > 0 && (
+                                                <Card padded={false}>
+                                                    <div className="px-6 pt-5 pb-4">
+                                                        <CardHeader
+                                                            className="mb-0"
+                                                            icon={AlertCircle}
+                                                            title="Violation examples"
+                                                            subtitle="Cases where flipping the protected attribute flipped the decision"
+                                                            action={
+                                                                counterfactualResult.examples.length > 5 && (
+                                                                    <button
+                                                                        onClick={() => setShowAllExamples((v) => !v)}
+                                                                        className="text-[13px] font-semibold text-brand-600 hover:text-brand-700"
+                                                                    >
+                                                                        {showAllExamples
+                                                                            ? 'Show fewer'
+                                                                            : `Show all ${counterfactualResult.examples.length}`}
+                                                                    </button>
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <TableWrap className="rounded-none border-x-0 border-b-0">
+                                                        <thead>
+                                                            <tr>
+                                                                <Th>Row</Th>
+                                                                <Th>Original</Th>
+                                                                <Th>Counterfactual</Th>
+                                                                <Th>Attribute flip</Th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {(showAllExamples
+                                                                ? counterfactualResult.examples
+                                                                : counterfactualResult.examples.slice(0, 5)
+                                                            ).map((ex: any, i: number) => (
+                                                                <tr key={i} className="hover:bg-gray-100/50 transition-colors">
+                                                                    <Td mono>{ex.index}</Td>
+                                                                    <Td className="font-semibold text-gray-900">
+                                                                        {String(ex.original_prediction)}
+                                                                    </Td>
+                                                                    <Td className="font-semibold text-red-600">
+                                                                        {String(ex.counterfactual_prediction)}
+                                                                    </Td>
+                                                                    <Td>
+                                                                        <span className="inline-flex items-center gap-1.5 font-mono text-[12px]">
+                                                                            {String(ex.original_sensitive_value)}
+                                                                            <ArrowRight size={12} className="text-gray-400" />
+                                                                            {String(ex.counterfactual_sensitive_value)}
+                                                                        </span>
+                                                                    </Td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </TableWrap>
+                                                </Card>
                                             )}
                                         </div>
                                     )}
-                                    {optimizationResult.pareto_frontier?.length > 0 && (
-                                        <div>
-                                            <p className="text-sm font-bold mb-2">Pareto Frontier</p>
-                                            <div className="space-y-1">
-                                                {optimizationResult.pareto_frontier.map((p: any) => (
-                                                    <div key={p.feature} className="flex items-center gap-3 text-xs px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg">
-                                                        <span className="font-mono font-bold w-32 shrink-0">{p.feature}</span>
-                                                        <div className="flex-1"><BiasBar value={p.bias} /></div>
-                                                        <span className="text-gray-500 shrink-0">utility {p.utility?.toFixed(3)}</span>
+                                </div>
+                            )}
+
+                            {/* ── Report ───────────────────────────── */}
+                            {activeTab === 'report' && (
+                                <div className="space-y-5 fade-in">
+                                    {!reportData ? (
+                                        <Card>
+                                            <EmptyState
+                                                icon={FileText}
+                                                title="Fairness audit report"
+                                                description="Generates a full written report across every feature, plus the Pareto frontier — suitable for a compliance pack."
+                                                action={
+                                                    <Button
+                                                        icon={FileText}
+                                                        onClick={handleGenerateReport}
+                                                        loading={activeLoading === 'report'}
+                                                        disabled={!configured || loading}
+                                                    >
+                                                        Generate report
+                                                    </Button>
+                                                }
+                                            />
+                                            {!configured && (
+                                                <p className="text-[12.5px] text-gray-400 text-center -mt-8">
+                                                    Select a target column and a protected attribute first.
+                                                </p>
+                                            )}
+                                        </Card>
+                                    ) : (
+                                        <Card>
+                                            <CardHeader
+                                                icon={FileText}
+                                                title="Fairness audit report"
+                                                subtitle={`${targetColumn} vs ${sensitiveAttr}`}
+                                                action={
+                                                    <Button
+                                                        variant="secondary" size="sm" icon={Download}
+                                                        onClick={downloadReport}
+                                                    >
+                                                        Download
+                                                    </Button>
+                                                }
+                                            />
+
+                                            <pre className="p-5 rounded-xl bg-gray-100/60 border border-gray-200 font-mono text-[12px] leading-relaxed whitespace-pre-wrap overflow-x-auto text-gray-600">
+                                                {reportData.report}
+                                            </pre>
+
+                                            {reportData.feature_scores && (
+                                                <div className="mt-6">
+                                                    <h3 className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-3">
+                                                        Per-feature scores
+                                                    </h3>
+                                                    <TableWrap>
+                                                        <thead>
+                                                            <tr>
+                                                                <Th>Feature</Th>
+                                                                <Th align="right">Fairness</Th>
+                                                                <Th align="right">Bias amp.</Th>
+                                                                <Th align="right">Utility</Th>
+                                                                <Th align="center">Recommendation</Th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {Object.entries(reportData.feature_scores)
+                                                                .sort(([, a]: any, [, b]: any) =>
+                                                                    (a.fairness_score ?? 0) - (b.fairness_score ?? 0))
+                                                                .map(([feature, score]: [string, any]) => (
+                                                                    <tr key={feature} className="hover:bg-gray-100/50 transition-colors">
+                                                                        <Td mono className="font-semibold text-gray-900">{feature}</Td>
+                                                                        <Td align="right" mono>
+                                                                            {score.fairness_score?.toFixed(3) ?? '—'}
+                                                                        </Td>
+                                                                        <Td align="right" mono className="text-red-600">
+                                                                            {score.bias_amplification?.toFixed(3) ?? '—'}
+                                                                        </Td>
+                                                                        <Td align="right" mono>
+                                                                            {score.correlation_with_target?.toFixed(3) ?? '—'}
+                                                                        </Td>
+                                                                        <Td align="center">
+                                                                            <RecommendationBadge text={score.recommendation ?? 'keep'} />
+                                                                        </Td>
+                                                                    </tr>
+                                                                ))}
+                                                        </tbody>
+                                                    </TableWrap>
+                                                </div>
+                                            )}
+
+                                            {reportData.pareto_frontier?.length > 0 && (
+                                                <div className="mt-6">
+                                                    <h3 className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-3">
+                                                        Pareto frontier
+                                                    </h3>
+                                                    <div className="space-y-1.5">
+                                                        {reportData.pareto_frontier.map((p: any) => (
+                                                            <div key={p.feature} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-gray-100/60 border border-gray-200">
+                                                                <span className="w-36 shrink-0 font-mono text-[11.5px] font-semibold text-gray-700 truncate">
+                                                                    {p.feature}
+                                                                </span>
+                                                                <div className="flex-1"><BiasBar value={p.bias} /></div>
+                                                                <span className="shrink-0 text-[11.5px] text-gray-400 tabular">
+                                                                    utility {p.utility?.toFixed(3)}
+                                                                </span>
+                                                            </div>
+                                                        ))}
                                                     </div>
-                                                ))}
-                                            </div>
-                                        </div>
+                                                </div>
+                                            )}
+                                        </Card>
                                     )}
                                 </div>
                             )}
-                            <button onClick={() => window.location.href = '/models'} className="btn-primary w-full py-4 text-lg flex items-center justify-center gap-2">
-                                Next: Model Factory <ArrowRight className="w-5 h-5" />
-                            </button>
                         </div>
-                    )}
+                    </div>
 
-                    {activeTab === 'counterfactual' && (
-                        <div className="space-y-8 animate-in fade-in">
-                            <div className="card-custom p-8 border-t-4 border-t-black">
-                                <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
-                                    <ShieldCheck className="text-black" /> Counterfactual Fairness
-                                </h2>
-                                <p className="text-gray-500 mb-6">Test whether flipping the sensitive attribute changes model predictions. High violation rate indicates the model is sensitive-attribute-dependent.</p>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                                    <div>
-                                        <label className="block text-sm font-bold mb-2">Select Trained Model</label>
-                                        <select className="input-custom w-full" value={selectedModelId} onChange={(e) => setSelectedModelId(e.target.value)}>
-                                            <option value="">Select a model...</option>
-                                            {models.map((m: any) => (
-                                                <option key={m.model_id} value={m.model_id}>{m.model_type} — {m.model_id.slice(0, 8)}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-bold mb-2">Sample Size: {sampleSize}</label>
-                                        <input type="range" min="10" max="500" step="10" value={sampleSize} onChange={(e) => setSampleSize(parseInt(e.target.value))} className="w-full" />
-                                    </div>
-                                </div>
-                                <button onClick={handleCounterfactual} disabled={loading || !fileId || !selectedModelId || !sensitiveAttr} className="btn-primary px-8 py-3">
-                                    {activeLoading === 'counterfactual' ? <Loader2 className="animate-spin inline" /> : 'Run Counterfactual Check'}
-                                </button>
-                            </div>
-
-                            {counterfactualResult && (
-                                <>
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                                        <StatCard label="Samples Tested" value={counterfactualResult.total_tested} color="blue" />
-                                        <StatCard label="Violations" value={counterfactualResult.fairness_violations} color="red" />
-                                        <StatCard label="Violation Rate" value={`${((counterfactualResult.violation_rate ?? 0) * 100).toFixed(1)}%`} color={counterfactualResult.violation_rate < 0.1 ? 'green' : 'red'} />
-                                        <StatCard label="Fairness Rate" value={`${((1 - (counterfactualResult.violation_rate ?? 0)) * 100).toFixed(1)}%`} color={counterfactualResult.violation_rate < 0.1 ? 'green' : 'yellow'} />
-                                    </div>
-
-                                    <div className={`card-custom p-5 border-l-4 flex items-start gap-3 ${
-                                        counterfactualResult.violation_rate < 0.1 ? 'border-l-green-500 bg-green-50' : 'border-l-red-500 bg-red-50'
-                                    }`}>
-                                        {counterfactualResult.violation_rate < 0.1
-                                            ? <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5 shrink-0" />
-                                            : <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />}
-                                        <p className={`text-sm font-semibold ${
-                                            counterfactualResult.violation_rate < 0.1 ? 'text-green-800' : 'text-red-800'
-                                        }`}>{counterfactualResult.interpretation}</p>
-                                    </div>
-
-                                    {counterfactualResult.examples?.length > 0 && (
-                                        <div className="card-custom p-6">
-                                            <div className="flex items-center justify-between mb-4">
-                                                <h3 className="font-bold">Violation Examples</h3>
-                                                {counterfactualResult.examples.length > 5 && (
-                                                    <button className="text-xs text-black font-bold" onClick={() => setShowAllExamples(v => !v)}>
-                                                        {showAllExamples ? 'Show less' : `Show all ${counterfactualResult.examples.length}`}
-                                                    </button>
-                                                )}
-                                            </div>
-                                            <div className="space-y-3">
-                                                {(showAllExamples ? counterfactualResult.examples : counterfactualResult.examples.slice(0, 5)).map((ex: any, i: number) => (
-                                                    <div key={i} className="grid grid-cols-2 md:grid-cols-4 gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs">
-                                                        <div><span className="text-gray-400">Index</span><div className="font-mono font-bold text-black">{ex.index}</div></div>
-                                                        <div><span className="text-gray-400">Orig. Prediction</span><div className="font-bold text-black">{ex.original_prediction}</div></div>
-                                                        <div><span className="text-gray-400">CF Prediction</span><div className="font-bold text-red-700">{ex.counterfactual_prediction}</div></div>
-                                                        <div><span className="text-gray-400">Sensitive flip</span><div className="font-bold text-black flex items-center gap-1">{ex.original_sensitive_value} <ArrowRight className="w-3 h-3 text-gray-400" /> {ex.counterfactual_sensitive_value}</div></div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                    <button onClick={() => window.location.href = '/models'} className="btn-primary w-full py-4 text-lg flex items-center justify-center gap-2">
-                                        Next: Model Factory <ArrowRight className="w-5 h-5" />
-                                    </button>
-                                </>
-                            )}
-                        </div>
-                    )}
-
-                    {activeTab === 'report' && (
-                        <div className="space-y-6 animate-in fade-in">
-                            {!reportData ? (
-                                <div className="card-custom p-16 text-center border-2 border-dashed border-gray-200 bg-gray-50/50">
-                                    <FileText className="w-16 h-16 text-gray-300 mx-auto mb-6" />
-                                    <h2 className="text-2xl font-extrabold text-gray-700 mb-2">Fairness Audit Report</h2>
-                                    <p className="text-gray-500 font-medium max-w-sm mx-auto mb-8">
-                                        Generate a comprehensive compliance report detailing demographic parity, disparate impact, and remediation steps.
-                                    </p>
-                                    <button
-                                        onClick={handleGenerateReport}
-                                        disabled={loading || !fileId || !targetColumn || !sensitiveAttr}
-                                        className="btn-primary px-8 py-3"
-                                    >
-                                        {loading ? <Loader2 className="animate-spin" /> : 'Generate Full Report'}
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="card-custom p-8">
-                                    <div className="flex items-center justify-between mb-8 border-b pb-4">
-                                        <h2 className="text-2xl font-bold">Audit Report Generated</h2>
-                                        <button className="btn-secondary text-xs">Download PDF</button>
-                                    </div>
-                                    <div className="prose max-w-none">
-                                        <pre className="whitespace-pre-wrap font-mono text-sm bg-gray-50 p-6 rounded-xl border">
-                                            {reportData.report}
-                                        </pre>
-                                    </div>
-
-                                    {reportData.feature_scores && (
-                                        <div className="mt-8">
-                                            <h3 className="font-bold mb-4">Detailed Feature Scores</h3>
-                                            <div className="overflow-x-auto rounded-xl border">
-                                                <table className="w-full text-sm">
-                                                    <thead className="bg-gray-50 text-gray-600 font-bold text-xs uppercase tracking-wide">
-                                                        <tr>
-                                                            <th className="px-4 py-3 text-left">Feature</th>
-                                                            <th className="px-4 py-3 text-right">Fairness Score</th>
-                                                            <th className="px-4 py-3 text-right">Bias Amp</th>
-                                                            <th className="px-4 py-3 text-right">Utility</th>
-                                                            <th className="px-4 py-3 text-center">Recommendation</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody className="divide-y">
-                                                        {Object.entries(reportData.feature_scores)
-                                                            .sort(([, a]: any, [, b]: any) => (a.fairness_score ?? 0) - (b.fairness_score ?? 0))
-                                                            .map(([feature, score]: [string, any]) => (
-                                                                <tr key={feature} className="hover:bg-gray-50">
-                                                                    <td className="px-4 py-3 font-mono font-bold">{feature}</td>
-                                                                    <td className="px-4 py-3 text-right font-bold">{score.fairness_score?.toFixed(3) ?? 'N/A'}</td>
-                                                                    <td className="px-4 py-3 text-right text-red-600">{score.bias_amplification?.toFixed(3) ?? 'N/A'}</td>
-                                                                    <td className="px-4 py-3 text-right text-black font-mono">{score.correlation_with_target?.toFixed(3) ?? 'N/A'}</td>
-                                                                    <td className="px-4 py-3 text-center"><RecommendationBadge text={score.recommendation ?? 'keep'} /></td>
-                                                                </tr>
-                                                            ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    )}
-                                    {reportData.pareto_frontier?.length > 0 && (
-                                        <div className="mt-8">
-                                            <h3 className="font-bold mb-4">Pareto Frontier</h3>
-                                            <div className="space-y-2">
-                                                {reportData.pareto_frontier.map((p: any) => (
-                                                    <div key={p.feature} className="flex items-center gap-4 px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm">
-                                                        <span className="font-mono font-bold w-36 shrink-0 text-black">{p.feature}</span>
-                                                        <div className="flex-1"><BiasBar value={p.bias} /></div>
-                                                        <span className="text-gray-500 shrink-0 text-xs">utility {p.utility?.toFixed(3)}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                            <button
-                                onClick={() => window.location.href = '/temporal'}
-                                className="btn-primary w-full py-4 text-lg mt-4 flex items-center justify-center gap-2"
-                            >
-                                Next: Temporal XAI <ArrowRight className="w-5 h-5" />
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
-            </>
+                    <Button
+                        className="mt-6"
+                        size="lg"
+                        fullWidth
+                        variant="secondary"
+                        iconRight={ArrowRight}
+                        onClick={() => router.push('/trust')}
+                    >
+                        Next: trust monitor
+                    </Button>
+                </>
             )}
-        </div >
+        </div>
     )
 }
-

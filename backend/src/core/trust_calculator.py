@@ -39,95 +39,119 @@ class TrustCalculator:
     
     def calculate_overall_score(
         self,
-        data_quality_score: float,
-        model_performance_score: float,
-        explainability_score: float,
-        fairness_score: float,
-        user_confidence_score: float,
+        data_quality_score: Optional[float],
+        model_performance_score: Optional[float],
+        explainability_score: Optional[float],
+        fairness_score: Optional[float],
+        user_confidence_score: Optional[float],
         is_regression: bool = False
     ) -> Dict:
         """
-        Calculate weighted trust score
-        
-        Args:
-            All scores should be 0-100
-        
-        Returns:
-            {
-                'overall_score': 0-100,
-                'grade': 'Excellent|Good|Fair|Poor',
-                'breakdown': {...},
-                'timestamp': ISO datetime
-            }
+        Calculate the weighted trust score over the dimensions that HAVE evidence.
+
+        M0-09 changes (see docs/00 section 8.1):
+        * A dimension passed as None has no evidence. It is left out of the
+          breakdown and listed in `missing_dimensions`; it is never given a
+          default score (previously 70, or 100 for fairness).
+        * Weights are renormalised over the dimensions with evidence, and
+          `coverage` reports what share of the applicable weight that is.
+        * Any dimension below the critical threshold (40) is listed in
+          `blocking_dimensions` and caps the grade at "Fair": a severe
+          failure in one dimension can no longer be averaged into "Good".
         """
-        
-        # Adjust weights if regression
-        current_weights = self.weights.copy()
-        if is_regression:
-            fairness_weight = current_weights.pop('fairness')
-            # Redistribute fairness weight proportionally among others
-            total_remaining = sum(current_weights.values())
-            for k in current_weights:
-                current_weights[k] += fairness_weight * (current_weights[k] / total_remaining)
-            
-            fairness_score = 0.0 # Will not be used in calculation
-        else:
-            current_weights = self.weights
-            
-        # Calculate weighted average
-        overall_score = (
-            data_quality_score * current_weights.get('data_quality', 0) +
-            model_performance_score * current_weights.get('model_performance', 0) +
-            explainability_score * current_weights.get('explainability', 0) +
-            (fairness_score * current_weights.get('fairness', 0) if not is_regression else 0) +
-            user_confidence_score * current_weights.get('user_confidence', 0)
-        )
-        
-        # Ensure 0-100 range
-        overall_score = max(0, min(100, overall_score))
-        
-        # Determine grade
-        grade = self._get_grade(overall_score)
-        
-        # Create breakdown
-        breakdown = {
-            'data_quality': {
-                'score': data_quality_score,
-                'weight': current_weights.get('data_quality', 0),
-                'contribution': data_quality_score * current_weights.get('data_quality', 0)
-            },
-            'model_performance': {
-                'score': model_performance_score,
-                'weight': current_weights.get('model_performance', 0),
-                'contribution': model_performance_score * current_weights.get('model_performance', 0)
-            },
-            'explainability': {
-                'score': explainability_score,
-                'weight': current_weights.get('explainability', 0),
-                'contribution': explainability_score * current_weights.get('explainability', 0)
-            },
-            'user_confidence': {
-                'score': user_confidence_score,
-                'weight': current_weights.get('user_confidence', 0),
-                'contribution': user_confidence_score * current_weights.get('user_confidence', 0)
-            }
+        scores = {
+            'data_quality': data_quality_score,
+            'model_performance': model_performance_score,
+            'explainability': explainability_score,
+            'fairness': fairness_score,
+            'user_confidence': user_confidence_score,
         }
-        
-        if not is_regression:
-            breakdown['fairness'] = {
-                'score': fairness_score,
-                'weight': current_weights.get('fairness', 0),
-                'contribution': fairness_score * current_weights.get('fairness', 0)
+        not_applicable = ['fairness'] if is_regression else []
+        applicable = {k: v for k, v in scores.items() if k not in not_applicable}
+        available = {k: float(v) for k, v in applicable.items() if v is not None}
+        missing = [k for k, v in applicable.items() if v is None]
+
+        applicable_weight = sum(self.weights[k] for k in applicable)
+        available_weight = sum(self.weights[k] for k in available)
+        coverage = available_weight / applicable_weight if applicable_weight else 0.0
+
+        warnings: List[str] = []
+        if missing:
+            warnings.append(
+                "No evidence for: " + ", ".join(d.replace('_', ' ') for d in missing)
+                + ". These dimensions are excluded, not assumed."
+            )
+
+        if not available:
+            return {
+                'overall_score': None,
+                'grade': 'No evidence',
+                'breakdown': {},
+                'coverage': 0.0,
+                'missing_dimensions': missing,
+                'not_applicable': not_applicable,
+                'blocking_dimensions': [],
+                'warnings': warnings,
+                'timestamp': datetime.now().isoformat(),
+                'recommendations': [self._missing_recommendation(d) for d in missing][:5],
             }
-        
+
+        weights = {k: self.weights[k] / available_weight for k in available}
+        overall_score = sum(available[k] * weights[k] for k in available)
+        overall_score = max(0.0, min(100.0, overall_score))
+
+        breakdown = {
+            k: {
+                'score': available[k],
+                'weight': weights[k],
+                'contribution': available[k] * weights[k],
+            }
+            for k in available
+        }
+
+        blocking = [k for k, v in available.items() if v < self.thresholds['fair']]
+        grade = self._get_grade(overall_score)
+        if blocking:
+            warnings.append(
+                "Critical result in " + ", ".join(d.replace('_', ' ') for d in blocking)
+                + ": the overall grade is capped at 'Fair' so it cannot mask this failure."
+            )
+            if grade in ('Excellent', 'Good'):
+                grade = 'Fair'
+        if coverage < 0.6:
+            warnings.append(
+                f"Low evidence coverage ({coverage:.0%} of the score's weight has evidence); "
+                "treat the overall score as provisional."
+            )
+
+        recommendations = self._generate_recommendations(breakdown)
+        recommendations += [self._missing_recommendation(d) for d in missing]
+        if len(recommendations) > 1:
+            recommendations = [r for r in recommendations if not r.startswith('\u2705')]
+
         return {
             'overall_score': round(overall_score, 2),
             'grade': grade,
             'breakdown': breakdown,
+            'coverage': round(coverage, 4),
+            'missing_dimensions': missing,
+            'not_applicable': not_applicable,
+            'blocking_dimensions': blocking,
+            'warnings': warnings,
             'timestamp': datetime.now().isoformat(),
-            'recommendations': self._generate_recommendations(breakdown)
+            'recommendations': recommendations[:5],
         }
-    
+
+    @staticmethod
+    def _missing_recommendation(dimension: str) -> str:
+        return {
+            'data_quality': 'No data-quality evidence: run a health check on the dataset',
+            'model_performance': 'No model-performance evidence: select a trained model',
+            'explainability': 'No explainability evidence: the model has no stored explanations',
+            'fairness': 'No fairness evidence: run a fairness analysis with a sensitive attribute',
+            'user_confidence': 'No reviewer ratings yet: ask domain experts to rate the model',
+        }.get(dimension, f'No evidence for {dimension}')
+
     def _get_grade(self, score: float) -> str:
         """Convert score to grade"""
         if score >= self.thresholds['excellent']:

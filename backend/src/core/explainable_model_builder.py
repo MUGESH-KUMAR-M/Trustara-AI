@@ -25,18 +25,22 @@ import shap
 import matplotlib.pyplot as plt
 import warnings
 warnings.filterwarnings('ignore')
+import logging
+logger = logging.getLogger(__name__)
 
 # ── Optional boosting libraries (installed via requirements.txt) ──
 try:
     from xgboost import XGBClassifier, XGBRegressor
     _XGB_AVAILABLE = True
-except ImportError:  # pragma: no cover
+except ImportError:
+    logger.warning("XGBoost not installed! Running in degraded mode without XGBoost.")
     _XGB_AVAILABLE = False
 
 try:
     from lightgbm import LGBMClassifier, LGBMRegressor
     _LGB_AVAILABLE = True
-except ImportError:  # pragma: no cover
+except ImportError:
+    logger.warning("LightGBM not installed! Running in degraded mode without LightGBM.")
     _LGB_AVAILABLE = False
 
 
@@ -54,7 +58,8 @@ class ExplainableModelBuilder:
         self.scaler = None
         self.label_encoder = None  # For target
         self.label_encoders = {}   # For features
-        self._medians = {}         # For NaNs
+        self._medians = {}         # For NaNs (training medians)
+        self._cat_modes = {}       # Training mode per categorical feature
         self.explainer = None
         self.shap_values = None
         self.model_card = {}
@@ -89,14 +94,14 @@ class ExplainableModelBuilder:
         self.problem_type = self._detect_problem_type(y)
         print(f"Problem Type: {self.problem_type.upper()}")
         
-        # 2. Preprocess data
-        X_processed, y_processed = self._preprocess_data(X, y)
-        
-        # 3. Train-test split — try stratified first, fall back on sparse classes
+        # 2. Train-test split on the RAW data, BEFORE any fitting (M0-08).
+        # Previously encoders, medians and the scaler were fitted on all rows
+        # and only then split, so test-set statistics leaked into training and
+        # reported metrics were optimistic.
+        stratify_col = y.astype(str) if self.problem_type == 'classification' else None
         try:
-            stratify_col = y_processed if self.problem_type == 'classification' else None
-            X_train, X_test, y_train, y_test = train_test_split(
-                X_processed, y_processed,
+            X_train_raw, X_test_raw, y_train_raw, y_test_raw = train_test_split(
+                X, y,
                 test_size=test_size,
                 random_state=SEED,
                 stratify=stratify_col
@@ -104,11 +109,16 @@ class ExplainableModelBuilder:
         except ValueError as _strat_err:
             # Some classes have only 1 sample — stratification impossible; plain split
             print(f"  ⚠ Stratified split not possible ({_strat_err}) — using plain split")
-            X_train, X_test, y_train, y_test = train_test_split(
-                X_processed, y_processed,
+            X_train_raw, X_test_raw, y_train_raw, y_test_raw = train_test_split(
+                X, y,
                 test_size=test_size,
                 random_state=SEED
             )
+
+        # 3. Fit preprocessing on the training split only; apply it to the test split
+        X_train, y_train = self._preprocess_data(X_train_raw, y_train_raw)
+        X_test = self.transform(X_test_raw)
+        y_test = self.transform_target(y_test_raw)
 
         print(f"Training set: {len(X_train)} samples")
         print(f"Test set: {len(X_test)} samples")
@@ -160,6 +170,8 @@ class ExplainableModelBuilder:
         """Preprocess features and target"""
         
         X_processed = X.copy()
+        self._cat_modes = {}
+        self._medians = {}
 
         # ── Step 0: Normalize pandas extension / special dtypes to plain numpy ──
         # pandas 2.x uses nullable dtypes (Int8/16/32/64, UInt*, Float32/64, boolean)
@@ -185,13 +197,12 @@ class ExplainableModelBuilder:
             mode_val = X_processed[col].mode()
             if len(mode_val) > 0:
                 X_processed[col] = X_processed[col].fillna(mode_val[0])
+                self._cat_modes[col] = str(mode_val[0])
             le = LabelEncoder()
             X_processed[col] = le.fit_transform(X_processed[col].astype(str))
             self.label_encoders[col] = le
         
         # Impute NaN in numeric columns with median before scaling
-        if not hasattr(self, '_medians'):
-            self._medians = {}
         for col in X_processed.select_dtypes(include=['number']).columns:
             median_val = X_processed[col].median()
             self._medians[col] = median_val
@@ -225,24 +236,16 @@ class ExplainableModelBuilder:
         return X_processed, y_processed
     
     def transform(self, X: pd.DataFrame) -> np.ndarray:
-        """Apply fitted preprocessing to new features"""
+        """
+        Apply the preprocessing fitted on the training split to new rows.
+
+        Mirrors _preprocess_data step for step. Unseen or missing categories
+        are mapped per value to the training mode - the old fallback replaced
+        the ENTIRE column with 0 whenever a single value was unseen.
+        """
         X_proc = X.copy()
-        
-        # Handle categorical features using fitted encoders
-        for col, le in self.label_encoders.items():
-            if col in X_proc.columns:
-                # Use fitted encoder - handle new labels by casting to string and 
-                # potentially failing if entirely new (expected in this environment)
-                # For robust demo, we can use a safe mapping if needed
-                try:
-                    X_proc[col] = le.transform(X_proc[col].astype(str))
-                except Exception:
-                    # Fallback for unseen: just use the first class or 0
-                    # This is just for the temporal simulation to avoid crashing
-                    # since it's a slice of the original data, it shouldn't have unseen labels.
-                    X_proc[col] = 0
-                    
-        # Apply the exact same dtype normalization to avoid scaler crashes
+
+        # Same dtype normalisation as at fit time, in the same order
         for col in list(X_proc.columns):
             col_dtype = X_proc[col].dtype
             if hasattr(col_dtype, 'numpy_dtype'):
@@ -254,27 +257,45 @@ class ExplainableModelBuilder:
                 X_proc[col] = X_proc[col].astype('int64').astype(float) / 1e9
             elif col_dtype.kind == 'm':  # timedelta64
                 X_proc[col] = X_proc[col].dt.total_seconds()
-        
-        # Impute NaN in numeric columns with training median before scaling
+
+        # Categorical features: fitted encoders, per-value fallback
+        cat_modes = getattr(self, '_cat_modes', {}) or {}
+        for col, le in self.label_encoders.items():
+            if col not in X_proc.columns:
+                continue
+            known = set(le.classes_)
+            fallback = cat_modes.get(col, le.classes_[0])
+            if fallback not in known:
+                fallback = le.classes_[0]
+            values = X_proc[col].where(X_proc[col].notna(), fallback).astype(str)
+            values = values.where(values.isin(known), fallback)
+            X_proc[col] = le.transform(values)
+
+        # Numeric NaN -> training median
+        medians = getattr(self, '_medians', {}) or {}
         for col in X_proc.select_dtypes(include=['number']).columns:
-            if col in self._medians:
-                X_proc[col] = X_proc[col].fillna(self._medians[col])
-                
-        # Scale numeric features
-        if self.scaler:
-            X_proc = self.scaler.transform(X_proc)
-        
-        return X_proc
+            if col in medians:
+                X_proc[col] = X_proc[col].fillna(medians[col])
+
+        values = X_proc.values.astype(np.float64)
+        if self.scaler is not None:
+            return self.scaler.transform(values)
+        return values
 
     def transform_target(self, y: pd.Series) -> np.ndarray:
-        """Apply fitted preprocessing to target"""
-        if self.label_encoder and self.problem_type == 'classification':
-            try:
-                return self.label_encoder.transform(y.astype(str))
-            except Exception:
-                return np.zeros(len(y))
-        
-        return y.values if hasattr(y, 'values') else np.array(y)
+        """
+        Apply the target encoding fitted on the training split.
+
+        A class that never appeared in training is encoded as -1, so it can
+        never be counted as a correct prediction (previously every label of
+        the batch was silently replaced with 0).
+        """
+        if self.problem_type == 'classification':
+            if self.label_encoder is not None:
+                mapping = {cls: i for i, cls in enumerate(self.label_encoder.classes_)}
+                return np.array([mapping.get(v, -1) for v in pd.Series(y).astype(str)], dtype=np.int64)
+            return np.asarray(y).astype(np.int64)
+        return np.asarray(y).astype(np.float64)
     
     def _train_multiple_models(
         self,
@@ -286,25 +307,39 @@ class ExplainableModelBuilder:
         """Train multiple models and return results"""
         
         results = {}
+        print(f"Building interpretable models for {self.problem_type}...")
+        
+        min_class_ratio = pd.Series(y_train).value_counts(normalize=True).min() if self.problem_type == 'classification' else 1.0
+        cw = 'balanced' if min_class_ratio < 0.20 else None
+        
+        if cw:
+            logger.info(f"High class imbalance detected (minority class < 20%). Using class_weight='balanced'.")
         
         if self.problem_type == 'classification':
             models = {
-                'Logistic Regression': LogisticRegression(max_iter=1000, random_state=SEED),
-                'Decision Tree': DecisionTreeClassifier(max_depth=5, random_state=SEED),
-                'Random Forest': RandomForestClassifier(n_estimators=100, max_depth=10, random_state=SEED),
+                'Logistic Regression': LogisticRegression(max_iter=1000, random_state=SEED, class_weight=cw),
+                'Decision Tree': DecisionTreeClassifier(max_depth=5, random_state=SEED, class_weight=cw),
+                'Random Forest': RandomForestClassifier(n_estimators=100, max_depth=10, random_state=SEED, class_weight=cw),
             }
             if _XGB_AVAILABLE:
+                scale_pos = 1.0
+                if cw == 'balanced':
+                    counts = pd.Series(y_train).value_counts()
+                    if 1 in counts and 0 in counts:
+                        scale_pos = counts[0] / counts[1]
                 models['XGBoost'] = XGBClassifier(
                     n_estimators=200, max_depth=6, learning_rate=0.1,
                     subsample=0.8, colsample_bytree=0.8,
-                    eval_metric='logloss',   # use_label_encoder removed in XGBoost ≥1.6
-                    random_state=SEED, verbosity=0, n_jobs=1
+                    eval_metric='logloss',
+                    random_state=SEED, verbosity=0, n_jobs=1,
+                    scale_pos_weight=scale_pos
                 )
             if _LGB_AVAILABLE:
                 models['LightGBM'] = LGBMClassifier(
                     n_estimators=200, max_depth=6, learning_rate=0.1,
                     subsample=0.8, colsample_bytree=0.8,
-                    random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_row_wise=True
+                    random_state=SEED, verbose=-1, n_jobs=1, deterministic=True, force_row_wise=True,
+                    class_weight=cw
                 )
         else:
             models = {
@@ -820,7 +855,7 @@ class ExplainableModelBuilder:
             missing_cols = set(self.feature_names) - set(X_new.columns)
             if missing_cols:
                 for col in missing_cols:
-                    X_new[col] = 0
+                    X_new[col] = np.nan  # imputed with the training median/mode by transform()
 
             # Drop extra columns the model doesn't know about
             extra_cols = set(X_new.columns) - set(self.feature_names)
@@ -832,29 +867,8 @@ class ExplainableModelBuilder:
         else:
             X_processed = X_new.copy()
 
-        # Preprocess using saved encoders
-        for col, le in self.label_encoders.items():
-            if col in X_processed.columns:
-                # Handle potential new categories by assigning them to a known invalid value or mode
-                # For simplicity in this demo, we'll cast to string and try transform
-                # In production, you might want to handle 'unknown' explicitly
-                
-                # Check for unseen labels
-                current_values = set(X_processed[col].astype(str).unique())
-                known_values = set(le.classes_)
-                unknown_values = current_values - known_values
-                
-                if unknown_values:
-                    # simplistic fallback: replace unknown with the most frequent known class (mode)
-                    # or just let it crash. Let's try to be slightly robust: replace with mode[0]
-                    mode_val = le.classes_[0] 
-                    X_processed[col] = X_processed[col].astype(str).apply(
-                        lambda x: x if x in known_values else mode_val
-                    )
-                
-                X_processed[col] = le.transform(X_processed[col].astype(str))
-        
-        X_processed = self.scaler.transform(X_processed)
+        # Same preprocessing as training (encoders, medians, scaler fitted on train only)
+        X_processed = self.transform(X_processed)
         
         # Predict
         prediction = self.model.predict(X_processed)

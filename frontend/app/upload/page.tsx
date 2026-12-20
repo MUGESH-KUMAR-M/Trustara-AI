@@ -1,8 +1,46 @@
 'use client'
 
-import { useState } from 'react'
-import { Upload as UploadIcon, FileText, CheckCircle, AlertTriangle, X, Loader2 } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
+import Link from 'next/link'
+import {
+  ArrowRight, Building2, Database, FileSpreadsheet, GraduationCap,
+  HeartPulse, Home, Scale, Stethoscope, Trash2, Upload as UploadIcon,
+  Users, Wallet, type LucideIcon,
+} from 'lucide-react'
 import { dataAPI } from '@/lib/api'
+import {
+  Alert, Badge, Button, Card, CardHeader, PageHeader,
+  ScoreRing, Stat, TableWrap, Td, Th,
+} from '@/components/ui'
+import { cn, formatBytes, scoreTone } from '@/lib/utils'
+
+/** The backend accepts exactly these; anything else is rejected with a 400. */
+const ACCEPTED = ['.csv', '.xlsx', '.xls']
+const MAX_BYTES = 200 * 1024 * 1024
+
+type Benchmark = {
+  id: string
+  name: string
+  domain: string
+  task: 'Classification' | 'Regression'
+  icon: LucideIcon
+}
+
+const BENCHMARKS: Benchmark[] = [
+  { id: 'adult', name: 'Adult Income', domain: 'Finance', task: 'Classification', icon: Wallet },
+  { id: 'german', name: 'German Credit', domain: 'Lending', task: 'Classification', icon: Building2 },
+  { id: 'compas', name: 'COMPAS Recidivism', domain: 'Justice', task: 'Classification', icon: Scale },
+  { id: 'framingham', name: 'Framingham Heart', domain: 'Healthcare', task: 'Classification', icon: HeartPulse },
+  { id: 'ibm_hr', name: 'IBM HR Attrition', domain: 'Human resources', task: 'Classification', icon: Users },
+  { id: 'california_housing', name: 'California Housing', domain: 'Real estate', task: 'Regression', icon: Home },
+  { id: 'medical_cost', name: 'Medical Cost', domain: 'Insurance', task: 'Regression', icon: Stethoscope },
+  { id: 'student_performance', name: 'Student Performance', domain: 'Education', task: 'Classification', icon: GraduationCap },
+]
+
+/** Drop the emoji-prefixed section headers the API mixes into the list. */
+function usefulRecommendations(recs: string[] = []): string[] {
+  return recs.filter((r) => r.length > 5 && !/[\u{1F300}-\u{1FAFF}]/u.test(r)).slice(0, 5)
+}
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null)
@@ -11,33 +49,52 @@ export default function UploadPage() {
   const [healthCheck, setHealthCheck] = useState<any>(null)
   const [uploadData, setUploadData] = useState<any>(null)
   const [error, setError] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0])
-      setError('')
-      setHealthCheck(null)
-      setUploadData(null)
+  const busy = uploading || Boolean(loadingBenchmark)
+
+  const reset = () => {
+    setError('')
+    setHealthCheck(null)
+    setUploadData(null)
+  }
+
+  const acceptFile = useCallback((candidate: File) => {
+    const ext = '.' + (candidate.name.split('.').pop() || '').toLowerCase()
+    if (!ACCEPTED.includes(ext)) {
+      setError(`${ext || 'That file type'} is not supported. Use a CSV or Excel file.`)
+      return
     }
+    if (candidate.size > MAX_BYTES) {
+      setError(`That file is ${formatBytes(candidate.size)}. The limit is 200 MB.`)
+      return
+    }
+    reset()
+    setFile(candidate)
+  }, [])
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragging(false)
+    const dropped = e.dataTransfer.files?.[0]
+    if (dropped) acceptFile(dropped)
+  }
+
+  async function analyse(fileId: string) {
+    localStorage.setItem('currentFileId', fileId)
+    setHealthCheck(await dataAPI.checkHealth(fileId))
   }
 
   const handleUpload = async () => {
     if (!file) return
-
     setUploading(true)
     setError('')
-
     try {
-      // 1. Upload
-      const activeProjectId = localStorage.getItem('active_project_id') || 'default'
-      const data = await dataAPI.uploadFile(file, activeProjectId)
+      const projectId = localStorage.getItem('active_project_id') || undefined
+      const data = await dataAPI.uploadFile(file, projectId)
       setUploadData(data)
-      localStorage.setItem('currentFileId', data.file_id)
-
-      // 2. Run Health Check
-      const health = await dataAPI.checkHealth(data.file_id)
-      setHealthCheck(health)
-
+      await analyse(data.file_id)
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Upload failed. Please try again.')
     } finally {
@@ -45,299 +102,290 @@ export default function UploadPage() {
     }
   }
 
-  const handleLoadBenchmark = async (datasetName: string) => {
-    setLoadingBenchmark(datasetName)
+  const handleLoadBenchmark = async (id: string) => {
+    setLoadingBenchmark(id)
     setError('')
     setFile(null)
-    
     try {
-      const activeProjectId = localStorage.getItem('active_project_id') || 'default'
-      const data = await dataAPI.loadBenchmark(datasetName, activeProjectId)
+      const projectId = localStorage.getItem('active_project_id') || undefined
+      const data = await dataAPI.loadBenchmark(id, projectId)
       setUploadData(data)
-      localStorage.setItem('currentFileId', data.file_id)
-      
-      const health = await dataAPI.checkHealth(data.file_id)
-      setHealthCheck(health)
+      await analyse(data.file_id)
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to load benchmark dataset.')
+      setError(err.response?.data?.detail || 'Could not load that benchmark dataset.')
     } finally {
       setLoadingBenchmark(null)
     }
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-black italic">Upload Data</h1>
-        <p className="text-gray-500">Upload your CSV or Excel file for analysis</p>
-      </div>
+  const score = healthCheck?.overall_score ?? 0
+  const recommendations = usefulRecommendations(healthCheck?.recommendations)
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Upload Card */}
-        <div className="card-custom p-8 h-fit">
-          <div className="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:border-black transition-all group">
+  return (
+    <div>
+      <PageHeader
+        icon={UploadIcon}
+        eyebrow="Step 1"
+        title="Upload data"
+        description="Drop in a CSV or Excel file, or start from one of eight built-in benchmark datasets. A health check runs automatically."
+      />
+
+      {error && <Alert tone="error" className="mb-5">{error}</Alert>}
+
+      <div className="grid xl:grid-cols-2 gap-5 items-start">
+        {/* ── Upload ─────────────────────────────────────────── */}
+        <Card>
+          <CardHeader
+            title="Your file"
+            subtitle="CSV, XLSX or XLS · up to 200 MB"
+            icon={FileSpreadsheet}
+          />
+
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => !file && inputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (!file && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault(); inputRef.current?.click()
+              }
+            }}
+            className={cn(
+              'rounded-xl border-2 border-dashed px-6 py-11 text-center transition-all duration-200',
+              file ? 'cursor-default' : 'cursor-pointer',
+              dragging
+                ? 'border-brand-500 bg-brand-50'
+                : 'border-gray-300 hover:border-brand-400 hover:bg-gray-100/60',
+            )}
+          >
             <input
+              ref={inputRef}
               type="file"
-              id="file-upload"
               className="hidden"
-              accept=".csv,.xlsx,.xls,.json,.parquet"
-              onChange={handleFileChange}
+              accept={ACCEPTED.join(',')}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) acceptFile(f) }}
             />
 
-            <label htmlFor="file-upload" className="cursor-pointer block">
-              {file ? (
-                <div className="flex flex-col items-center">
-                  <div className="w-16 h-16 bg-black/5 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-black group-hover:text-white transition-colors">
-                    <FileText className="h-8 w-8 text-inherit" />
-                  </div>
-                  <p className="text-lg font-bold text-black">{file.name}</p>
-                  <p className="text-sm font-mono text-gray-400 mt-1">{(file.size / 1024).toFixed(2)} KB</p>
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault()
-                      setFile(null)
-                      setHealthCheck(null)
-                      setUploadData(null)
-                    }}
-                    className="mt-6 text-red-500 hover:text-red-700 text-xs font-black uppercase tracking-widest"
-                  >
-                    Remove File
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center">
-                  <div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-black group-hover:text-white transition-colors">
-                    <UploadIcon className="h-8 w-8 text-gray-400 text-inherit" />
-                  </div>
-                  <p className="text-lg font-bold text-black">Upload Dataset</p>
-                  <p className="text-sm text-gray-400 mt-2">CSV, Excel files supported</p>
-                </div>
-              )}
-            </label>
-          </div>
-
-          {error && (
-            <div className="mt-4 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl flex items-center text-sm font-medium">
-              <X className="h-4 w-4 mr-2" />
-              {error}
-            </div>
-          )}
-
-          <div className="mt-8">
-            <button
-              onClick={handleUpload}
-              disabled={!file || uploading}
-              className="w-full bg-black text-white py-4 rounded-xl font-black text-lg hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:hover:scale-100"
-            >
-              {uploading ? 'Analyzing Architecture...' : 'Analyze Data'}
-            </button>
-          </div>
-          
-          <div className="mt-8 pt-8 border-t border-gray-100">
-            <h3 className="text-sm font-black uppercase tracking-widest text-gray-400 mb-4">Or use a benchmark dataset</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <button 
-                onClick={() => handleLoadBenchmark('adult')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">Adult Income</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Finance • Classify</div>
-                </div>
-                {loadingBenchmark === 'adult' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('german')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">German Credit</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Lending • Classify</div>
-                </div>
-                {loadingBenchmark === 'german' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('framingham')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">Framingham Heart</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Healthcare • Classify</div>
-                </div>
-                {loadingBenchmark === 'framingham' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('compas')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">COMPAS</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Justice • Classify</div>
-                </div>
-                {loadingBenchmark === 'compas' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('california_housing')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">California Housing</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Real Estate • Regress</div>
-                </div>
-                {loadingBenchmark === 'california_housing' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('ibm_hr')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">IBM HR Attrition</div>
-                    <div className="text-[10px] text-gray-500 font-mono">HR • Classify</div>
-                </div>
-                {loadingBenchmark === 'ibm_hr' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('student_performance')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">Student Perf.</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Education • Regress</div>
-                </div>
-                {loadingBenchmark === 'student_performance' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-              <button 
-                onClick={() => handleLoadBenchmark('medical_cost')}
-                disabled={!!loadingBenchmark || uploading}
-                className="p-3 flex items-center justify-between text-left border border-gray-200 rounded-lg hover:border-black transition-colors group disabled:opacity-50"
-              >
-                <div>
-                    <div className="font-bold text-black text-sm group-hover:underline">Medical Cost</div>
-                    <div className="text-[10px] text-gray-500 font-mono">Insurance • Regress</div>
-                </div>
-                {loadingBenchmark === 'medical_cost' && <Loader2 className="w-4 h-4 animate-spin text-black" />}
-              </button>
-            </div>
-            
-            <h3 className="text-sm font-black uppercase tracking-widest text-gray-400 mt-6 mb-4">Supported Formats</h3>
-            <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">CSV</span>
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">Excel</span>
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">JSON</span>
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">Parquet</span>
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">SQL</span>
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-mono font-bold">URL</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Health Check Results Brief */}
-        {healthCheck && (
-          <div className="card-custom p-8 animate-slide-up h-fit bg-black text-white">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-xl font-black uppercase tracking-widest">Health Synopsis</h2>
-              <div className="w-16 h-16 rounded-full border-4 border-white/20 flex items-center justify-center text-xl font-black">
-                {healthCheck.overall_score}
+            {file ? (
+              <div className="flex flex-col items-center gap-2">
+                <span className="w-14 h-14 rounded-2xl bg-brand-50 border border-brand-200 flex items-center justify-center">
+                  <FileSpreadsheet size={24} className="text-brand-600" strokeWidth={1.9} />
+                </span>
+                <p className="text-[15px] font-bold text-gray-900 mt-1 break-all max-w-full px-4">
+                  {file.name}
+                </p>
+                <p className="text-[12.5px] text-gray-400 font-mono">{formatBytes(file.size)}</p>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setFile(null); reset() }}
+                  className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-red-600 hover:text-red-700 transition-colors"
+                >
+                  <Trash2 size={13} strokeWidth={2.3} /> Remove
+                </button>
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              <div className="bg-white/10 p-4 rounded-xl">
-                <div className="text-[10px] font-bold uppercase text-white/40 mb-1">Total Rows</div>
-                <div className="text-2xl font-black">{healthCheck.schema.total_rows.toLocaleString()}</div>
-              </div>
-              <div className="bg-white/10 p-4 rounded-xl">
-                <div className="text-[10px] font-bold uppercase text-white/40 mb-1">Duplicates</div>
-                <div className="text-2xl font-black">{healthCheck.duplicates.count}</div>
-              </div>
-            </div>
-
-            {healthCheck.recommendations.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-white/40">Critical Recommendations</h3>
-                <div className="space-y-2">
-                  {healthReportRecommendations(healthCheck.recommendations).map((rec: string, i: number) => (
-                    <div key={i} className="flex items-start gap-3 bg-red-500/20 border border-red-500/30 p-3 rounded-lg text-xs leading-relaxed">
-                      <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-red-400" />
-                      <span>{rec}</span>
-                    </div>
-                  ))}
-                </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2">
+                <span className={cn(
+                  'w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors',
+                  dragging ? 'bg-brand-100 border-brand-300' : 'bg-gray-100 border-gray-200',
+                )}>
+                  <UploadIcon
+                    size={23}
+                    strokeWidth={1.9}
+                    className={dragging ? 'text-brand-600' : 'text-gray-400'}
+                  />
+                </span>
+                <p className="text-[15px] font-bold text-gray-900 mt-1">
+                  {dragging ? 'Drop it here' : 'Drag a file here'}
+                </p>
+                <p className="text-[13px] text-gray-400">
+                  or <span className="text-brand-600 font-semibold">browse your computer</span>
+                </p>
               </div>
             )}
           </div>
+
+          <Button
+            className="mt-5"
+            size="lg"
+            fullWidth
+            onClick={handleUpload}
+            disabled={!file || busy}
+            loading={uploading}
+            iconRight={ArrowRight}
+          >
+            {uploading ? 'Uploading and checking health…' : 'Upload and check health'}
+          </Button>
+
+          <div className="mt-5 pt-5 border-t border-gray-200 flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mr-1">
+              Accepted
+            </span>
+            {['CSV', 'XLSX', 'XLS'].map((f) => (
+              <span key={f} className="badge badge-neutral font-mono">{f}</span>
+            ))}
+          </div>
+        </Card>
+
+        {/* ── Health synopsis ────────────────────────────────── */}
+        {healthCheck ? (
+          <Card className="scale-in">
+            <CardHeader
+              title="Health synopsis"
+              subtitle={uploadData?.filename}
+              icon={HeartPulse}
+              action={
+                <Badge tone={scoreTone(score)}>
+                  {score >= 80 ? 'Ready to model' : score >= 50 ? 'Needs cleaning' : 'Poor quality'}
+                </Badge>
+              }
+            />
+
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <ScoreRing score={score} size={140} label="out of 100" />
+
+              <div className="grid grid-cols-2 gap-3 flex-1 w-full">
+                <Stat
+                  label="Rows"
+                  value={(healthCheck.schema?.total_rows ?? 0).toLocaleString()}
+                  tone="brand"
+                />
+                <Stat
+                  label="Columns"
+                  value={healthCheck.schema?.total_columns ?? 0}
+                  tone="brand"
+                />
+                <Stat
+                  label="Missing"
+                  value={(healthCheck.missing_values?.total_missing ?? 0).toLocaleString()}
+                  tone={(healthCheck.missing_values?.total_missing ?? 0) > 0 ? 'warning' : 'success'}
+                />
+                <Stat
+                  label="Duplicates"
+                  value={(healthCheck.duplicates?.count ?? 0).toLocaleString()}
+                  tone={(healthCheck.duplicates?.count ?? 0) > 0 ? 'warning' : 'success'}
+                />
+              </div>
+            </div>
+
+            {recommendations.length > 0 && (
+              <div className="mt-6 pt-5 border-t border-gray-200">
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mb-3">
+                  What to fix first
+                </h3>
+                <ul className="space-y-2">
+                  {recommendations.map((rec, i) => (
+                    <li
+                      key={i}
+                      className="flex gap-2.5 items-start p-3 rounded-lg bg-amber-50 border border-amber-200"
+                    >
+                      <span className="shrink-0 w-5 h-5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold flex items-center justify-center tabular">
+                        {i + 1}
+                      </span>
+                      <span className="text-[13px] text-gray-700 leading-snug text-pretty">{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <Link href="/health" className="block mt-6">
+              <Button fullWidth variant="secondary" iconRight={ArrowRight}>
+                Open the full health report
+              </Button>
+            </Link>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader
+              title="Benchmark datasets"
+              subtitle="Eight prepared datasets — useful for demos and for reproducing the paper"
+              icon={Database}
+            />
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {BENCHMARKS.map((b) => (
+                <button
+                  key={b.id}
+                  onClick={() => handleLoadBenchmark(b.id)}
+                  disabled={busy}
+                  className={cn(
+                    'group flex items-center gap-3 p-3 rounded-xl border text-left transition-all duration-200',
+                    'border-gray-200 hover:border-brand-300 hover:bg-brand-50/40',
+                    'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-transparent',
+                  )}
+                >
+                  <span className="shrink-0 w-9 h-9 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center transition-colors group-hover:bg-white">
+                    <b.icon size={16} className="text-gray-500 group-hover:text-brand-600 transition-colors" strokeWidth={2} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-bold text-gray-900 truncate">{b.name}</span>
+                    <span className="block text-[11.5px] text-gray-400 truncate mt-0.5">
+                      {b.domain} · {b.task}
+                    </span>
+                  </span>
+                  {loadingBenchmark === b.id && (
+                    <span className="loading-spinner shrink-0 w-4 h-4" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </Card>
         )}
       </div>
 
-      {/* Data Preview Table */}
-      {uploadData && uploadData.preview && (
-        <div className="card-custom overflow-hidden animate-slide-up">
-          <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-            <h2 className="text-lg font-black uppercase tracking-widest">Data Preview</h2>
-            <div className="text-xs font-bold text-gray-400 px-3 py-1 bg-gray-50 rounded-full">
-              Showing first {uploadData.preview.length} rows
-            </div>
+      {/* ── Preview ──────────────────────────────────────────── */}
+      {uploadData?.preview?.length > 0 && (
+        <Card className="mt-5 scale-in" padded={false}>
+          <div className="px-6 pt-5 pb-4">
+            <CardHeader
+              className="mb-0"
+              title="Data preview"
+              subtitle={`First ${uploadData.preview.length} of ${(uploadData.rows ?? 0).toLocaleString()} rows`}
+              icon={Database}
+              action={
+                <Badge tone="neutral">
+                  {uploadData.column_names?.length ?? 0} columns
+                </Badge>
+              }
+            />
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-gray-50/50">
-                  {uploadData.column_names.map((col: string) => (
-                    <th key={col} className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400 border-b border-gray-100">
-                      <div className="flex flex-col">
-                        <span>{col}</span>
-                        <span className="text-[8px] font-bold text-gray-500 mt-1">{uploadData.dtypes[col]}</span>
-                      </div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {uploadData.preview.map((row: any, i: number) => (
-                  <tr key={i} className="hover:bg-gray-50/50 transition-colors">
-                    {uploadData.column_names.map((col: string) => (
-                      <td key={col} className="px-6 py-4 text-sm text-gray-600 font-medium">
-                        {row[col] === null || row[col] === undefined ? <span className="text-gray-400 italic">null</span> : typeof row[col] === 'number' ? row[col].toFixed(4) : row[col].toString()}
-                      </td>
-                    ))}
-                  </tr>
+
+          <TableWrap className="rounded-none border-x-0 border-b-0">
+            <thead>
+              <tr>
+                {uploadData.column_names.map((col: string) => (
+                  <Th key={col}>
+                    <span className="block">{col}</span>
+                    <span className="block text-[9.5px] font-mono font-medium text-gray-400 normal-case tracking-normal mt-0.5">
+                      {uploadData.dtypes?.[col]}
+                    </span>
+                  </Th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </tr>
+            </thead>
+            <tbody>
+              {uploadData.preview.map((row: any, i: number) => (
+                <tr key={i} className="hover:bg-gray-100/50 transition-colors">
+                  {uploadData.column_names.map((col: string) => {
+                    const v = row[col]
+                    return (
+                      <Td key={col} mono={typeof v === 'number'}>
+                        {v === null || v === undefined
+                          ? <span className="text-gray-300">null</span>
+                          : typeof v === 'number'
+                            ? Number.isInteger(v) ? v.toLocaleString() : v.toFixed(4)
+                            : String(v)}
+                      </Td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+        </Card>
       )}
-
-
-      {healthCheck && (
-        <button
-          onClick={() => window.location.href = '/health'}
-          className="btn-primary w-full py-4 text-lg mt-8 animate-in fade-in slide-in-from-bottom-4"
-        >
-          Next: Check Data Health →
-        </button>
-      )}
-    </div>
-  )
-}
-
-// Helper to clean up formatting from API recommendations list
-function healthReportRecommendations(recs: string[]) {
-  return recs.filter(r => r.length > 5 && !r.includes('📋'))
-}
-
-function StatBox({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="bg-gray-50 p-4 rounded-lg">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-2xl font-bold text-black">{value}</p>
     </div>
   )
 }

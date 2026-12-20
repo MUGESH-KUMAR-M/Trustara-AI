@@ -1,5 +1,46 @@
+# ── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+clean_venv/
+clean_venv2/
+venv_audit/
 
-# Large data files (exceed GitHub 100MB limit)
+# ── Node / Next.js ───────────────────────────────────────
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# ── Secrets & local env ──────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Runtime artifacts (must not be in version control) ───
+backend/data/processed/
+backend/models/saved/
+backend/outputs/
+backend/database/*.db
+outputs/
+models/saved/
+*.sqlite
+*.sqlite3
+
+# ── Large data files (exceed GitHub 100MB limit) ─────────
 data/real_world/airlines/checkpoint_*.csv
 data/real_world/airlines/*.csv
 *.csv.gz
+
+# ── Scratch / temp ───────────────────────────────────────
+scratch.py
+temp_formats/
+out1.txt
+benchmark_output.txt
+backend/models/temporal/
+backend/database/trustai.db
+backend/db_dump.txt
+test_data/*.db

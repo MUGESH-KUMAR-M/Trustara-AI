@@ -1,136 +1,210 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { dataAPI } from '@/lib/api'
-import { FileText, ChevronDown, Check, Loader2 } from 'lucide-react'
+import { Check, ChevronDown, Database, Loader2, Sparkles, Upload } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
-interface DatasetSelectorProps {
-    onSelect: (fileId: string) => void;
-    currentFileId?: string;
+type Dataset = {
+    file_id: string
+    filename: string
+    rows: number
+    columns: number
+    uploaded_at: string | null
+    is_cleaned?: boolean
 }
 
-export default function DatasetSelector({ onSelect, currentFileId }: DatasetSelectorProps) {
-    const [datasets, setDatasets] = useState<any[]>([])
+interface DatasetSelectorProps {
+    onSelect: (fileId: string) => void
+    currentFileId?: string
+    label?: string
+}
+
+export default function DatasetSelector({ onSelect, currentFileId, label = 'Active dataset' }: DatasetSelectorProps) {
+    const [datasets, setDatasets] = useState<Dataset[]>([])
     const [loading, setLoading] = useState(false)
     const [isOpen, setIsOpen] = useState(false)
-    const [selectedDataset, setSelectedDataset] = useState<any>(null)
-    // Track whether we have already fired onSelect during auto-init
+    const [selected, setSelected] = useState<Dataset | null>(null)
     const autoSelectedRef = useRef(false)
+    const rootRef = useRef<HTMLDivElement>(null)
+
+    const handleSelect = useCallback((dataset: Dataset) => {
+        setSelected(dataset)
+        localStorage.setItem('currentFileId', dataset.file_id)
+        onSelect(dataset.file_id)
+        setIsOpen(false)
+    }, [onSelect])
 
     useEffect(() => {
         const activeProjectId = localStorage.getItem('active_project_id')
-        if (activeProjectId) {
-            fetchDatasets(activeProjectId)
-        }
+        if (!activeProjectId) return
+
+        let cancelled = false
+        setLoading(true)
+        dataAPI.listDatasets(activeProjectId)
+            .then((data) => { if (!cancelled) setDatasets(data || []) })
+            .catch(() => { /* interceptor handles auth failures */ })
+            .finally(() => { if (!cancelled) setLoading(false) })
+
+        return () => { cancelled = true }
     }, [])
 
     useEffect(() => {
         if (datasets.length === 0) return
         if (currentFileId) {
-            // Just highlight — caller already knows this id, no need to fire onSelect again
-            const selected = datasets.find(d => d.file_id === currentFileId)
-            if (selected) setSelectedDataset(selected)
+            // Caller already owns this id — only highlight it, never re-fire onSelect
+            const match = datasets.find((d) => d.file_id === currentFileId)
+            if (match) setSelected(match)
         } else if (!autoSelectedRef.current) {
-            // Nothing pre-selected: auto-pick the first dataset and notify caller once
             autoSelectedRef.current = true
             handleSelect(datasets[0])
         }
-    }, [currentFileId, datasets])
+    }, [currentFileId, datasets, handleSelect])
 
-    const fetchDatasets = async (projectId: string) => {
-        setLoading(true)
-        try {
-            const data = await dataAPI.listDatasets(projectId)
-            setDatasets(data || [])
-        } catch (error) {
-            console.error('Failed to fetch datasets', error)
-        } finally {
-            setLoading(false)
+    useEffect(() => {
+        if (!isOpen) return
+        const onClick = (e: MouseEvent) => {
+            if (rootRef.current && !rootRef.current.contains(e.target as Node)) setIsOpen(false)
         }
-    }
-
-    const handleSelect = (dataset: any) => {
-        setSelectedDataset(dataset)
-        localStorage.setItem('currentFileId', dataset.file_id)
-        onSelect(dataset.file_id)
-        setIsOpen(false)
-    }
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false) }
+        document.addEventListener('mousedown', onClick)
+        document.addEventListener('keydown', onKey)
+        return () => {
+            document.removeEventListener('mousedown', onClick)
+            document.removeEventListener('keydown', onKey)
+        }
+    }, [isOpen])
 
     if (loading && datasets.length === 0) {
         return (
-            <div className="flex items-center gap-2 p-2 text-gray-400">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span className="text-sm italic">Loading datasets...</span>
+            <div>
+                <span className="label-custom">{label}</span>
+                <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl border border-gray-200 bg-white">
+                    <Loader2 size={15} className="animate-spin text-brand-500" />
+                    <span className="text-[13px] text-gray-400">Loading datasets…</span>
+                </div>
             </div>
         )
     }
 
-    return (
-        <div className="relative w-full">
-            <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Active Dataset</label>
-            <div
-                onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-gray-200 rounded-xl cursor-pointer hover:border-black transition-all shadow-sm group min-w-0"
-            >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors shrink-0">
-                        <FileText size={18} className="text-gray-600" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <div
-                            className="text-sm font-bold text-gray-900 truncate"
-                            title={selectedDataset?.filename || (datasets.length === 0 && !loading ? 'No datasets available' : 'Select a dataset')}
-                        >
-                            {selectedDataset?.filename || (datasets.length === 0 && !loading ? 'No datasets available' : 'Select a dataset')}
-                        </div>
-                        <div className="text-[10px] text-gray-400 font-mono truncate">
-                            {selectedDataset?.file_id || '---'} • {selectedDataset?.rows || 0} rows
-                        </div>
-                    </div>
-                </div>
-                <ChevronDown size={16} className={`text-gray-400 transition-transform shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
-            </div>
+    const empty = datasets.length === 0
 
-            {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl z-50 py-2 max-h-64 overflow-y-auto animate-in fade-in zoom-in-95">
-                    {datasets.length === 0 ? (
-                        <div className="px-4 py-8 text-center flex flex-col items-center">
-                            <p className="text-sm text-gray-500 mb-4 font-medium">No datasets found.</p>
-                            <a href="/upload" className="btn-primary inline-flex items-center gap-2 text-xs py-2">
-                                Upload Data
-                            </a>
-                        </div>
-                    ) : (
-                        datasets.map((d) => (
-                            <div
+    return (
+        // While open the whole component is lifted into its own stacking
+        // context. Without this, cards further down the page paint over the
+        // menu because they come later in the DOM.
+        <div className={cn('relative w-full', isOpen && 'z-[70]')} ref={rootRef}>
+            <span className="label-custom">{label}</span>
+
+            <button
+                type="button"
+                onClick={() => setIsOpen((v) => !v)}
+                disabled={empty}
+                aria-haspopup="listbox"
+                aria-expanded={isOpen}
+                className={cn(
+                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border bg-white text-left transition-all duration-200 group',
+                    'shadow-xs min-w-0',
+                    empty
+                        ? 'border-gray-200 opacity-70 cursor-not-allowed'
+                        : 'border-gray-300 hover:border-brand-400 hover:shadow-md cursor-pointer',
+                    isOpen && 'border-brand-500 shadow-md',
+                )}
+            >
+                <span className={cn(
+                    'shrink-0 w-9 h-9 rounded-lg border flex items-center justify-center transition-colors',
+                    selected ? 'bg-brand-50 border-brand-200' : 'bg-gray-100 border-gray-200',
+                )}>
+                    <Database size={16} className={selected ? 'text-brand-600' : 'text-gray-400'} strokeWidth={2.1} />
+                </span>
+
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[13.5px] font-semibold text-gray-900 truncate" title={selected?.filename}>
+                        {selected?.filename || (empty ? 'No datasets available' : 'Select a dataset')}
+                    </span>
+                    <span className="block text-[11.5px] text-gray-400 truncate mt-0.5 tabular">
+                        {selected
+                            ? <>
+                                <span className="font-mono">{selected.file_id}</span>
+                                {' · '}{(selected.rows || 0).toLocaleString()} rows
+                                {' · '}{selected.columns} cols
+                            </>
+                            : 'Upload a file to begin'}
+                    </span>
+                </span>
+
+                {selected?.is_cleaned && (
+                    <span className="shrink-0 badge badge-success">
+                        <Sparkles size={10} strokeWidth={2.6} /> Cleaned
+                    </span>
+                )}
+
+                {!empty && (
+                    <ChevronDown
+                        size={16}
+                        className={cn('shrink-0 text-gray-400 transition-transform duration-200', isOpen && 'rotate-180')}
+                    />
+                )}
+            </button>
+
+            {isOpen && !empty && (
+                <div
+                    role="listbox"
+                    className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl z-[70] py-1.5 max-h-72 overflow-y-auto scale-in origin-top"
+                >
+                    {datasets.map((d) => {
+                        const active = selected?.file_id === d.file_id
+                        return (
+                            <button
                                 key={d.file_id}
+                                type="button"
+                                role="option"
+                                aria-selected={active}
                                 onClick={() => handleSelect(d)}
-                                className={`
-                                    px-4 py-3 cursor-pointer flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors min-w-0
-                                    ${selectedDataset?.file_id === d.file_id ? 'bg-black/5' : ''}
-                                `}
-                            >
-                                <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <FileText size={16} className={`shrink-0 ${selectedDataset?.file_id === d.file_id ? 'text-black' : 'text-gray-400'}`} />
-                                    <div className="min-w-0 flex-1">
-                                        <div
-                                            className={`text-sm truncate ${selectedDataset?.file_id === d.file_id ? 'font-bold text-black' : 'text-gray-700'}`}
-                                            title={d.filename}
-                                        >
-                                            {d.filename}
-                                        </div>
-                                        <div className="text-[10px] text-gray-400 font-mono truncate">
-                                            {d.rows} rows • {new Date(d.uploaded_at).toLocaleDateString()}
-                                        </div>
-                                    </div>
-                                </div>
-                                {selectedDataset?.file_id === d.file_id && (
-                                    <Check size={16} className="text-black" />
+                                className={cn(
+                                    'w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors min-w-0',
+                                    active ? 'bg-brand-50' : 'hover:bg-gray-100',
                                 )}
-                            </div>
-                        ))
-                    )}
+                            >
+                                <Database
+                                    size={15}
+                                    strokeWidth={2.1}
+                                    className={cn('shrink-0', active ? 'text-brand-600' : 'text-gray-400')}
+                                />
+                                <span className="min-w-0 flex-1">
+                                    <span
+                                        className={cn(
+                                            'block text-[13px] truncate',
+                                            active ? 'font-bold text-brand-700' : 'font-medium text-gray-700',
+                                        )}
+                                        title={d.filename}
+                                    >
+                                        {d.filename}
+                                    </span>
+                                    <span className="block text-[11px] text-gray-400 truncate mt-0.5 tabular">
+                                        {(d.rows || 0).toLocaleString()} rows
+                                        {d.uploaded_at && ` · ${new Date(d.uploaded_at).toLocaleDateString()}`}
+                                    </span>
+                                </span>
+                                {d.is_cleaned && (
+                                    <Sparkles size={12} className="shrink-0 text-accent-500" strokeWidth={2.4} />
+                                )}
+                                {active && <Check size={15} strokeWidth={2.8} className="shrink-0 text-brand-600" />}
+                            </button>
+                        )
+                    })}
                 </div>
+            )}
+
+            {empty && !loading && (
+                <Link
+                    href="/upload"
+                    className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand-600 hover:text-brand-700 transition-colors"
+                >
+                    <Upload size={13} strokeWidth={2.4} />
+                    Upload your first dataset
+                </Link>
             )}
         </div>
     )

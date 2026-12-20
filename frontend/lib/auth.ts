@@ -1,5 +1,3 @@
-import { redirect } from 'next/navigation'
-
 export const AUTH_TOKEN_KEY = 'trustai_auth_token'
 
 export const auth = {

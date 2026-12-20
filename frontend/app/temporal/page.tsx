@@ -1,116 +1,80 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { temporalAPI, modelAPI } from '@/lib/api'
-import {
-  Clock, TrendingUp, Zap, Activity, AlertCircle, Loader2,
-  Sparkles, History, Play, RefreshCw, ChevronDown, ChevronUp,
-  BookOpen, Target, BarChart2, ArrowUpRight, ArrowDownRight, Info
-} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
+import {
+  Activity, AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight,
+  BarChart3, BookOpen, ChevronDown, ChevronUp, Clock, History,
+  RefreshCw, Sparkles, Target, TrendingUp, Zap,
+} from 'lucide-react'
+import { modelAPI, temporalAPI } from '@/lib/api'
 import DatasetSelector from '@/components/DatasetSelector'
+import {
+  Alert, Badge, Button, Card, CardHeader, EmptyState, Field,
+  LoadingState, PageHeader, ScoreRing, Select,
+} from '@/components/ui'
+import { PLOT_CONFIG, mergeLayout, seriesColor } from '@/lib/charts'
+import { cn, humanize } from '@/lib/utils'
 
-const Plot = dynamic(() => import('react-plotly.js'), { ssr: false })
-
-// ── helpers ────────────────────────────────────────────────────────────────────
-const COLORS = [
-  '#000000', '#222222', '#444444', '#666666', '#888888',
-  '#AAAAAA', '#CCCCCC', '#111111', '#333333', '#555555',
-]
-
-function ScoreRing({ score }: { score: number }) {
-  const pct = Math.round(score * 100)
-  const radius = 42
-  const circ = 2 * Math.PI * radius
-  const dash = circ * score
-  const color = pct >= 80 ? '#10b981' : pct >= 60 ? '#f59e0b' : '#ef4444'
-  return (
-    <svg viewBox="0 0 100 100" className="w-32 h-32">
-      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="10" />
-      <circle
-        cx="50" cy="50" r={radius} fill="none"
-        stroke={color} strokeWidth="10"
-        strokeDasharray={`${dash} ${circ}`}
-        strokeLinecap="round"
-        transform="rotate(-90 50 50)"
-        style={{ transition: 'stroke-dasharray 0.8s ease' }}
-      />
-      <text x="50" y="55" textAnchor="middle" fontSize="22" fontWeight="800" fill={color}>{pct}%</text>
-    </svg>
-  )
-}
+const Plot = dynamic(() => import('react-plotly.js'), {
+  ssr: false,
+  loading: () => <LoadingState label="" className="h-72" />,
+})
 
 function HBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs font-semibold text-gray-600 w-36 truncate shrink-0">{label}</span>
-      <div className="flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden">
+      <span className="w-36 shrink-0 text-[12.5px] font-medium text-gray-600 truncate text-right" title={label}>
+        {label}
+      </span>
+      <div className="flex-1 h-2.5 rounded-full bg-gray-200 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-700"
           style={{ width: `${pct}%`, backgroundColor: color }}
         />
       </div>
-      <span className="text-xs font-bold text-gray-700 w-14 text-right shrink-0">{value.toFixed(3)}</span>
+      <span className="w-14 shrink-0 text-right text-[12px] font-bold text-gray-900 tabular">
+        {value.toFixed(3)}
+      </span>
     </div>
   )
 }
 
-// ── main page ──────────────────────────────────────────────────────────────────
 export default function TemporalPage() {
-  const [models, setModels] = useState<any[]>([])
-  const [selectedModel, setSelectedModel] = useState<string>('')
-  const [fileId, setFileId] = useState<string>('')
-  const [epoch, setEpoch] = useState<number>(1)
-  const [sampleSize, setSampleSize] = useState<number>(100)
+  const router = useRouter()
 
-  // track state
+  const [models, setModels] = useState<any[]>([])
+  const [selectedModel, setSelectedModel] = useState('')
+  const [fileId, setFileId] = useState('')
+  const [epoch, setEpoch] = useState(1)
+  const [sampleSize, setSampleSize] = useState(100)
+
   const [tracking, setTracking] = useState(false)
   const [trackResult, setTrackResult] = useState<any>(null)
   const [trackError, setTrackError] = useState<string | null>(null)
 
-  // evolution state
   const [evolution, setEvolution] = useState<any>(null)
   const [consistency, setConsistency] = useState<any>(null)
   const [criticalMoments, setCriticalMoments] = useState<any[]>([])
   const [loadingEvolution, setLoadingEvolution] = useState(false)
   const [evolutionError, setEvolutionError] = useState<string | null>(null)
 
-  // ui
   const [expandedPrediction, setExpandedPrediction] = useState<number | null>(null)
 
   useEffect(() => {
-    modelAPI.listModels().then((data: any) => {
-      const arr = Array.isArray(data) ? data : Object.values(data || {})
-      setModels(arr)
-    }).catch(() => {})
+    modelAPI.listModels()
+      .then((data: any) => setModels(Array.isArray(data) ? data : Object.values(data || {})))
+      .catch(() => setModels([]))
 
-    const saved = localStorage.getItem('temporalModelId')
-    if (saved) setSelectedModel(saved)
+    const savedModel = localStorage.getItem('temporalModelId')
+    if (savedModel) setSelectedModel(savedModel)
     const savedFile = localStorage.getItem('currentFileId')
     if (savedFile) setFileId(savedFile)
   }, [])
 
-  // ── track epoch ──────────────────────────────────────────────────────────────
-  const handleTrack = async () => {
-    if (!selectedModel || !fileId) return
-    setTracking(true)
-    setTrackError(null)
-    setTrackResult(null)
-    try {
-      const result = await temporalAPI.trackEpoch(selectedModel, epoch, fileId, sampleSize)
-      setTrackResult(result)
-      localStorage.setItem('temporalModelId', selectedModel)
-      await loadEvolution(selectedModel)
-    } catch (err: any) {
-      setTrackError(err.response?.data?.detail || err.message || 'Tracking failed')
-    } finally {
-      setTracking(false)
-    }
-  }
-
-  // ── load evolution ───────────────────────────────────────────────────────────
-  const loadEvolution = async (modelId: string) => {
+  const loadEvolution = useCallback(async (modelId: string) => {
     setLoadingEvolution(true)
     setEvolutionError(null)
     try {
@@ -123,454 +87,475 @@ export default function TemporalPage() {
       setConsistency(consData)
       setCriticalMoments(critData.critical_moments || [])
     } catch (err: any) {
-      setEvolutionError(err.response?.data?.detail || 'Failed to load evolution data')
+      setEvolutionError(
+        err.response?.data?.detail ||
+          'No evolution history for this model yet. Track a data-fraction checkpoint, or retrain with temporal tracking enabled.',
+      )
     } finally {
       setLoadingEvolution(false)
     }
+  }, [])
+
+  const handleTrack = async () => {
+    if (!selectedModel || !fileId) return
+    setTracking(true)
+    setTrackError(null)
+    setTrackResult(null)
+    try {
+      const result = await temporalAPI.trackEpoch(selectedModel, epoch, fileId, sampleSize)
+      setTrackResult(result)
+      localStorage.setItem('temporalModelId', selectedModel)
+      await loadEvolution(selectedModel)
+    } catch (err: any) {
+      setTrackError(err.response?.data?.detail || err.message || 'Tracking failed.')
+    } finally {
+      setTracking(false)
+    }
   }
 
-  const handleAnalyze = async () => {
-    if (!selectedModel) return
-    await loadEvolution(selectedModel)
-  }
-
-  // ── chart data ───────────────────────────────────────────────────────────────
-  const evolutionTraces = (() => {
+  const evolutionTraces = useMemo(() => {
     if (!evolution?.feature_evolution) return []
-    const features = Object.keys(evolution.feature_evolution)
-    return features.slice(0, 8).map((feat, i) => {
+    return Object.keys(evolution.feature_evolution).slice(0, 8).map((feat, i) => {
       const series: any[] = evolution.feature_evolution[feat] || []
       return {
-        x: series.map((p: any) => p.epoch),
-        y: series.map((p: any) => p.importance),
+        x: series.map((p) => p.epoch),
+        y: series.map((p) => p.importance),
         type: 'scatter',
         mode: 'lines+markers',
         name: feat,
-        line: { color: COLORS[i % COLORS.length], width: 2.5 },
-        marker: { size: 6 },
+        line: { color: seriesColor(i), width: 2.5, shape: 'spline', smoothing: 0.4 },
+        marker: { size: 6, color: seriesColor(i) },
       }
     })
-  })()
+  }, [evolution])
 
-  const shapBarData = (() => {
+  const shapBarData = useMemo(() => {
     if (!trackResult?.feature_importance) return null
     const entries = Object.entries(trackResult.feature_importance as Record<string, number>)
-    entries.sort((a, b) => b[1] - a[1])
+      .sort((a, b) => a[1] - b[1])          // ascending, so the largest sits at the top
+      .slice(-12)
     return {
       x: entries.map(([, v]) => v),
       y: entries.map(([k]) => k),
       type: 'bar',
       orientation: 'h',
-      marker: { color: entries.map((_, i) => COLORS[i % COLORS.length]) },
+      marker: { color: '#2f4370' },
+      hovertemplate: '%{y}: %{x:.4f}<extra></extra>',
     }
-  })()
+  }, [trackResult])
 
-  const featureImportanceMax = trackResult?.feature_importance
+  const importanceMax = trackResult?.feature_importance
     ? Math.max(...Object.values(trackResult.feature_importance as Record<string, number>))
     : 1
 
-  return (
-    <div className="container-custom py-8 space-y-8">
+  const shapRows = useMemo(() => {
+    if (!trackResult?.shap_values) return []
+    const entries = Object.entries(trackResult.shap_values as Record<string, number>)
+    const max = Math.max(...entries.map(([, v]) => Math.abs(v)), 1e-9)
+    return entries
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+      .map(([feat, val]) => ({ feat, val, pct: (Math.abs(val) / max) * 50 }))
+  }, [trackResult])
 
-      {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div>
-        <h1 className="text-3xl font-black text-black italic">Temporal Explainer</h1>
-        <p className="text-gray-500 font-medium mt-1">
-          Track SHAP value evolution across training epochs — understand how model decisions shift over time.
-        </p>
+  const hasAnything = evolution || trackResult
+
+  return (
+    <div>
+      <PageHeader
+        icon={Clock}
+        eyebrow="Step 6"
+        title="Temporal XAI"
+        description="Track how SHAP attributions shift across checkpoints. A model whose reasoning changes late in training is a model worth questioning."
+      />
+
+      {/* M0-09: honest status of this feature (docs/00 §8.2) */}
+      <div
+        role="note"
+        className="mb-5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
+      >
+        <strong>Experimental — not validated.</strong> In our own benchmark this
+        explanation-drift signal did not outperform a simple PSI baseline and raised
+        false alarms on stable models, so do not use it as evidence on its own. When
+        tracking is enabled at training time, &ldquo;checkpoints&rdquo; are refits on
+        20/40/60/80/100% of the data, not training epochs.
       </div>
 
-      {/* ── Track Epoch Panel ──────────────────────────────────────────────── */}
-      <div className="card-custom p-6 shadow-sm border border-gray-200">
-        <h2 className="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
-          <Play className="w-5 h-5 text-black" /> Track Epoch
-        </h2>
+      {/* ── Track a checkpoint ─────────────────────────────── */}
+      <Card className="mb-5">
+        <CardHeader
+          icon={Zap}
+          title="Record a checkpoint"
+          subtitle="Captures SHAP over a sample and appends it to this model's history"
+        />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          {/* Model */}
-          <div className="lg:col-span-2">
-            <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Model</label>
-            <select
-              className="input-custom w-full"
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
-            >
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <Field label="Model" className="lg:col-span-2">
+            <Select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)}>
               <option value="">Select a trained model…</option>
               {models.map((m: any) => (
                 <option key={m.model_id} value={m.model_id}>
                   {m.model_type ? `${m.model_type} — ` : ''}{m.model_id}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          {/* Epoch */}
-          <div>
-            <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Epoch #</label>
+          <Field label="Checkpoint number" hint="1 = earliest">
             <input
-              type="number"
-              min={1}
-              className="input-custom w-full"
+              type="number" min={1}
+              className="input-custom"
               value={epoch}
-              onChange={(e) => setEpoch(Number(e.target.value))}
+              onChange={(e) => setEpoch(Math.max(1, Number(e.target.value)))}
             />
-          </div>
+          </Field>
 
-          {/* Sample Size */}
-          <div>
-            <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Sample Size</label>
+          <Field label="Sample size" hint="10–500 rows">
             <input
-              type="number"
-              min={10}
-              max={500}
-              className="input-custom w-full"
+              type="number" min={10} max={500}
+              className="input-custom"
               value={sampleSize}
               onChange={(e) => setSampleSize(Number(e.target.value))}
             />
-          </div>
+          </Field>
         </div>
 
-        {/* Dataset picker */}
-        <div className="mb-5">
-          <DatasetSelector
-            onSelect={(id) => setFileId(id)}
-            currentFileId={fileId}
-          />
+        <div className="mb-4">
+          <DatasetSelector onSelect={setFileId} currentFileId={fileId || undefined} />
         </div>
 
-        {/* Buttons */}
-        <div className="flex items-center gap-4 flex-wrap">
-          <button
-            onClick={handleTrack}
-            disabled={!selectedModel || !fileId || tracking}
-            className="btn-primary py-3 px-8 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {tracking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            {tracking ? 'Tracking…' : 'Track Epoch'}
-          </button>
-
+        <div className="flex flex-wrap gap-2.5">
+          <Button icon={Zap} onClick={handleTrack} loading={tracking} disabled={!selectedModel || !fileId}>
+            {tracking ? 'Recording…' : 'Record checkpoint'}
+          </Button>
           {selectedModel && (
-            <button
-              onClick={handleAnalyze}
-              disabled={loadingEvolution}
-              className="btn-secondary py-3 px-6 flex items-center gap-2 disabled:opacity-50"
+            <Button
+              variant="secondary" icon={RefreshCw}
+              onClick={() => loadEvolution(selectedModel)}
+              loading={loadingEvolution}
             >
-              {loadingEvolution ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              Load Evolution
-            </button>
+              Load history
+            </Button>
           )}
         </div>
 
-        {trackError && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-red-700 text-sm font-medium">
-            <AlertCircle className="w-4 h-4 shrink-0" /> {trackError}
-          </div>
+        {trackError && <Alert tone="error" className="mt-4">{trackError}</Alert>}
+        {trackResult?.error && (
+          <Alert tone="error" className="mt-4">Checkpoint error: {trackResult.error}</Alert>
         )}
-      </div>
+      </Card>
 
-      {/* ── Track Result ───────────────────────────────────────────────────── */}
+      {/* ── Checkpoint result ──────────────────────────────── */}
       {trackResult && !trackResult.error && (
-        <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-gray-200" />
-            <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">
-              Epoch {trackResult.epoch} Results
-            </span>
-            <div className="h-px flex-1 bg-gray-200" />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Feature Importance Bar Chart */}
-            <div className="card-custom p-6 shadow-sm">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <BarChart2 className="w-5 h-5 text-black" />
-                Feature Importance — Epoch {trackResult.epoch}
-              </h3>
+        <div className="space-y-5 mb-5 fade-in">
+          <div className="grid lg:grid-cols-2 gap-5">
+            <Card>
+              <CardHeader
+                icon={BarChart3}
+                title={`Feature importance · checkpoint ${trackResult.epoch}`}
+                subtitle="Top 12 by magnitude"
+              />
               {shapBarData && (
                 <Plot
                   data={[shapBarData as any]}
-                  layout={{
-                    margin: { l: 130, r: 20, t: 10, b: 40 },
-                    paper_bgcolor: 'transparent',
-                    plot_bgcolor: 'transparent',
-                    height: 300,
-                    xaxis: { title: { text: 'Importance' }, tickfont: { size: 11 } },
-                    yaxis: { tickfont: { size: 11 } },
-                  }}
-                  config={{ displayModeBar: false, responsive: true }}
+                  layout={mergeLayout({
+                    height: 320,
+                    margin: { l: 130, r: 20, t: 8, b: 40 },
+                    xaxis: { title: { text: 'Importance' } },
+                  })}
+                  config={PLOT_CONFIG}
                   className="w-full"
                 />
               )}
-            </div>
+            </Card>
 
-            {/* SHAP Values */}
-            <div className="card-custom p-6 shadow-sm">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Activity className="w-5 h-5 text-black" />
-                Avg SHAP Values — Epoch {trackResult.epoch}
-              </h3>
-              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                {trackResult.shap_values && Object.entries(trackResult.shap_values as Record<string, number>)
-                  .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-                  .map(([feat, val]) => (
+            <Card>
+              <CardHeader
+                icon={Activity}
+                title="Average SHAP value"
+                subtitle="Direction and magnitude per feature"
+              />
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {shapRows.map(({ feat, val, pct }) => {
+                  const up = val >= 0
+                  return (
                     <div key={feat} className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-gray-600 w-32 truncate shrink-0">{feat}</span>
-                      <div className="flex-1 flex items-center gap-1.5">
-                        <div className="flex-1 flex justify-end">
-                          {val < 0 && (
-                            <div
-                              className="h-2.5 rounded-l-full bg-red-400 transition-all duration-700"
-                              style={{ width: `${Math.min(Math.abs(val) * 300, 100)}%` }}
-                            />
+                      <span className="w-32 shrink-0 text-[12px] font-medium text-gray-600 truncate text-right" title={feat}>
+                        {feat}
+                      </span>
+                      <div className="relative flex-1 h-5 rounded-md bg-gray-100 overflow-hidden">
+                        <span className="absolute left-1/2 top-0 bottom-0 w-px bg-gray-300" />
+                        <span
+                          className={cn(
+                            'absolute top-1 bottom-1 rounded-sm transition-all duration-700',
+                            up ? 'bg-green-500 left-1/2' : 'bg-red-500 right-1/2',
                           )}
-                        </div>
-                        <div className="w-px h-4 bg-gray-300 shrink-0" />
-                        <div className="flex-1">
-                          {val >= 0 && (
-                            <div
-                              className="h-2.5 rounded-r-full bg-black transition-all duration-700"
-                              style={{ width: `${Math.min(val * 300, 100)}%` }}
-                            />
-                          )}
-                        </div>
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
-                      <span className={`text-xs font-bold w-14 text-right shrink-0 ${val >= 0 ? 'text-black' : 'text-red-500'}`}>
-                        {val >= 0 ? '+' : ''}{val.toFixed(4)}
+                      <span className={cn(
+                        'w-16 shrink-0 text-right text-[12px] font-bold tabular',
+                        up ? 'text-green-600' : 'text-red-600',
+                      )}>
+                        {up ? '+' : ''}{val.toFixed(4)}
                       </span>
                     </div>
-                  ))}
+                  )
+                })}
               </div>
-            </div>
+            </Card>
 
-            {/* Top Features */}
-            <div className="card-custom p-6 shadow-sm">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Target className="w-5 h-5 text-black" />
-                Top 5 Features
-              </h3>
+            <Card>
+              <CardHeader icon={Target} title="Top 5 features" subtitle="Where this checkpoint put its weight" />
               <div className="space-y-3">
                 {(trackResult.top_features || []).map((feat: string, i: number) => (
                   <HBar
                     key={feat}
                     label={`${i + 1}. ${feat}`}
                     value={trackResult.feature_importance?.[feat] || 0}
-                    max={featureImportanceMax}
-                    color={COLORS[i]}
+                    max={importanceMax}
+                    color={seriesColor(i)}
                   />
                 ))}
               </div>
-            </div>
+            </Card>
 
-            {/* Sample Predictions */}
-            <div className="card-custom p-6 shadow-sm">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-black" />
-                Sample Predictions
-              </h3>
+            <Card>
+              <CardHeader
+                icon={Sparkles}
+                title="Sample predictions"
+                subtitle="Expand a row to see its per-feature contributions"
+              />
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {(trackResult.sample_predictions || []).map((pred: any) => (
-                  <div key={pred.index} className="bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-                    <button
-                      className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-gray-100 transition-colors"
-                      onClick={() => setExpandedPrediction(expandedPrediction === pred.index ? null : pred.index)}
+                {(trackResult.sample_predictions || []).map((pred: any) => {
+                  const open = expandedPrediction === pred.index
+                  return (
+                    <div
+                      key={pred.index}
+                      className="rounded-xl border border-gray-200 bg-gray-100/50 overflow-hidden"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-gray-400">#{pred.index + 1}</span>
-                        <span className="text-sm font-semibold text-gray-700">
-                          Base value: <span className="text-black">{pred.base_value?.toFixed(3)}</span>
+                      <button
+                        onClick={() => setExpandedPrediction(open ? null : pred.index)}
+                        aria-expanded={open}
+                        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-gray-100 transition-colors"
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <span className="text-[11px] font-bold text-gray-400 tabular">
+                            #{pred.index + 1}
+                          </span>
+                          <span className="text-[13px] text-gray-600">
+                            base value{' '}
+                            <span className="font-semibold text-gray-900 tabular">
+                              {pred.base_value?.toFixed(3)}
+                            </span>
+                          </span>
                         </span>
+                        {open
+                          ? <ChevronUp size={15} className="shrink-0 text-gray-400" />
+                          : <ChevronDown size={15} className="shrink-0 text-gray-400" />}
+                      </button>
+
+                      {open && (
+                        <div className="px-4 pb-3">
+                          {(pred.top_contributors || []).map((c: any, ci: number) => {
+                            const up = c.impact === 'increases'
+                            return (
+                              <div
+                                key={ci}
+                                className="flex items-center justify-between gap-3 py-2 border-t border-gray-200 text-[12.5px]"
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  {up
+                                    ? <ArrowUpRight size={14} className="shrink-0 text-green-600" strokeWidth={2.5} />
+                                    : <ArrowDownRight size={14} className="shrink-0 text-red-600" strokeWidth={2.5} />}
+                                  <span className="font-semibold text-gray-700 truncate">{c.feature}</span>
+                                </span>
+                                <span className="flex items-center gap-3 shrink-0">
+                                  <span className="text-[11.5px] text-gray-400 font-mono">
+                                    {typeof c.value === 'number' ? c.value.toFixed(3) : c.value}
+                                  </span>
+                                  <span className={cn(
+                                    'font-bold tabular',
+                                    up ? 'text-green-600' : 'text-red-600',
+                                  )}>
+                                    {c.shap_value >= 0 ? '+' : ''}{c.shap_value.toFixed(4)}
+                                  </span>
+                                </span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {evolutionError && <Alert tone="warning" className="mb-5">{evolutionError}</Alert>}
+      {loadingEvolution && <Card className="mb-5"><LoadingState label="Loading evolution history…" /></Card>}
+
+      {/* ── Evolution ──────────────────────────────────────── */}
+      {evolution && !loadingEvolution && (
+        <div className="space-y-5 fade-in">
+          <div className="grid md:grid-cols-3 gap-4">
+            <Card className="flex items-center gap-5">
+              <ScoreRing
+                score={(consistency?.consistency_score ?? 1) * 100}
+                size={112}
+                strokeWidth={9}
+              />
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400">
+                  Consistency
+                </p>
+                <p className="text-[15px] font-bold text-gray-900 leading-tight mt-1">
+                  {consistency?.interpretation || '—'}
+                </p>
+                <p className="text-[12.5px] text-gray-500 mt-1">
+                  {consistency?.total_epochs ?? 0} checkpoint
+                  {consistency?.total_epochs === 1 ? '' : 's'} tracked
+                </p>
+              </div>
+            </Card>
+
+            <Card>
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400">
+                First dominant feature
+              </p>
+              <p className="text-xl font-extrabold text-gray-900 mt-2 break-words">
+                {evolution.initial_top_feature || '—'}
+              </p>
+              <p className="text-[12.5px] text-gray-400 mt-2 leading-relaxed">
+                What the model leaned on earliest in training.
+              </p>
+            </Card>
+
+            <Card>
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400">
+                Final dominant feature
+              </p>
+              <p className="text-xl font-extrabold text-gray-900 mt-2 break-words">
+                {evolution.final_top_feature || '—'}
+              </p>
+              <p className="text-[12.5px] text-gray-400 mt-2 leading-relaxed">
+                {evolution.initial_top_feature === evolution.final_top_feature
+                  ? 'Unchanged throughout — stable reasoning.'
+                  : 'The model shifted priority during training.'}
+              </p>
+            </Card>
+          </div>
+
+          {evolutionTraces.length > 0 && (
+            <Card>
+              <CardHeader
+                icon={TrendingUp}
+                title="Importance across checkpoints"
+                subtitle="Crossing lines mean the model reordered its reasoning mid-training"
+              />
+              <Plot
+                data={evolutionTraces as any}
+                layout={mergeLayout({
+                  height: 390,
+                  margin: { l: 55, r: 20, t: 10, b: 56 },
+                  legend: { orientation: 'h', y: -0.22 },
+                  xaxis: { title: { text: 'Checkpoint' }, dtick: 1 },
+                  yaxis: { title: { text: 'Importance' } },
+                })}
+                config={PLOT_CONFIG}
+                className="w-full"
+              />
+            </Card>
+          )}
+
+          <div className="grid lg:grid-cols-2 gap-5">
+            <Card>
+              <CardHeader
+                icon={AlertCircle}
+                title="Critical shifts"
+                subtitle="Checkpoints where the top features changed substantially"
+                action={
+                  <Badge tone={criticalMoments.length > 0 ? 'error' : 'success'}>
+                    {criticalMoments.length}
+                  </Badge>
+                }
+              />
+              {criticalMoments.length > 0 ? (
+                <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                  {criticalMoments.map((moment: any, i: number) => (
+                    <div key={i} className="p-4 rounded-xl bg-red-50 border border-red-200">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[13px] font-bold text-gray-900">
+                          Checkpoint {moment.epoch}
+                        </span>
+                        <Badge tone="error">
+                          {humanize(moment.change_type || 'major shift')}
+                        </Badge>
                       </div>
-                      {expandedPrediction === pred.index
-                        ? <ChevronUp className="w-4 h-4 text-gray-400" />
-                        : <ChevronDown className="w-4 h-4 text-gray-400" />}
-                    </button>
-                    {expandedPrediction === pred.index && (
-                      <div className="px-4 pb-4 space-y-1.5">
-                        {(pred.top_contributors || []).map((c: any, ci: number) => (
-                          <div key={ci} className="flex items-center justify-between text-sm py-1.5 border-t border-gray-100">
-                            <div className="flex items-center gap-2">
-                              {c.impact === 'increases'
-                                ? <ArrowUpRight className="w-4 h-4 text-emerald-500 shrink-0" />
-                                : <ArrowDownRight className="w-4 h-4 text-red-400 shrink-0" />}
-                              <span className="font-semibold text-gray-700">{c.feature}</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs text-gray-400 font-mono">
-                                val={typeof c.value === 'number' ? c.value.toFixed(3) : c.value}
-                              </span>
-                              <span className={`text-xs font-bold ${c.impact === 'increases' ? 'text-emerald-600' : 'text-red-500'}`}>
-                                {c.shap_value >= 0 ? '+' : ''}{c.shap_value.toFixed(4)}
-                              </span>
+                      <p className="text-[13px] text-gray-600 leading-snug mb-3 text-pretty">
+                        {moment.description}
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {([
+                          ['Previously top', moment.previous_top_features],
+                          ['Now top', moment.new_top_features],
+                        ] as const).map(([label, feats]) => (
+                          <div key={label}>
+                            <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-gray-400 mb-1.5">
+                              {label}
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              {(feats || []).map((f: string) => (
+                                <span
+                                  key={f}
+                                  className="px-1.5 py-0.5 rounded bg-white border border-red-200 font-mono text-[10.5px] text-gray-600"
+                                >
+                                  {f}
+                                </span>
+                              ))}
                             </div>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {trackResult?.error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 font-medium flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 shrink-0" /> Epoch error: {trackResult.error}
-        </div>
-      )}
-
-      {/* ── Evolution section ──────────────────────────────────────────────── */}
-      {evolutionError && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2 text-amber-700 font-medium">
-          <Info className="w-5 h-5 shrink-0" /> {evolutionError}
-        </div>
-      )}
-
-      {loadingEvolution && (
-        <div className="flex items-center justify-center py-16">
-          <div className="flex flex-col items-center gap-4 text-gray-400">
-            <Loader2 className="w-10 h-10 animate-spin text-black" />
-            <span className="font-semibold">Loading evolution data…</span>
-          </div>
-        </div>
-      )}
-
-      {evolution && !loadingEvolution && (
-        <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-gray-200" />
-            <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Evolution Summary</span>
-            <div className="h-px flex-1 bg-gray-200" />
-          </div>
-
-          {/* Stats row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="card-custom p-6 shadow-sm flex items-center gap-5">
-              <ScoreRing score={consistency?.consistency_score ?? 1} />
-              <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Consistency</p>
-                <p className="text-base font-black text-gray-800 leading-tight">{consistency?.interpretation}</p>
-                <p className="text-sm text-gray-500 mt-1">
-                  {consistency?.total_epochs} epoch{consistency?.total_epochs !== 1 ? 's' : ''} tracked
-                </p>
-              </div>
-            </div>
-
-            <div className="card-custom p-6 shadow-sm">
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Initial Dominant Feature</p>
-              <p className="text-2xl font-black text-black break-words">{evolution.initial_top_feature || '—'}</p>
-              <p className="text-sm text-gray-400 mt-2">Model started by relying on this feature most</p>
-            </div>
-
-            <div className="card-custom p-6 shadow-sm">
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Final Dominant Feature</p>
-              <p className="text-2xl font-black text-black break-words">{evolution.final_top_feature || '—'}</p>
-              <p className="text-sm text-gray-400 mt-2">
-                {evolution.initial_top_feature === evolution.final_top_feature
-                  ? 'Consistent priority throughout training'
-                  : 'Dominant feature shifted during training'}
-              </p>
-            </div>
-          </div>
-
-          {/* Feature Evolution Chart */}
-          {evolutionTraces.length > 0 && (
-            <div className="card-custom p-6 shadow-sm">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-black" />
-                Feature Importance Evolution Across Epochs
-              </h3>
-              <Plot
-                data={evolutionTraces as any}
-                layout={{
-                  height: 380,
-                  margin: { l: 50, r: 20, t: 10, b: 50 },
-                  paper_bgcolor: 'transparent',
-                  plot_bgcolor: '#f9fafb',
-                  legend: { orientation: 'h', y: -0.25 },
-                  xaxis: { title: { text: 'Epoch' }, dtick: 1, tickfont: { size: 11 }, gridcolor: '#e5e7eb' },
-                  yaxis: { title: { text: 'Importance' }, tickfont: { size: 11 }, gridcolor: '#e5e7eb' },
-                }}
-                config={{ displayModeBar: false, responsive: true }}
-                className="w-full"
-              />
-            </div>
-          )}
-
-          {/* Critical Moments + Narrative */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="card-custom p-6 shadow-sm">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-red-500" />
-                Critical Shift Moments
-                <span className="ml-auto text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">
-                  {criticalMoments.length}
-                </span>
-              </h3>
-              {criticalMoments.length > 0 ? (
-                <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
-                  {criticalMoments.map((moment: any, i: number) => (
-                    <div key={i} className="p-4 bg-red-50 rounded-xl border-l-4 border-red-400">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-black text-gray-800 text-sm">Epoch {moment.epoch}</span>
-                        <span className="text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">
-                          {(moment.change_type || 'major shift').replace(/_/g, ' ')}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mb-3">{moment.description}</p>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                          <p className="text-gray-400 font-semibold mb-1">Previous Top</p>
-                          <div className="flex flex-wrap gap-1">
-                            {(moment.previous_top_features || []).map((f: string) => (
-                              <span key={f} className="bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded font-mono">{f}</span>
-                            ))}
-                          </div>
-                        </div>
-                        <div>
-                          <p className="text-gray-400 font-semibold mb-1">New Top</p>
-                          <div className="flex flex-wrap gap-1">
-                            {(moment.new_top_features || []).map((f: string) => (
-                              <span key={f} className="bg-gray-100 text-black px-1.5 py-0.5 rounded font-mono">{f}</span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-xs text-gray-400 mt-2">
-                        Feature overlap: {moment.overlap_count}/5 retained
+                      <p className="text-[11.5px] text-gray-400 mt-2.5">
+                        {moment.overlap_count}/5 features retained
                       </p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 text-gray-400">
-                  <Clock className="w-10 h-10 mx-auto mb-3 opacity-40" />
-                  <p className="font-bold italic">No critical shifts detected.</p>
-                  <p className="text-sm mt-1">Model logic evolved consistently across epochs.</p>
-                </div>
+                <EmptyState
+                  icon={Clock}
+                  title="No critical shifts"
+                  description="The model's reasoning stayed consistent across every tracked checkpoint."
+                />
               )}
-            </div>
+            </Card>
 
-            <div className="card-custom p-6 shadow-sm flex flex-col">
-              <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-black" />
-                Evolution Narrative
-              </h3>
-              <div className="flex-1 bg-gray-50 rounded-xl p-4 border border-gray-100 mb-4">
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line font-medium">
+            <Card className="flex flex-col">
+              <CardHeader icon={BookOpen} title="Narrative" subtitle="Generated from the tracked history" />
+              <div className="flex-1 p-4 rounded-xl bg-gray-100/60 border border-gray-200 mb-4">
+                <p className="text-[13.5px] text-gray-700 leading-relaxed whitespace-pre-line text-pretty">
                   {evolution.narrative || 'No narrative available.'}
                 </p>
               </div>
               {evolution.feature_evolution && (
                 <>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Features Tracked</p>
-                  <div className="flex flex-wrap gap-2">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-gray-400 mb-2">
+                    Features tracked
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
                     {Object.keys(evolution.feature_evolution).map((feat, i) => (
                       <span
                         key={feat}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                        style={{ backgroundColor: `${COLORS[i % COLORS.length]}22`, color: COLORS[i % COLORS.length] }}
+                        className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold border"
+                        style={{
+                          color: seriesColor(i),
+                          borderColor: `${seriesColor(i)}55`,
+                          backgroundColor: `${seriesColor(i)}14`,
+                        }}
                       >
                         {feat}
                       </span>
@@ -578,29 +563,31 @@ export default function TemporalPage() {
                   </div>
                 </>
               )}
-            </div>
+            </Card>
           </div>
         </div>
       )}
 
-      {/* ── Empty state ────────────────────────────────────────────────────── */}
-      {!evolution && !loadingEvolution && !trackResult && (
-        <div className="card-custom p-20 text-center bg-gray-50/50 border-2 border-dashed border-gray-200">
-          <History className="w-20 h-20 text-gray-300 mx-auto mb-6" />
-          <h2 className="text-2xl font-black text-gray-700 mb-2">Track Model Evolution</h2>
-          <p className="text-gray-500 max-w-md mx-auto font-medium">
-            Select a model and dataset above, then click <strong>Track Epoch</strong> to record a SHAP snapshot.
-            Use <strong>Load Evolution</strong> to replay previously tracked history.
-          </p>
-        </div>
+      {!hasAnything && !loadingEvolution && (
+        <Card>
+          <EmptyState
+            icon={History}
+            title="No checkpoints tracked yet"
+            description="Pick a model and dataset above, then record a checkpoint. If you trained with temporal tracking enabled, use Load history instead."
+          />
+        </Card>
       )}
 
-      <button
-        onClick={() => window.location.href = '/explain'}
-        className="btn-primary w-full py-4 text-lg mt-4 mb-8"
+      <Button
+        className="mt-6"
+        size="lg"
+        fullWidth
+        variant="secondary"
+        iconRight={ArrowRight}
+        onClick={() => router.push('/fairness')}
       >
-        Next: Explain Predictions →
-      </button>
+        Next: fairness analysis
+      </Button>
     </div>
   )
 }

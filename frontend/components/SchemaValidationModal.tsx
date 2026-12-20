@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
-import { X, ShieldCheck, AlertOctagon, FileCheck, Check, Info } from 'lucide-react'
+import { useState } from 'react'
+import { FileCheck, Info } from 'lucide-react'
 import { dataAPI } from '@/lib/api'
 import DatasetSelector from './DatasetSelector'
+import { Alert, Button, Modal } from '@/components/ui'
 
 interface SchemaValidationModalProps {
     isOpen: boolean
@@ -12,9 +13,7 @@ interface SchemaValidationModalProps {
 }
 
 export default function SchemaValidationModal({
-    isOpen,
-    onClose,
-    currentFileId
+    isOpen, onClose, currentFileId,
 }: SchemaValidationModalProps) {
     const [schemaSourceId, setSchemaSourceId] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
@@ -26,11 +25,9 @@ export default function SchemaValidationModal({
         setLoading(true)
         setError(null)
         try {
-            const data = await dataAPI.validateSchema(currentFileId, schemaSourceId)
-            setResult(data)
+            setResult(await dataAPI.validateSchema(currentFileId, schemaSourceId))
         } catch (err: any) {
-            console.error("Validation failed:", err)
-            setError(err.message || "Failed to validate schema")
+            setError(err.response?.data?.detail || err.message || 'Could not validate the schema.')
         } finally {
             setLoading(false)
         }
@@ -42,135 +39,85 @@ export default function SchemaValidationModal({
         setError(null)
     }
 
-    if (!isOpen) return null
+    const issues: any[] = result?.issues ?? []
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-[#1A1A1A] border border-white/10 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-emerald-500/20 rounded-lg">
-                            <ShieldCheck className="w-6 h-6 text-emerald-400" />
-                        </div>
-                        <div>
-                            <h2 className="text-xl font-bold text-white">Schema Validation</h2>
-                            <p className="text-sm text-gray-400">Validate dataset structure against a reference</p>
-                        </div>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+        <Modal
+            open={isOpen}
+            onClose={onClose}
+            title="Schema validation"
+            description="Check this dataset's columns and types against a reference dataset."
+            size="lg"
+            footer={
+                result ? (
+                    <>
+                        <Button variant="secondary" onClick={reset}>Validate another</Button>
+                        <Button onClick={onClose}>Done</Button>
+                    </>
+                ) : (
+                    <>
+                        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                        <Button
+                            icon={FileCheck}
+                            onClick={handleValidate}
+                            loading={loading}
+                            disabled={!schemaSourceId}
+                        >
+                            Run validation
+                        </Button>
+                    </>
+                )
+            }
+        >
+            {error && <Alert tone="error" className="mb-5">{error}</Alert>}
+
+            {!result ? (
+                <div>
+                    <p className="text-[13.5px] text-gray-500 leading-relaxed mb-4">
+                        Pick the dataset whose structure is correct. This file&rsquo;s column names
+                        and data types are compared against it.
+                    </p>
+                    <DatasetSelector
+                        label="Reference schema"
+                        onSelect={(fileId) => setSchemaSourceId(fileId)}
+                    />
+                </div>
+            ) : (
+                <div className="space-y-5">
+                    <Alert
+                        tone={result.valid ? 'success' : 'error'}
+                        title={result.valid ? 'Schema matches' : 'Schema mismatch'}
                     >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
+                        {result.valid
+                            ? 'Every column name and type matches the reference.'
+                            : `${issues.length} discrepanc${issues.length === 1 ? 'y' : 'ies'} found between this dataset and the reference.`}
+                    </Alert>
 
-                {/* Content */}
-                <div className="p-6 max-h-[70vh] overflow-y-auto">
-                    {error && (
-                        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-3 text-red-400">
-                            <AlertOctagon className="w-5 h-5" />
-                            <span>{error}</span>
-                        </div>
-                    )}
-
-                    {!result ? (
-                        <div className="space-y-6">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Select Reference Schema Source
-                                </label>
-                                <p className="text-sm text-gray-500 mb-4">
-                                    Choose a dataset that represents the correct schema (column names and types).
-                                </p>
-                                <div className="border border-white/10 rounded-xl overflow-hidden invert">
-                                    <DatasetSelector
-                                        onSelect={(fileId) => setSchemaSourceId(fileId)}
-                                    />
-                                </div>
+                    {issues.length > 0 && (
+                        <div className="rounded-xl border border-gray-200 overflow-hidden">
+                            <div className="flex items-center gap-2 px-4 py-3 bg-gray-100/60 border-b border-gray-200">
+                                <Info size={14} strokeWidth={2.3} className="text-gray-400" />
+                                <span className="text-[12.5px] font-bold text-gray-700">
+                                    What differs
+                                </span>
                             </div>
-
-                            <div className="flex justify-end pt-4">
-                                <button
-                                    onClick={handleValidate}
-                                    disabled={!schemaSourceId || loading}
-                                    className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-all shadow-lg hover:shadow-emerald-500/25"
-                                >
-                                    {loading ? (
-                                        <>
-                                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                            Validating...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <FileCheck className="w-5 h-5" />
-                                            Run Validation
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="space-y-6">
-                            {/* Result Summary */}
-                            <div className={`p-6 rounded-xl border ${result.valid ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
-                                <div className="flex items-center gap-4">
-                                    <div className={`p-3 rounded-full ${result.valid ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                                        {result.valid ? <Check className="w-8 h-8" /> : <AlertOctagon className="w-8 h-8" />}
-                                    </div>
-                                    <div>
-                                        <h3 className={`text-xl font-bold ${result.valid ? 'text-emerald-400' : 'text-red-400'}`}>
-                                            {result.valid ? 'Schema Valid' : 'Schema Invalid'}
-                                        </h3>
-                                        <p className="text-gray-300 mt-1">
-                                            {result.valid
-                                                ? "The dataset perfectly matches the reference schema."
-                                                : "Discrepancies found in column structure or data types."
-                                            }
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Issues List */}
-                            {result.issues && result.issues.length > 0 && (
-                                <div className="bg-white/5 rounded-xl border border-white/10 overflow-hidden">
-                                    <div className="p-4 border-b border-white/10 bg-white/5">
-                                        <h4 className="font-semibold text-white flex items-center gap-2">
-                                            <Info className="w-4 h-4 text-gray-400" />
-                                            Identified Issues
-                                        </h4>
-                                    </div>
-                                    <div className="divide-y divide-white/10">
-                                        {result.issues.map((issue: any, idx: number) => (
-                                            <div key={idx} className="p-4 flex items-start gap-3 hover:bg-white/5 transition-colors">
-                                                <span className="mt-1 w-2 h-2 bg-red-400 rounded-full shrink-0" />
-                                                <p className="text-sm text-gray-300 leading-relaxed">{issue.message || issue}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="flex justify-between pt-4">
-                                <button
-                                    onClick={reset}
-                                    className="px-4 py-2 text-gray-300 hover:text-white transition-colors"
-                                >
-                                    Validate Another
-                                </button>
-                                <button
-                                    onClick={onClose}
-                                    className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors border border-white/10"
-                                >
-                                    Close
-                                </button>
-                            </div>
+                            <ul className="divide-y divide-gray-100 max-h-72 overflow-y-auto">
+                                {issues.map((issue: any, idx: number) => (
+                                    <li
+                                        key={idx}
+                                        className="flex items-start gap-3 px-4 py-3 hover:bg-gray-100/50 transition-colors"
+                                    >
+                                        <span className="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-red-500" />
+                                        <span className="text-[13px] text-gray-700 leading-relaxed text-pretty">
+                                            {issue.message || String(issue)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
                     )}
                 </div>
-            </div>
-        </div>
+            )}
+        </Modal>
     )
 }

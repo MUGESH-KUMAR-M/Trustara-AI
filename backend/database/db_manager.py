@@ -11,11 +11,39 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Database Configuration
-DATABASE_URL = os.getenv(
-    'DATABASE_URL',
-    'postgresql+asyncpg://postgres:mugesh@localhost:5432/trustai_db'
-)
+# Database Configuration (M0-03: no credentials in source code).
+#
+# Resolution order:
+#   1. DATABASE_URL
+#   2. POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_HOST / POSTGRES_PORT / POSTGRES_DB
+#      (the same variables docker-compose and .env.example already define)
+# Outside ENVIRONMENT=test a missing configuration is a hard startup failure.
+def _resolve_database_url() -> str:
+    url = os.getenv('DATABASE_URL', '').strip()
+    if url:
+        return url
+
+    user = os.getenv('POSTGRES_USER', '').strip()
+    password = os.getenv('POSTGRES_PASSWORD', '').strip()
+    host = os.getenv('POSTGRES_HOST', 'localhost').strip()
+    port = os.getenv('POSTGRES_PORT', '5432').strip()
+    name = os.getenv('POSTGRES_DB', 'trustai_db').strip()
+
+    if user:
+        from urllib.parse import quote
+        auth = quote(user, safe='') + (':' + quote(password, safe='') if password else '')
+        return f'postgresql+asyncpg://{auth}@{host}:{port}/{name}'
+
+    if os.getenv('ENVIRONMENT', 'development').strip().lower() != 'test':
+        raise RuntimeError(
+            'Database is not configured: set DATABASE_URL (or POSTGRES_USER/'
+            'POSTGRES_PASSWORD/POSTGRES_HOST/POSTGRES_DB). See .env.example.'
+        )
+    # Test runs only: a URL that is never connected to unless a test needs a DB.
+    return f'postgresql+asyncpg://postgres@{host}:{port}/{name}'
+
+
+DATABASE_URL = _resolve_database_url()
 
 if DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)

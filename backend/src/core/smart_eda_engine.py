@@ -456,6 +456,11 @@ class SmartEDAEngine:
         
         question_lower = question.lower()
         
+        # 0. Questions answered exactly by computation (counts, column aggregates)
+        computed = self._answer_count_question(question_lower) or self._answer_aggregate_question(question_lower)
+        if computed:
+            return computed
+
         # 1. Pattern matching for common questions (Fast Path)
         # Use regex for correlation so misspellings like "correaltion" still match
         import re as _re
@@ -507,7 +512,77 @@ class SmartEDAEngine:
         """
         
         response = await ollama_client.generate_response(question, system_prompt)
+        if response.startswith(("Ollama Server Error", "Ollama Connection Error", "Error: No response")):
+            # The LLM is optional; say what can still be answered rather than
+            # showing a connection error as if it were an answer.
+            return (
+                "The language-model assistant is not available, so this question cannot be "
+                "answered in free form. Computed answers are still available, for example: "
+                "\"how many rows?\", \"average <column>\", \"median <column>\", \"max <column>\", "
+                "\"correlations\", \"missing values\", \"outliers\", \"distribution of <column>\", "
+                "\"show 10 rows where <column> > <value>\"."
+            )
         return response
+
+    # ── Computed answers ────────────────────────────────────────────────
+    _AGGREGATES = {
+        'average': 'mean', 'mean': 'mean', 'avg': 'mean', 'median': 'median',
+        'maximum': 'max', 'max': 'max', 'highest': 'max', 'largest': 'max',
+        'minimum': 'min', 'min': 'min', 'lowest': 'min', 'smallest': 'min',
+        'sum': 'sum', 'total': 'sum', 'standard deviation': 'std', 'std': 'std',
+    }
+
+    def _match_column(self, question_lower: str) -> Optional[str]:
+        """The longest column name mentioned in the question (also with _ as space)."""
+        import re as _re
+        best = None
+        for col in self.df.columns:
+            name = str(col).lower()
+            for variant in {name, name.replace('_', ' ')}:
+                if _re.search(r'(?<![\w])' + _re.escape(variant) + r'(?![\w])', question_lower):
+                    if best is None or len(variant) > len(str(best).lower()):
+                        best = col
+        return best
+
+    def _answer_count_question(self, question_lower: str) -> Optional[str]:
+        import re as _re
+        if not _re.search(r'\bhow many\b|\bnumber of\b|\bcount\b', question_lower):
+            return None
+        if _re.search(r'\b(columns?|features?|variables?|fields?)\b', question_lower):
+            return f"The dataset has {self.df.shape[1]:,} columns."
+        if _re.search(r'\b(rows?|records?|entries|samples?|observations?)\b', question_lower):
+            return f"The dataset has {self.df.shape[0]:,} rows."
+        col = self._match_column(question_lower)
+        if col is not None and _re.search(r'\b(unique|distinct|categor\w*|values?)\b', question_lower):
+            return f"'{col}' has {self.df[col].nunique(dropna=True):,} distinct values."
+        return None
+
+    def _answer_aggregate_question(self, question_lower: str) -> Optional[str]:
+        import re as _re
+        func = None
+        for word, f in self._AGGREGATES.items():
+            if _re.search(r'\b' + _re.escape(word) + r'\b', question_lower):
+                func = f
+                break
+        if func is None:
+            return None
+        col = self._match_column(question_lower)
+        if col is None:
+            return None
+        series = self.df[col]
+        if not pd.api.types.is_numeric_dtype(series):
+            if func in ('max', 'min') and series.notna().any():
+                counts = series.value_counts()
+                label = counts.index[0] if func == 'max' else counts.index[-1]
+                which = 'most' if func == 'max' else 'least'
+                return f"'{col}' is not numeric. Its {which} frequent value is '{label}' ({counts.loc[label]:,} rows)."
+            return f"'{col}' is not numeric, so its {func} cannot be computed."
+        value = getattr(series, func)()
+        if pd.isna(value):
+            return f"'{col}' has no non-missing values."
+        n = int(series.notna().sum())
+        label = {'mean': 'average', 'std': 'standard deviation'}.get(func, func)
+        return f"The {label} of '{col}' is {value:,.4g} (computed over {n:,} non-missing rows)."
     
     def _answer_correlation_question(self, question: str) -> str:
         """Answer questions about correlations"""

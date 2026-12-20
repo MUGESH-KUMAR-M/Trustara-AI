@@ -1,7 +1,11 @@
 # TrustAI Platform - Docker Compose (local development & testing)
-# Usage: docker-compose up --build
-
-version: "3.9"
+#
+# Usage:
+#   cp .env.example .env      # then edit SECRET_KEY
+#   docker compose up --build
+#
+# Optional profiles:
+#   docker compose --profile llm up --build     # adds Ollama for natural-language Q&A
 
 services:
   # ── PostgreSQL Database ─────────────────────────────────────────
@@ -10,16 +14,33 @@ services:
     container_name: trustai-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: trustai_db
-      POSTGRES_USER: trustai
-      POSTGRES_PASSWORD: trustai_pass
+      POSTGRES_DB: ${POSTGRES_DB:-trustai_db}
+      POSTGRES_USER: ${POSTGRES_USER:-trustai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Creates all 12 tables on an empty data directory
       - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trustai -d trustai_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trustai} -d ${POSTGRES_DB:-trustai_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (trust history, alerts, future task queue) ────────────
+  redis:
+    image: redis:7-alpine
+    container_name: trustai-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -34,22 +55,32 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://trustai:trustai_pass@postgres:5432/trustai_db
-      SECRET_KEY: dev-super-secret-key-change-in-production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-trustai}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-trustai_db}
+      # No default on purpose: the app refuses to start in production without it,
+      # and a shared default secret would let anyone forge tokens.
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required - see .env.example}
       ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: "1440"
-      ENVIRONMENT: development
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      REDIS_URL: redis://redis:6379/0
+      CPU_WORKER_THREADS: "4"
+      # Points at the Ollama service; harmless when the llm profile is not running
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
     volumes:
-      # Hot-reload source in dev; remove in prod
+      # Hot-reload source in dev; drop this bind mount for a production image
       - ./backend:/app
       - backend_data:/app/data
-      - backend_models:/app/models/saved
+      - backend_models:/app/models
       - backend_outputs:/app/outputs
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -61,23 +92,45 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Baked into the Next.js bundle at build time (docker-compose uses port 8000 directly)
-        NEXT_PUBLIC_API_URL: http://localhost:8000
+        # Baked into the client bundle at build time
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     container_name: trustai-frontend
     restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
       backend:
         condition: service_healthy
 
+  # ── Ollama (local LLM for natural-language data questions) ──────
+  # Opt-in: the model download is several GB.
+  #   docker compose --profile llm up
+  #   docker compose exec ollama ollama pull llama3
+  ollama:
+    image: ollama/ollama:latest
+    container_name: trustai-ollama
+    restart: unless-stopped
+    profiles: ["llm"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
 volumes:
   postgres_data:
+  redis_data:
   backend_data:
   backend_models:
   backend_outputs:
+  ollama_models:
 
 networks:
   default:

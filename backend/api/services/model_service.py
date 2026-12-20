@@ -11,6 +11,25 @@ from database.db_manager import db_manager
 from api.services.project_service import project_service
 from src.utils.serialization import to_json_serializable
 
+def _decode_json_column(value, default):
+    """
+    Decode a column stored as JSON text.
+
+    Postgres may hand back a parsed object while SQLite hands back a string,
+    so callers cannot assume either shape.
+    """
+    if value is None:
+        return default
+    if isinstance(value, (bytes, bytearray)):
+        value = value.decode("utf-8")
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except (ValueError, TypeError):
+            return default
+    return value
+
+
 class ModelService:
     """
     Model storage service using PostgreSQL
@@ -112,14 +131,18 @@ class ModelService:
         """List all models for a user, optionally filtered by project"""
         try:
             if project_id:
+                # Always constrain by owner as well - filtering by project_id
+                # alone allowed listing another user's models.
                 query = """
                 SELECT m.model_id, m.project_id, m.model_type, m.problem_type, 
                        m.performance_metrics, m.created_at, m.feature_columns, m.target_column
                 FROM models m
                 JOIN projects p ON m.project_id = p.project_id
-                WHERE m.project_id = :project_id
+                WHERE m.project_id = :project_id AND p.user_id = :user_id
                 """
-                params = {"project_id": project_id}
+                if user_id is None:
+                    return []
+                params = {"project_id": project_id, "user_id": user_id}
             elif user_id:
                 query = """
                 SELECT m.model_id, m.project_id, m.model_type, m.problem_type,
@@ -136,13 +159,8 @@ class ModelService:
             
             models = []
             for result in results:
-                feature_columns = result[6]
-                if isinstance(feature_columns, str):
-                    feature_columns = json.loads(feature_columns)
-                
-                performance = result[4]
-                if isinstance(performance, str):
-                    performance = json.loads(performance)
+                feature_columns = _decode_json_column(result[6], default=[])
+                performance = _decode_json_column(result[4], default={})
                 
                 models.append({
                     'model_id': result[0],
@@ -160,29 +178,49 @@ class ModelService:
             print(f"Error listing models: {e}")
             return []
 
-    async def get_model_info(self, model_id: str) -> Optional[dict]:
-        """Get model information from DB"""
+    async def get_model_info(self, model_id: str, user_id: int = None) -> Optional[dict]:
+        """
+        Get model information from DB.
+
+        SECURITY: when user_id is supplied the lookup is scoped to models in
+        that user's projects. Without this, /api/models/model/{id} leaked
+        another tenant's model type, metrics, target and feature names.
+        """
         try:
-            query = """
-            SELECT model_id, project_id, model_type, problem_type, performance_metrics,
-                   created_at, feature_columns, target_column
-            FROM models WHERE model_id = :model_id
-            """
-            result = await self.db.fetch_one(query, {"model_id": model_id})
+            if user_id is not None:
+                query = """
+                SELECT m.model_id, m.project_id, m.model_type, m.problem_type,
+                       m.performance_metrics, m.created_at, m.feature_columns, m.target_column
+                FROM models m
+                JOIN projects p ON m.project_id = p.project_id
+                WHERE m.model_id = :model_id AND p.user_id = :user_id
+                """
+                params = {"model_id": model_id, "user_id": user_id}
+            else:
+                query = """
+                SELECT model_id, project_id, model_type, problem_type, performance_metrics,
+                       created_at, feature_columns, target_column
+                FROM models WHERE model_id = :model_id
+                """
+                params = {"model_id": model_id}
+
+            result = await self.db.fetch_one(query, params)
 
             if result:
-                feature_columns = result[6]
-                if isinstance(feature_columns, str):
-                    import json as _json
-                    feature_columns = _json.loads(feature_columns)
+                # Both columns are stored as JSON text. feature_columns was
+                # being decoded but performance was not, so callers received a
+                # raw string where they expected an object — headlineMetric()
+                # and the export model card both silently saw no metrics.
+                feature_columns = _decode_json_column(result[6], default=[])
+                performance = _decode_json_column(result[4], default={})
                 return {
                     'model_id': result[0],
                     'project_id': result[1],
                     'model_type': result[2],
                     'problem_type': result[3],
-                    'performance': result[4],
+                    'performance': performance,
                     'created_at': str(result[5]),
-                    'feature_columns': feature_columns or [],
+                    'feature_columns': feature_columns,
                     'target_column': result[7] or '',
                 }
         except Exception as e:
