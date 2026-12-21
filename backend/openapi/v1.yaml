@@ -174,6 +174,156 @@ components:
       - sensitive_attribute
       title: CounterfactualRequest
       type: object
+    DatasetCreated:
+      properties:
+        dataset:
+          $ref: '#/components/schemas/DatasetOut'
+        upload:
+          $ref: '#/components/schemas/UploadOut'
+      required:
+      - dataset
+      - upload
+      title: DatasetCreated
+      type: object
+    DatasetIn:
+      additionalProperties: false
+      properties:
+        contains_personal_data:
+          default: true
+          title: Contains Personal Data
+          type: boolean
+        content_type:
+          enum:
+          - text/csv
+          - application/vnd.apache.parquet
+          - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+          title: Content Type
+          type: string
+        filename:
+          maxLength: 255
+          minLength: 1
+          title: Filename
+          type: string
+        role:
+          default: evaluation
+          enum:
+          - training
+          - evaluation
+          - scoring_batch
+          - baseline
+          title: Role
+          type: string
+        sha256:
+          pattern: ^[a-f0-9]{64}$
+          title: Sha256
+          type: string
+        size_bytes:
+          minimum: 1.0
+          title: Size Bytes
+          type: integer
+      required:
+      - filename
+      - content_type
+      - size_bytes
+      - sha256
+      title: DatasetIn
+      type: object
+    DatasetList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/DatasetOut'
+          title: Data
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - data
+      - next_cursor
+      title: DatasetList
+      type: object
+    DatasetOut:
+      properties:
+        columns:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Columns
+        contains_personal_data:
+          title: Contains Personal Data
+          type: boolean
+        content_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content Type
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        filename:
+          title: Filename
+          type: string
+        fingerprint:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Fingerprint
+        id:
+          title: Id
+          type: string
+        project_id:
+          title: Project Id
+          type: string
+        role:
+          title: Role
+          type: string
+        rows:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Rows
+        schema:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Schema
+        size_bytes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Size Bytes
+        status:
+          title: Status
+          type: string
+      required:
+      - id
+      - project_id
+      - filename
+      - role
+      - status
+      - content_type
+      - size_bytes
+      - rows
+      - columns
+      - fingerprint
+      - contains_personal_data
+      - error
+      - created_at
+      title: DatasetOut
+      type: object
     EmailIn:
       additionalProperties: false
       properties:
@@ -208,6 +358,23 @@ components:
       - target_column
       - sensitive_attribute
       title: FairnessAnalysisRequest
+      type: object
+    FeatureIn:
+      additionalProperties: false
+      properties:
+        dtype:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dtype
+        name:
+          maxLength: 200
+          minLength: 1
+          title: Name
+          type: string
+      required:
+      - name
+      title: FeatureIn
       type: object
     FeatureSelectionRequest:
       properties:
@@ -313,6 +480,74 @@ components:
       - role
       - expires_at
       title: InvitationOut
+      type: object
+    JobOut:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        finished_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Finished At
+        id:
+          title: Id
+          type: string
+        kind:
+          title: Kind
+          type: string
+        progress:
+          title: Progress
+          type: integer
+        ref:
+          anyOf:
+          - additionalProperties:
+              type: string
+            type: object
+          - type: 'null'
+          title: Ref
+        result:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Result
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
+        status:
+          title: Status
+          type: string
+      required:
+      - id
+      - kind
+      - status
+      - progress
+      - stage
+      - result
+      - error
+      - ref
+      - created_at
+      - started_at
+      - finished_at
+      title: JobOut
       type: object
     LoginIn:
       additionalProperties: false
@@ -434,6 +669,64 @@ components:
       - role
       - joined_at
       title: MembershipOut
+      type: object
+    ModelIn:
+      additionalProperties: false
+      properties:
+        decision_description:
+          anyOf:
+          - maxLength: 2000
+            type: string
+          - type: 'null'
+          title: Decision Description
+        name:
+          maxLength: 120
+          minLength: 1
+          title: Name
+          type: string
+        task:
+          enum:
+          - binary_classification
+          - multiclass_classification
+          - regression
+          title: Task
+          type: string
+      required:
+      - name
+      - task
+      title: ModelIn
+      type: object
+    ModelOut:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        decision_description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision Description
+        id:
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        project_id:
+          title: Project Id
+          type: string
+        task:
+          title: Task
+          type: string
+      required:
+      - id
+      - project_id
+      - name
+      - task
+      - decision_description
+      - created_at
+      title: ModelOut
       type: object
     OrgCreateIn:
       additionalProperties: false
@@ -573,6 +866,88 @@ components:
       - model_id
       - features
       title: PredictRequest
+      type: object
+    ProjectIn:
+      additionalProperties: false
+      properties:
+        description:
+          anyOf:
+          - maxLength: 2000
+            type: string
+          - type: 'null'
+          title: Description
+        name:
+          maxLength: 120
+          minLength: 1
+          title: Name
+          type: string
+      required:
+      - name
+      title: ProjectIn
+      type: object
+    ProjectList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ProjectOut'
+          title: Data
+          type: array
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      required:
+      - data
+      - next_cursor
+      title: ProjectList
+      type: object
+    ProjectOut:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        id:
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - name
+      - description
+      - created_at
+      - updated_at
+      title: ProjectOut
+      type: object
+    ProjectPatch:
+      additionalProperties: false
+      properties:
+        description:
+          anyOf:
+          - maxLength: 2000
+            type: string
+          - type: 'null'
+          title: Description
+        name:
+          anyOf:
+          - maxLength: 120
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Name
+      title: ProjectPatch
       type: object
     RecoveryCodesOut:
       properties:
@@ -750,6 +1125,29 @@ components:
       - project_id
       title: TrustCalculationRequest
       type: object
+    UploadOut:
+      properties:
+        expires_in:
+          title: Expires In
+          type: integer
+        headers:
+          additionalProperties:
+            type: string
+          title: Headers
+          type: object
+        method:
+          title: Method
+          type: string
+        url:
+          title: Url
+          type: string
+      required:
+      - url
+      - method
+      - headers
+      - expires_in
+      title: UploadOut
+      type: object
     ValidationError:
       properties:
         ctx:
@@ -775,6 +1173,153 @@ components:
       - msg
       - type
       title: ValidationError
+      type: object
+    VersionIn:
+      additionalProperties: false
+      properties:
+        algorithm:
+          default: random_forest
+          enum:
+          - logistic
+          - random_forest
+          - xgboost
+          - lightgbm
+          title: Algorithm
+          type: string
+        dataset_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dataset Id
+        excluded_columns:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Excluded Columns
+        feature_columns:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Feature Columns
+        feature_schema:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/FeatureIn'
+            type: array
+          - type: 'null'
+          title: Feature Schema
+        format:
+          anyOf:
+          - enum:
+            - sklearn_joblib
+            - xgboost_json
+            - lightgbm_text
+            - onnx
+            type: string
+          - type: 'null'
+          title: Format
+        sha256:
+          anyOf:
+          - pattern: ^[a-f0-9]{64}$
+            type: string
+          - type: 'null'
+          title: Sha256
+        size_bytes:
+          anyOf:
+          - minimum: 1.0
+            type: integer
+          - type: 'null'
+          title: Size Bytes
+        source:
+          enum:
+          - upload
+          - train
+          - predictions_only
+          title: Source
+          type: string
+        target_column:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Column
+        test_size:
+          default: 0.2
+          maximum: 0.5
+          minimum: 0.1
+          title: Test Size
+          type: number
+      required:
+      - source
+      title: VersionIn
+      type: object
+    VersionOut:
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        feature_schema:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Feature Schema
+        format:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Format
+        id:
+          title: Id
+          type: string
+        metrics:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metrics
+        model_id:
+          title: Model Id
+          type: string
+        source:
+          title: Source
+          type: string
+        status:
+          title: Status
+          type: string
+        training_dataset_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Training Dataset Id
+        version:
+          title: Version
+          type: integer
+      required:
+      - id
+      - model_id
+      - version
+      - source
+      - format
+      - status
+      - feature_schema
+      - metrics
+      - training_dataset_id
+      - error
+      - created_at
+      title: VersionOut
       type: object
 info:
   description: End-to-End Trustworthy AI with Complete Innovation Suite
@@ -2265,6 +2810,108 @@ paths:
       summary: Verify Email
       tags:
       - auth
+  /v1/datasets/{dataset_id}:
+    delete:
+      operationId: delete_dataset_v1_datasets__dataset_id__delete
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          title: Dataset Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Delete Dataset
+      tags:
+      - projects
+      - datasets
+    get:
+      operationId: get_dataset_v1_datasets__dataset_id__get
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          title: Dataset Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Dataset
+      tags:
+      - projects
+      - datasets
+  /v1/datasets/{dataset_id}/profile:
+    get:
+      operationId: get_profile_v1_datasets__dataset_id__profile_get
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          title: Dataset Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                title: Response Get Profile V1 Datasets  Dataset Id  Profile Get
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Profile
+      tags:
+      - projects
+      - datasets
+  /v1/datasets/{dataset_id}:complete:
+    post:
+      operationId: complete_dataset_v1_datasets__dataset_id__complete_post
+      parameters:
+      - in: path
+        name: dataset_id
+        required: true
+        schema:
+          title: Dataset Id
+          type: string
+      responses:
+        '202':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Complete Dataset
+      tags:
+      - projects
+      - datasets
   /v1/healthz:
     get:
       operationId: healthz_v1_healthz_get
@@ -2307,6 +2954,60 @@ paths:
       summary: Accept Invitation
       tags:
       - orgs
+  /v1/jobs/{job_id}:
+    get:
+      operationId: read_job_v1_jobs__job_id__get
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          title: Job Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Read Job
+      tags:
+      - projects
+      - jobs
+  /v1/jobs/{job_id}:cancel:
+    post:
+      operationId: cancel_job_v1_jobs__job_id__cancel_post
+      parameters:
+      - in: path
+        name: job_id
+        required: true
+        schema:
+          title: Job Id
+          type: string
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cancel Job
+      tags:
+      - projects
+      - jobs
   /v1/me:
     get:
       operationId: me_v1_me_get
@@ -2320,6 +3021,119 @@ paths:
       summary: Me
       tags:
       - auth
+  /v1/model-versions/{version_id}:
+    get:
+      operationId: get_version_v1_model_versions__version_id__get
+      parameters:
+      - in: path
+        name: version_id
+        required: true
+        schema:
+          title: Version Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Version
+      tags:
+      - projects
+      - models
+  /v1/model-versions/{version_id}:complete:
+    post:
+      operationId: complete_version_v1_model_versions__version_id__complete_post
+      parameters:
+      - in: path
+        name: version_id
+        required: true
+        schema:
+          title: Version Id
+          type: string
+      responses:
+        '202':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Complete Version
+      tags:
+      - projects
+      - models
+  /v1/models/{model_id}/versions:
+    get:
+      operationId: list_versions_v1_models__model_id__versions_get
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response List Versions V1 Models  Model Id  Versions Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Versions
+      tags:
+      - projects
+      - models
+    post:
+      operationId: create_version_v1_models__model_id__versions_post
+      parameters:
+      - in: path
+        name: model_id
+        required: true
+        schema:
+          title: Model Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Version
+      tags:
+      - projects
+      - models
   /v1/orgs:
     get:
       operationId: list_orgs_v1_orgs_get
@@ -2520,6 +3334,284 @@ paths:
       summary: Change Role
       tags:
       - orgs
+  /v1/projects:
+    get:
+      operationId: list_projects_v1_projects_get
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 25
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 20
+            type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Projects
+      tags:
+      - projects
+    post:
+      operationId: create_project_v1_projects_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Project
+      tags:
+      - projects
+  /v1/projects/{project_id}:
+    delete:
+      operationId: archive_project_v1_projects__project_id__delete
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Archive Project
+      tags:
+      - projects
+    get:
+      operationId: get_project_v1_projects__project_id__get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get Project
+      tags:
+      - projects
+    patch:
+      operationId: patch_project_v1_projects__project_id__patch
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectPatch'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Patch Project
+      tags:
+      - projects
+  /v1/projects/{project_id}/datasets:
+    get:
+      operationId: list_datasets_v1_projects__project_id__datasets_get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 25
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 20
+            type: string
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetList'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Datasets
+      tags:
+      - projects
+      - datasets
+    post:
+      operationId: register_dataset_v1_projects__project_id__datasets_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasetIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetCreated'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Register Dataset
+      tags:
+      - projects
+      - datasets
+  /v1/projects/{project_id}/models:
+    get:
+      operationId: list_models_v1_projects__project_id__models_get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response List Models V1 Projects  Project Id  Models Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List Models
+      tags:
+      - projects
+      - models
+    post:
+      operationId: create_model_v1_projects__project_id__models_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelIn'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create Model
+      tags:
+      - projects
+      - models
   /v1/readyz:
     get:
       operationId: readyz_v1_readyz_get

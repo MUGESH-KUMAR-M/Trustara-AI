@@ -374,6 +374,12 @@ paths:
   /model-versions/{version_id}:
     parameters: [ { name: version_id, in: path, required: true, schema: { type: string, pattern: '^mdv_' } } ]
     get: { tags: [models], responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ModelVersion' } } } } } }
+  /model-versions/{version_id}:complete:
+    post:
+      tags: [models]
+      summary: Mark an artifact upload complete; the heavy worker verifies size + sha256 and validates the model (added M3-07)
+      parameters: [ { name: version_id, in: path, required: true, schema: { type: string, pattern: '^mdv_' } } ]
+      responses: { '202': { $ref: '#/components/responses/JobAccepted' }, '422': { $ref: '#/components/responses/Problem' } }
   /model-versions/{version_id}:export:
     post:
       tags: [models]

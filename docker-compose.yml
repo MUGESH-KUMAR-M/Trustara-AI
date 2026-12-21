@@ -53,7 +53,7 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
-    environment:
+    environment: &backend-env
       DATABASE_URL: postgresql://${POSTGRES_USER:-trustai}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-trustai_db}
       # No default on purpose: the app refuses to start in production without it,
       # and a shared default secret would let anyone forge tokens.
@@ -93,6 +93,58 @@ services:
       start_period: 40s
 
   # ── Next.js Frontend ────────────────────────────────────────────
+  # Background jobs (M3-06). Same image and settings as the API.
+  # The heavy worker is the only place uploaded pickles are loaded: it runs as
+  # a non-root user on a read-only filesystem with only /tmp writable.
+  worker-heavy:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "heavy", "-c", "2", "--loglevel", "INFO"]
+    environment:
+      <<: *backend-env
+      MPLCONFIGDIR: /tmp
+      NUMBA_CACHE_DIR: /tmp
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-light:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "light,llm", "-c", "4", "--loglevel", "INFO"]
+    environment: *backend-env
+    user: "1000:1000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  beat:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    environment: *backend-env
+    user: "1000:1000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
   minio:
     image: minio/minio:RELEASE.2025-04-22T22-12-26Z
     command: server /data --console-address ":9001"

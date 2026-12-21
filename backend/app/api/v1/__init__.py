@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import auth, orgs, system
+from app.api.v1 import auth, orgs, resources, system
 from app.config import get_settings
 
 router = APIRouter()
@@ -11,6 +11,7 @@ router.include_router(auth.router)
 router.include_router(auth.me_router)
 router.include_router(orgs.router)
 router.include_router(orgs.keys_router)
+router.include_router(resources.router)
 
 _settings = get_settings()
 if _settings.STORAGE_BACKEND == "local":
