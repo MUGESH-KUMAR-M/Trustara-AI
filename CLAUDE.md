@@ -71,7 +71,8 @@ npm run lint && npm run typecheck && npm test   # all clean (0 lint errors)
 npm run test:e2e                                # Playwright; PW_CHANNEL=chrome to use an installed Chrome
 
 # Local stack without Docker (data + secrets in ~/trustara-dev, systemd user services, starts at login)
-dev/local-stack.sh setup|start|stop|restart|status|logs [svc]|build   # Postgres 5433, Redis 6380, API 8000, app 3000
+dev/local-stack.sh setup|start|stop|restart|status|logs [svc]|build   # MinIO 9000/9001, API 8000, app 3000
+dev/use-system-services.sh        # switch from the private conda Postgres 5433/Redis 6380 to the system 5432/6379
 
 # Containers (api, worker-heavy, worker-light, beat, postgres, redis, minio, frontend)
 docker compose up --build        # needs SECRET_KEY, POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD in .env
