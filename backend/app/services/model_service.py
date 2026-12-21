@@ -41,8 +41,7 @@ class ModelService:
         self.db = db_manager
         self.models_dir = Path('models/saved')
         self.models_dir.mkdir(parents=True, exist_ok=True)
-        # Cache builders in memory for prediction speed, but source of truth is DB
-        self.model_cache = {} 
+        # No in-process cache: every replica loads the saved model from disk (M3-08)
     
     async def store_model(self, builder, results: dict, project_id: str = 'default', user_id: int = None) -> str:
         """Store trained model in DB and filesystem"""
@@ -59,10 +58,7 @@ class ModelService:
         # Save model file (joblib)
         model_path = self.models_dir / f"{model_id}.joblib"
         joblib.dump(builder, model_path)
-        
-        # Cache
-        self.model_cache[model_id] = builder
-        
+
         # Store metadata in DB
         try:
             async with self.db.get_session() as session:
@@ -108,10 +104,6 @@ class ModelService:
                 logger.warning("model_access_denied", model_id=model_id, user_id=user_id)
                 return None
         
-        # Check cache first
-        if model_id in self.model_cache:
-            return self.model_cache[model_id]
-        
         # Load from disk if exists
         try:
             # Get path from DB
@@ -121,9 +113,7 @@ class ModelService:
             if result:
                 model_path = result[0]
                 if os.path.exists(model_path):
-                    builder = joblib.load(model_path)
-                    self.model_cache[model_id] = builder
-                    return builder
+                    return joblib.load(model_path)
         except Exception:
             logger.exception("model_retrieve_failed", model_id=model_id)
             
@@ -250,8 +240,6 @@ class ModelService:
                     os.remove(model_path)
                     
                 # Clear cache
-                if model_id in self.model_cache:
-                    del self.model_cache[model_id]
                     
                 return True
         except Exception:

@@ -18,7 +18,6 @@ from app.api.legacy.dependencies import get_current_active_user
 router = APIRouter()
 
 # In-memory storage for monitors (use Redis in production)
-trust_monitors: Dict[str, ContinuousTrustMonitor] = {}
 
 
 class TrustCalculationRequest(BaseModel):
@@ -32,9 +31,8 @@ def get_or_create_monitor(project_id: str) -> ContinuousTrustMonitor:
     """
     Get existing monitor or create new one (which loads history from disk)
     """
-    if project_id not in trust_monitors:
-        trust_monitors[project_id] = ContinuousTrustMonitor(project_id)
-    return trust_monitors[project_id]
+    # History and alerts live in Redis: a fresh monitor per request works on every replica.
+    return ContinuousTrustMonitor(project_id)
 
 
 @router.post("/calculate")

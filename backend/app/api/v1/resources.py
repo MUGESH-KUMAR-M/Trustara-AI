@@ -67,6 +67,7 @@ class ProjectOut(BaseModel):
     id: str
     name: str
     description: str | None
+    legacy_project_id: str | None = Field(None, description="Bridge period: id used by the legacy /api pages")
     created_at: datetime
     updated_at: datetime
 
@@ -98,6 +99,7 @@ class DatasetOut(BaseModel):
     columns: int | None
     schema_: list[dict[str, Any]] | None = Field(None, alias="schema", serialization_alias="schema")
     fingerprint: str | None
+    legacy_file_id: str | None = Field(None, description="Bridge period: id used by the legacy /api pages")
     contains_personal_data: bool
     error: dict[str, Any] | None
     created_at: datetime
@@ -195,13 +197,13 @@ class VersionCreated(BaseModel):
 # ── Serialisers ────────────────────────────────────────────────────
 def _project(r: Any) -> ProjectOut:
     return ProjectOut(id=encode("prj", r.id), name=r.name, description=r.description, created_at=r.created_at,
-                      updated_at=r.updated_at)
+                      updated_at=r.updated_at, legacy_project_id=r.legacy_id)
 
 
 def _dataset(r: Any) -> DatasetOut:
     return DatasetOut(id=encode("dst", r.id), project_id=encode("prj", r.project_id), filename=r.filename, role=r.role,
                       status=r.status, content_type=r.content_type, size_bytes=r.size_bytes, rows=r.rows,
-                      columns=r.columns, schema=r.schema, fingerprint=r.fingerprint,
+                      columns=r.columns, schema=r.schema, fingerprint=r.fingerprint, legacy_file_id=r.legacy_file_id,
                       contains_personal_data=r.contains_personal_data, error=r.error, created_at=r.created_at)
 
 
@@ -233,9 +235,9 @@ def _accepted(job_row: Any) -> Response:
                     headers={"Location": f"/v1/jobs/{body.id}"})
 
 
-PROJECT_COLS = "id, name, description, created_at, updated_at"
+PROJECT_COLS = "id, name, description, created_at, updated_at, legacy_id"
 DATASET_COLS = ("id, project_id, filename, role, status, content_type, size_bytes, rows, columns, schema, fingerprint, "
-                "contains_personal_data, error, created_at, storage_key, data_key_id")
+                "contains_personal_data, error, created_at, storage_key, data_key_id, legacy_file_id")
 VERSION_COLS = ("id, model_id, version, source, format, status, feature_schema, metrics, training_dataset_id, error, "
                 "created_at, storage_key, size_bytes")
 
@@ -271,6 +273,10 @@ async def create_project(body: ProjectIn, ctx: OrgContext = Depends(require(Perm
                 RETURNING {PROJECT_COLS}
             """), {"id": uuid7(), "o": ctx.org_id, "n": body.name.strip(), "d": body.description,
                    "u": ctx.principal.user_id})).one()
+            from app.services.bridge import ensure_legacy_project
+
+            await ensure_legacy_project(conn, row.id, ctx.principal.user_id)
+            row = await _project_or_404(conn, ctx.org_id, row.id)
     except IntegrityError:
         raise Problem(409, "resource.conflict", "A project with this name already exists.")
     return _project(row)

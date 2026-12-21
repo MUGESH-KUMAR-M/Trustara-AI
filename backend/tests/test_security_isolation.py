@@ -80,13 +80,12 @@ async def test_list_models_by_project_still_filters_by_owner():
 
 
 @pytest.mark.asyncio
-async def test_get_model_denies_non_owner_before_touching_cache():
-    """A cached model must not bypass the ownership check."""
+async def test_get_model_denies_non_owner_before_loading():
+    """The ownership check runs before any model file is loaded."""
     from app.services.model_service import ModelService
 
     svc = ModelService()
     svc.db = _FakeDB()          # ownership lookup returns None -> denied
-    svc.model_cache["cafe1234"] = object()
 
     assert await svc.get_model("cafe1234", user_id=999) is None
 
@@ -187,3 +186,15 @@ def test_existing_local_file_is_not_treated_as_stale(tmp_path):
 
     resolved = _resolve_stored_path(f"local://{real.as_posix()}")
     assert resolved is not None and resolved.exists(), "live file must survive the purge"
+
+
+def test_no_per_process_state_left():
+    """M3-08: state kept in one process's memory breaks with more than one replica."""
+    import re
+    from pathlib import Path
+
+    app_dir = Path(__file__).resolve().parents[1] / "app"
+    pattern = re.compile(r"\b(self\.auditors|trust_monitors|temporal_explainers|model_cache)\b")
+    offenders = [f"{p.relative_to(app_dir)}:{i}" for p in app_dir.rglob("*.py")
+                 for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if pattern.search(line)]
+    assert not offenders, f"per-process state found: {offenders}"

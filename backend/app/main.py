@@ -39,7 +39,7 @@ def _resolve_stored_path(file_path: str) -> Path | None:
         return None
     if file_path.startswith("local://"):
         return Path(file_path[len("local://"):])
-    if file_path.startswith("s3://"):
+    if file_path.startswith(("s3://", "core://")):
         return None          # remote: never purge on a local existence check
     return Path(file_path)   # legacy rows stored a bare path
 

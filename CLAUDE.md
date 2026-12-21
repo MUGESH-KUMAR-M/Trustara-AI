@@ -70,12 +70,15 @@ npm run dev
 npm run lint && npm run typecheck && npm test   # all clean (0 lint errors)
 npm run test:e2e                                # Playwright; PW_CHANNEL=chrome to use an installed Chrome
 
-# Containers
-docker compose up --build        # needs SECRET_KEY and POSTGRES_PASSWORD in .env
+# Containers (api, worker-heavy, worker-light, beat, postgres, redis, minio, frontend)
+docker compose up --build        # needs SECRET_KEY, POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD in .env
 .\run.ps1                         # Windows: backend + frontend dev
 ```
 
 ## 6. Known traps (verified)
+* Bridge period (M3-08 → M7): /v1 owns projects, uploads and profiling; the analysis pages still call the legacy `/api`. `app/services/bridge.py` mirrors /v1 projects into `public.projects` and profiled datasets into `public.datasets` (`file_path = core://…`). Remove the bridge with the legacy API.
+* /v1 uploads and training need a Celery worker: `celery -A app.workers.celery_app worker -Q heavy,light -c 2` (same env as the API). Without one, jobs stay `queued`.
+* New tables live in Postgres schema `core` (`core.projects`, `core.datasets`, …); `public.*` are the legacy tables.
 * Auth is the `/v1` session cookie only (M2). Tests needing a signed-in user: register → read the link from `app.auth.mailer.console_outbox()` → verify → login, with `TestClient(base_url="https://testserver")` (cookies are Secure) and extra clients sharing `client.portal` (one event loop).
 * RLS is real only for a DB role that is a member of `trustara_app`; the table owner bypasses it.
 * State in process memory (`audit_service.auditors`, `trust.trust_monitors`, `temporal.temporal_explainers`, `ModelService.model_cache`) breaks with more than one replica.

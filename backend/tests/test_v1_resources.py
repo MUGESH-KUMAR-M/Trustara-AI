@@ -40,8 +40,10 @@ def stack(tmp_path_factory):
     from app.workers.celery_app import celery_app
 
     backend = LocalStorage(str(tmp_path_factory.mktemp("objects")), "https://testserver", b"s" * 32)
-    originals = (resources.get_storage, storage_route.get_storage, tasks.get_storage)
-    for mod in (resources, storage_route, tasks):
+    import app.storage as storage_pkg
+
+    originals = (resources.get_storage, storage_route.get_storage, tasks.get_storage, storage_pkg.get_storage)
+    for mod in (resources, storage_route, tasks, storage_pkg):
         mod.get_storage = lambda: backend
     previous = current_engine()
     use_engine(create_async_engine(DATABASE_URL, poolclass=NullPool))      # API + worker thread share it safely
@@ -51,7 +53,7 @@ def stack(tmp_path_factory):
                          shutdown_timeout=30):
         yield client, backend
     use_engine(previous)
-    resources.get_storage, storage_route.get_storage, tasks.get_storage = originals
+    resources.get_storage, storage_route.get_storage, tasks.get_storage, storage_pkg.get_storage = originals
 
 
 @pytest.fixture(autouse=True)
@@ -289,3 +291,23 @@ def test_job_cancellation_before_and_during_execution(stack):
     job = c.get(f"/v1/jobs/job_{jid2.hex}").json()
     assert job["status"] == "cancelled" and job["result"] is None
     assert JobCancelled
+
+
+def test_bridge_makes_v1_uploads_usable_by_legacy_pages(stack):
+    """M3-08 bridge: /v1 projects and uploads appear in the legacy /api, read via core://."""
+    c = signup(stack)
+    project = c.post("/v1/projects", json={"name": "Bridge"}).json()
+    assert project["legacy_project_id"].startswith("prj-")
+    assert any(p["project_id"] == project["legacy_project_id"] for p in c.get("/api/projects/").json())
+
+    dataset_id, job_id = upload_dataset(c, project["id"], GERMAN.read_bytes())
+    assert wait_job(c, job_id)["status"] == "succeeded"
+    legacy_id = c.get(f"/v1/datasets/{dataset_id}").json()["legacy_file_id"]
+    assert legacy_id
+    health = c.get(f"/api/data/health/{legacy_id}")
+    assert health.status_code == 200 and health.json()["overall_score"] == 100
+    cols = c.get(f"/api/data/columns/{legacy_id}").json()["columns"]
+    assert len(cols) == 21
+    # another user still cannot reach it through the legacy API
+    other = signup(stack)
+    assert other.get(f"/api/data/health/{legacy_id}").status_code in (403, 404)

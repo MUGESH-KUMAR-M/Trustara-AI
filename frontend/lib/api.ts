@@ -7,6 +7,7 @@ import type {
   HealthReport, LineageResult, ModelSummary, PredictionResult, Project, RegisterRequest,
   Scalar, SchemaValidationResult, TimelineEvent, TrackResult, TrainResult, TrustAlert, TrustScore,
   TrustTrend, UploadResult, Me, Org, Membership, Role, InvitableRole, ApiKey,
+  V1Dataset, V1Job, V1Profile, V1Project,
 } from './types'
 
 /**
@@ -498,3 +499,85 @@ export const auditAPI = {
 }
 
 export default api
+// ── /v1 data resources (M3-07) ──────────────────────────────────────
+const CONTENT_TYPES: Record<string, string> = {
+  csv: 'text/csv',
+  parquet: 'application/vnd.apache.parquet',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+
+export const projectsV1 = {
+  list: async () => (await api.get<{ data: V1Project[]; next_cursor: string | null }>('/v1/projects', { params: { limit: 100 } })).data.data,
+  create: async (name: string, description?: string) =>
+    (await api.post<V1Project>('/v1/projects', { name, ...(description ? { description } : {}) })).data,
+  archive: async (projectId: string) => {
+    await api.delete(`/v1/projects/${projectId}`)
+  },
+}
+
+export const jobsV1 = {
+  get: async (jobId: string) => (await api.get<V1Job>(`/v1/jobs/${jobId}`)).data,
+  cancel: async (jobId: string) => (await api.post<V1Job>(`/v1/jobs/${jobId}:cancel`)).data,
+  /** Poll until the job ends; reports progress through `onUpdate`. */
+  wait: async (jobId: string, onUpdate?: (job: V1Job) => void, timeoutMs = 10 * 60_000) => {
+    const deadline = Date.now() + timeoutMs
+    for (;;) {
+      const job = await jobsV1.get(jobId)
+      onUpdate?.(job)
+      if (job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled') return job
+      if (Date.now() > deadline) throw new Error('The job is taking longer than expected; check back later.')
+      await new Promise((r) => setTimeout(r, 800))
+    }
+  },
+}
+
+async function sha256Hex(file: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export const datasetsV1 = {
+  list: async (projectId: string) =>
+    (await api.get<{ data: V1Dataset[]; next_cursor: string | null }>(`/v1/projects/${projectId}/datasets`, { params: { limit: 100 } })).data.data,
+  get: async (datasetId: string) => (await api.get<V1Dataset>(`/v1/datasets/${datasetId}`)).data,
+  profile: async (datasetId: string) => (await api.get<V1Profile>(`/v1/datasets/${datasetId}/profile`)).data,
+  remove: async (datasetId: string) => {
+    await api.delete(`/v1/datasets/${datasetId}`)
+  },
+  /**
+   * Full upload: hash in the browser, register, PUT straight to storage
+   * (presigned URL; never through the API), mark complete, wait for profiling.
+   */
+  upload: async (file: File, projectId: string, onStage: (stage: string, percent: number) => void) => {
+    const ext = (file.name.split('.').pop() || '').toLowerCase()
+    const contentType = CONTENT_TYPES[ext]
+    if (!contentType) throw new Error('Use a CSV, Parquet or .xlsx file.')
+    onStage('Checking the file', 5)
+    const sha256 = await sha256Hex(file)
+    const created = (await api.post<{ dataset: V1Dataset; upload: { url: string; method: string; headers: Record<string, string> } }>(
+      `/v1/projects/${projectId}/datasets`,
+      { filename: file.name, content_type: contentType, size_bytes: file.size, sha256, role: 'training' },
+    )).data
+    onStage('Uploading', 20)
+    const put = await fetch(created.upload.url, { method: created.upload.method, headers: created.upload.headers, body: file })
+    if (!put.ok) throw new Error(`The upload was rejected (${put.status}).`)
+    onStage('Starting analysis', 45)
+    const job = (await api.post<V1Job>(`/v1/datasets/${created.dataset.id}:complete`)).data
+    const done = await jobsV1.wait(job.id, (j) => onStage(j.stage ? `Analysing: ${j.stage}` : 'Analysing', 45 + Math.round(j.progress * 0.5)))
+    if (done.status !== 'succeeded') throw new Error(done.error?.message ?? 'The analysis did not finish.')
+    onStage('Done', 100)
+    return datasetsV1.get(created.dataset.id)
+  },
+}
+
+/** The active /v1 project (created on first use), with its legacy mirror id for the bridge pages. */
+export async function ensureActiveProject(): Promise<V1Project> {
+  const projects = await projectsV1.list()
+  const saved = typeof window !== 'undefined' ? localStorage.getItem('active_core_project_id') : null
+  const project = projects.find((p) => p.id === saved) ?? projects[0] ?? (await projectsV1.create('My first project'))
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('active_core_project_id', project.id)
+    if (project.legacy_project_id) localStorage.setItem('active_project_id', project.legacy_project_id)
+  }
+  return project
+}

@@ -115,7 +115,7 @@ async def train_model(
         temporal_status = {"requested": bool(request.enable_temporal), "checkpoints_tracked": 0, "error": None}
         if request.enable_temporal:
             try:
-                from app.api.legacy.routes.temporal import temporal_explainers, TemporalExplainer
+                from app.api.legacy.routes.temporal import TemporalExplainer
                 explainer = TemporalExplainer()
                 
                 # Data-fraction checkpoints: refit on 20/40/.../100% of the training rows (not epochs)
@@ -160,8 +160,6 @@ async def train_model(
                     return tracked
 
                 temporal_status["checkpoints_tracked"] = await run_cpu_bound(_track_checkpoints)
-                
-                temporal_explainers[model_id] = explainer
                 
                 # Persistence: Save to disk
                 import joblib

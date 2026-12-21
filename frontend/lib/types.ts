@@ -75,6 +75,8 @@ export interface Project {
   name: string
   description: string | null
   created_at?: string
+  /** Bridge period: the legacy id the analysis pages use */
+  legacy_project_id?: string | null
 }
 
 // ── Data ────────────────────────────────────────────────────────────
@@ -553,3 +555,66 @@ export interface LineageError {
 }
 
 export type LineageResult = DataLineage | ModelLineage | LineageError
+
+// ── /v1 data resources (M3-07) ──────────────────────────────────────
+export interface V1Project {
+  id: string
+  name: string
+  description: string | null
+  legacy_project_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface V1Dataset {
+  id: string
+  project_id: string
+  filename: string
+  role: string
+  status: 'pending_upload' | 'uploaded' | 'profiling' | 'ready' | 'failed' | 'deleted'
+  content_type: string | null
+  size_bytes: number | null
+  rows: number | null
+  columns: number | null
+  schema: { name: string; dtype: string; semantic_type: string }[] | null
+  fingerprint: string | null
+  legacy_file_id: string | null
+  contains_personal_data: boolean
+  error: { code: string; message: string } | null
+  created_at: string
+}
+
+export interface V1Job {
+  id: string
+  kind: string
+  status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+  progress: number
+  stage: string | null
+  result: Record<string, unknown> | null
+  error: { code: string; message: string } | null
+  ref: { type: string; id: string } | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+}
+
+export interface V1ColumnProfile {
+  name: string
+  dtype: string
+  kind: 'numeric' | 'categorical'
+  missing: number
+  missing_ratio: number
+  unique: number
+  stats?: { mean: number; std: number; min: number; max: number }
+  top?: { value: string; count: number }[]
+}
+
+export interface V1Profile {
+  dataset_id: string
+  rows: number
+  columns: number
+  duplicate_rows: number
+  fingerprint: string
+  health_score: number | null
+  column_profiles: V1ColumnProfile[]
+}

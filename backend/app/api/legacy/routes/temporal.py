@@ -23,7 +23,6 @@ router = APIRouter()
 
 # Store temporal explainers by model_id
 # Note: In production, this state should be externalized (e.g. Redis/DB)
-temporal_explainers = {}
 
 
 class TemporalTrackingRequest(BaseModel):
@@ -88,7 +87,6 @@ async def track_epoch(
         explainer = _get_explainer(model_id)
         if explainer is None:
             explainer = TemporalExplainer()
-        temporal_explainers[model_id] = explainer
 
         # SHAP over the sample is CPU-bound - keep it off the event loop
         epoch_data = await run_cpu_bound(
@@ -217,17 +215,13 @@ async def get_explanation_consistency(model_id: str, current_user: dict = Depend
 
 
 def _get_explainer(model_id: str) -> Optional[TemporalExplainer]:
-    """Helper to get explainer from cache or disk"""
-    if model_id in temporal_explainers:
-        return temporal_explainers[model_id]
-    
+    """Load the persisted explainer (no per-process cache: any replica can serve it)."""
     # Try loading from disk
     import joblib
     storage_path = Path("models/temporal") / f"{model_id}.joblib"
     if storage_path.exists():
         try:
             explainer = joblib.load(storage_path)
-            temporal_explainers[model_id] = explainer
             return explainer
         except HTTPException:
             raise

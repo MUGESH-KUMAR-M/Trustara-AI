@@ -91,7 +91,7 @@ def profile_dataset(ctx: JobContext) -> dict[str, Any]:
         health = DataHealthChecker().analyze_full_health(df.copy())
         profile["health"] = json.loads(json.dumps(health, default=str))
         schema = [{"name": c["name"], "dtype": c["dtype"], "semantic_type": c["kind"]} for c in profile["column_profiles"]]
-        asyncio.run(_save_profile(ctx.org_id, dataset_id, profile, schema, health.get("overall_score")))
+        asyncio.run(_save_profile(ctx.org_id, dataset_id, profile, schema, health.get("overall_score"), df))
         return {"dataset_id": str(dataset_id), "rows": profile["rows"], "columns": profile["columns"]}
     except JobFailure as exc:
         asyncio.run(_exec("UPDATE core.datasets SET status = 'failed', error = CAST(:e AS jsonb) WHERE id = :id",
@@ -100,7 +100,7 @@ def profile_dataset(ctx: JobContext) -> dict[str, Any]:
 
 
 async def _save_profile(org_id: uuid.UUID, dataset_id: uuid.UUID, profile: dict[str, Any],
-                        schema: list[dict[str, str]], health_score: Any) -> None:
+                        schema: list[dict[str, str]], health_score: Any, df: pd.DataFrame) -> None:
     from app.core.ids import uuid7
 
     import trustara_engine as te
@@ -118,6 +118,10 @@ async def _save_profile(org_id: uuid.UUID, dataset_id: uuid.UUID, profile: dict[
                    fingerprint = :f, error = NULL WHERE id = :id
         """), {"r": profile["rows"], "c": profile["columns"], "s": json.dumps(schema), "f": profile["fingerprint"],
                "id": dataset_id})
+        # Bridge period: make the upload visible to the legacy analysis pages.
+        from app.services.bridge import register_legacy_dataset
+
+        await register_legacy_dataset(conn, dataset_id, df)
 
 
 # ── model versions ─────────────────────────────────────────────────

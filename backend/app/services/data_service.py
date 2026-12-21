@@ -160,6 +160,16 @@ class DataService:
             file_path = result[0]
             s3_key = f"{result[1]}/{file_id}.parquet"
             
+            if file_path.startswith("core://"):
+                # Bridge: uploaded through /v1, stored in object storage (app/services/bridge.py)
+                import asyncio as _asyncio
+
+                from app.storage import get_storage
+                from app.workers.tasks import read_table
+
+                key = file_path[len("core://"):]
+                data = await _asyncio.to_thread(get_storage().get_bytes, key)
+                return await _asyncio.to_thread(read_table, data, key)
             if file_path.startswith("s3://") and s3_client:
                 obj = s3_client.get_object(Bucket=S3_BUCKET, Key=s3_key)
                 buffer = io.BytesIO(obj['Body'].read())

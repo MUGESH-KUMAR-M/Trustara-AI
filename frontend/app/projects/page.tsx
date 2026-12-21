@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Folder, FolderPlus, Plus } from 'lucide-react'
-import { projectAPI } from '@/lib/api'
+import { projectsV1 } from '@/lib/api'
+import type { V1Project } from '@/lib/types'
 import {
     Alert, Button, Card, EmptyState, Modal, PageHeader, SkeletonCard,
 } from '@/components/ui'
@@ -11,11 +12,22 @@ import { cn, relativeTime } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import { readLocal } from '@/lib/storage'
 
+/** A /v1 project, plus the legacy id the analysis pages still use (bridge period). */
 type Project = {
     project_id: string
+    legacy_id: string | null
     name: string
     description?: string | null
     created_at?: string | null
+}
+
+const fromV1 = (p: V1Project): Project => ({
+    project_id: p.id, legacy_id: p.legacy_project_id, name: p.name, description: p.description, created_at: p.created_at,
+})
+
+function activate(p: Project) {
+    localStorage.setItem('active_core_project_id', p.project_id)
+    if (p.legacy_id) localStorage.setItem('active_project_id', p.legacy_id)
 }
 
 export default function ProjectsPage() {
@@ -27,11 +39,11 @@ export default function ProjectsPage() {
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
     const [error, setError] = useState('')
-    const [activeId, setActiveId] = useState<string | null>(() => readLocal('active_project_id'))
+    const [activeId, setActiveId] = useState<string | null>(() => readLocal('active_core_project_id'))
 
     useEffect(() => {
-        projectAPI.list()                    // `loading` starts true
-            .then(setProjects)
+        projectsV1.list()                    // `loading` starts true
+            .then((list) => setProjects(list.map(fromV1)))
             .catch(() => setError('Could not load your projects. Please refresh.'))
             .finally(() => setLoading(false))
     }, [])
@@ -44,10 +56,10 @@ export default function ProjectsPage() {
         setCreating(true)
         setError('')
         try {
-            const created = await projectAPI.create(trimmed, description.trim() || undefined)
+            const created = fromV1(await projectsV1.create(trimmed, description.trim() || undefined))
             setProjects((prev) => [created, ...prev])
             // A new project becomes the active one — that is what people expect
-            localStorage.setItem('active_project_id', created.project_id)
+            activate(created)
             setActiveId(created.project_id)
             setName('')
             setDescription('')
@@ -59,8 +71,8 @@ export default function ProjectsPage() {
         }
     }
 
-    function openProject(projectId: string) {
-        localStorage.setItem('active_project_id', projectId)
+    function openProject(project: Project) {
+        activate(project)
         router.push('/')
     }
 
@@ -104,13 +116,13 @@ export default function ProjectsPage() {
                         return (
                             <Card
                                 key={p.project_id}
-                                onClick={() => openProject(p.project_id)}
+                                onClick={() => openProject(p)}
                                 role="button"
                                 tabIndex={0}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
                                         e.preventDefault()
-                                        openProject(p.project_id)
+                                        openProject(p)
                                     }
                                 }}
                                 className={cn(

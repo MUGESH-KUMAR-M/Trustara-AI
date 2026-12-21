@@ -7,17 +7,17 @@ import {
   HeartPulse, Home, Scale, Stethoscope, Trash2, Upload as UploadIcon,
   Users, Wallet, type LucideIcon,
 } from 'lucide-react'
-import { dataAPI } from '@/lib/api'
+import { dataAPI, datasetsV1, ensureActiveProject } from '@/lib/api'
 import {
   Alert, Badge, Button, Card, CardHeader, PageHeader,
   ScoreRing, Stat, TableWrap, Td, Th,
 } from '@/components/ui'
 import { cn, formatBytes, scoreTone } from '@/lib/utils'
 import { errorMessage } from '@/lib/errors'
-import type { HealthReport, UploadResult } from '@/lib/types'
+import type { HealthReport, UploadResult, V1ColumnProfile } from '@/lib/types'
 
-/** The backend accepts exactly these; anything else is rejected with a 400. */
-const ACCEPTED = ['.csv', '.xlsx', '.xls']
+/** Accepted by the /v1 upload flow (presigned upload + profiling job). */
+const ACCEPTED = ['.csv', '.xlsx', '.parquet']
 const MAX_BYTES = 200 * 1024 * 1024
 
 type Benchmark = {
@@ -50,6 +50,9 @@ export default function UploadPage() {
   const [loadingBenchmark, setLoadingBenchmark] = useState<string | null>(null)
   const [healthCheck, setHealthCheck] = useState<HealthReport | null>(null)
   const [uploadData, setUploadData] = useState<UploadResult | null>(null)
+  /** Column summary of a /v1 upload (the profile never exposes raw rows) */
+  const [columns, setColumns] = useState<{ filename: string; rows: number; items: V1ColumnProfile[] } | null>(null)
+  const [stage, setStage] = useState<{ label: string; percent: number } | null>(null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -60,12 +63,13 @@ export default function UploadPage() {
     setError('')
     setHealthCheck(null)
     setUploadData(null)
+    setColumns(null)
   }
 
   const acceptFile = useCallback((candidate: File) => {
     const ext = '.' + (candidate.name.split('.').pop() || '').toLowerCase()
     if (!ACCEPTED.includes(ext)) {
-      setError(`${ext || 'That file type'} is not supported. Use a CSV or Excel file.`)
+      setError(`${ext || 'That file type'} is not supported. Use a CSV, Excel (.xlsx) or Parquet file.`)
       return
     }
     if (candidate.size > MAX_BYTES) {
@@ -93,14 +97,17 @@ export default function UploadPage() {
     setUploading(true)
     setError('')
     try {
-      const projectId = localStorage.getItem('active_project_id') || undefined
-      const data = await dataAPI.uploadFile(file, projectId)
-      setUploadData(data)
-      await analyse(data.file_id)
+      const project = await ensureActiveProject()
+      const dataset = await datasetsV1.upload(file, project.id, (label, percent) => setStage({ label, percent }))
+      const profile = await datasetsV1.profile(dataset.id)
+      setColumns({ filename: dataset.filename, rows: profile.rows, items: profile.column_profiles })
+      // Bridge period: the analysis pages use the legacy id of the same dataset
+      if (dataset.legacy_file_id) await analyse(dataset.legacy_file_id)
     } catch (err) {
       setError(errorMessage(err, 'Upload failed. Please try again.'))
     } finally {
       setUploading(false)
+      setStage(null)
     }
   }
 
@@ -109,8 +116,8 @@ export default function UploadPage() {
     setError('')
     setFile(null)
     try {
-      const projectId = localStorage.getItem('active_project_id') || undefined
-      const data = await dataAPI.loadBenchmark(id, projectId)
+      const project = await ensureActiveProject()
+      const data = await dataAPI.loadBenchmark(id, project.legacy_project_id ?? undefined)
       setUploadData(data)
       await analyse(data.file_id)
     } catch (err) {
@@ -218,14 +225,23 @@ export default function UploadPage() {
             loading={uploading}
             iconRight={ArrowRight}
           >
-            {uploading ? 'Uploading and checking health…' : 'Upload and check health'}
+            {uploading ? (stage?.label ?? 'Uploading…') : 'Upload and check health'}
           </Button>
+
+          {stage && (
+            <div className="mt-3" role="status" aria-live="polite">
+              <div className="h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                <div className="h-full rounded-full bg-brand-600 transition-all duration-500" style={{ width: `${stage.percent}%` }} />
+              </div>
+              <p className="mt-1.5 text-[12px] text-gray-500">{stage.label} · {stage.percent}%</p>
+            </div>
+          )}
 
           <div className="mt-5 pt-5 border-t border-gray-200 flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-[0.11em] text-gray-400 mr-1">
               Accepted
             </span>
-            {['CSV', 'XLSX', 'XLS'].map((f) => (
+            {['CSV', 'XLSX', 'PARQUET'].map((f) => (
               <span key={f} className="badge badge-neutral font-mono">{f}</span>
             ))}
           </div>
@@ -336,6 +352,43 @@ export default function UploadPage() {
           </Card>
         )}
       </div>
+
+      {/* ── Column summary (/v1 uploads) ────────────────────── */}
+      {columns && (
+        <Card className="mt-5 scale-in" padded={false}>
+          <div className="px-6 pt-5 pb-4">
+            <CardHeader
+              className="mb-0"
+              title="Columns"
+              subtitle={`${columns.filename} · ${columns.rows.toLocaleString()} rows`}
+              icon={Database}
+              action={<Badge tone="neutral">{columns.items.length} columns</Badge>}
+            />
+          </div>
+          <TableWrap className="rounded-none border-x-0 border-b-0">
+            <thead>
+              <tr>
+                <Th>Column</Th><Th>Type</Th><Th align="right">Missing</Th><Th align="right">Distinct</Th><Th>Most common / range</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {columns.items.map((c) => (
+                <tr key={c.name} className="hover:bg-gray-100/50 transition-colors">
+                  <Td className="font-semibold text-gray-900">{c.name}</Td>
+                  <Td mono>{c.kind === 'numeric' ? 'number' : 'category'} <span className="text-gray-400">({c.dtype})</span></Td>
+                  <Td align="right" mono>{(c.missing_ratio * 100).toFixed(1)}%</Td>
+                  <Td align="right" mono>{c.unique.toLocaleString()}</Td>
+                  <Td>
+                    {c.kind === 'numeric' && c.stats
+                      ? <span className="font-mono">{c.stats.min.toLocaleString()} – {c.stats.max.toLocaleString()}</span>
+                      : (c.top ?? []).slice(0, 3).map((v) => v.value).join(', ')}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+        </Card>
+      )}
 
       {/* ── Preview ──────────────────────────────────────────── */}
       {uploadData && uploadData.preview.length > 0 && (

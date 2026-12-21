@@ -10,7 +10,7 @@ import {
 import Sidebar, { NAV_GROUPS } from './Sidebar'
 import { auth } from '@/lib/auth'
 import type { Me, Project } from '@/lib/types'
-import { projectAPI, v1Auth } from '@/lib/api'
+import { projectsV1, v1Auth } from '@/lib/api'
 import { session } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
@@ -78,16 +78,22 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     useEffect(() => {
         if (authState !== 'authed') return
         let cancelled = false
-        projectAPI.list()
-            .then((data) => {
+        projectsV1.list()
+            .then((list) => {
                 if (cancelled) return
+                // project_id = the /v1 id; the legacy mirror id travels alongside (bridge period)
+                const data: Project[] = list.map((p) => ({
+                    project_id: p.id, name: p.name, description: p.description, created_at: p.created_at,
+                    legacy_project_id: p.legacy_project_id,
+                }))
                 setProjects(data)
-                let activeId = localStorage.getItem('active_project_id')
-                if (!activeId && data.length > 0) {
-                    activeId = data[0].project_id
-                    localStorage.setItem('active_project_id', activeId)
+                const saved = localStorage.getItem('active_core_project_id')
+                const active = data.find((p) => p.project_id === saved) ?? data[0] ?? null
+                if (active) {
+                    localStorage.setItem('active_core_project_id', active.project_id)
+                    if (active.legacy_project_id) localStorage.setItem('active_project_id', active.legacy_project_id)
                 }
-                if (activeId) setActiveProject(data.find((p) => p.project_id === activeId) ?? null)
+                setActiveProject(active)
             })
             .catch(() => {})
         return () => { cancelled = true }
@@ -150,10 +156,11 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     }
 
     const handleSelectProject = (project: Project) => {
-        localStorage.setItem('active_project_id', project.project_id)
+        localStorage.setItem('active_core_project_id', project.project_id)
+        if (project.legacy_project_id) localStorage.setItem('active_project_id', project.legacy_project_id)
         setActiveProject(project)
         setShowProjectDropdown(false)
-        router.refresh()
+        window.location.reload()          // pages read the active project when they mount
     }
 
     const initials = (user?.full_name || user?.email || '?')

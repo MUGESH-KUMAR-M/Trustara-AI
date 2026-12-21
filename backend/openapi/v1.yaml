@@ -281,6 +281,12 @@ components:
         id:
           title: Id
           type: string
+        legacy_file_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: 'Bridge period: id used by the legacy /api pages'
+          title: Legacy File Id
         project_id:
           title: Project Id
           type: string
@@ -916,6 +922,12 @@ components:
         id:
           title: Id
           type: string
+        legacy_project_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: 'Bridge period: id used by the legacy /api pages'
+          title: Legacy Project Id
         name:
           title: Name
           type: string
