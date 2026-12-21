@@ -57,5 +57,5 @@ say "stopping the private copies and restarting"
 "$STACK" setup >/dev/null
 "$STACK" start
 echo
-say "done. Test database for pytest: ${TEST_URL/postgresql:/postgresql+asyncpg:}"
+say "done. Test database for pytest: trustai_test on port 5432 (full URL: SYSTEM_DATABASE_URL in stack.env, database trustai_test)"
 say "to go back:  dev/local-stack.sh set-env USE_SYSTEM_POSTGRES 0; ... (see dev/local-stack.sh)"
