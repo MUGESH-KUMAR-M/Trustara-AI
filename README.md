@@ -56,14 +56,21 @@ Target architecture: [`docs/03-architecture.md`](docs/03-architecture.md).
 
 ## Repository layout
 
-| Path | Contents |
-|---|---|
-| `backend/` | FastAPI app (`api/`), analysis engine (`src/`), DB schema (`database/`), tests (`tests/`) |
-| `frontend/` | Next.js app (`app/`, `components/`, `lib/`) |
-| `k8s/` | Kubernetes manifests (+ Azure overlays) |
-| `demo/` | Standalone public demo app |
-| `docs/` | Product blueprint (`00`–`11`) and research papers |
-| `scripts/`, `results/`, `submission/`, `synthetic_benchmark_release/`, `notebooks/`, `data/` | Research code and data for the explanation-drift paper (to be moved under `research/`) |
+```
+Trust-AI/
+├── backend/            FastAPI control plane: app/ (api/v1, legacy /api, auth, jobs, storage, workers),
+│                       alembic/ migrations, tests/, openapi/, scripts/ (OpenAPI export, licence check)
+├── engine/             trustara-engine: pure, seeded analytics (profile, train, explain, fairness, adapters)
+├── frontend/           Next.js app: app/ (pages), components/, lib/ (API client, types), tests/ (Vitest, Playwright)
+├── dev/                local stack without Docker (local-stack.sh, use-system-services.sh), run.ps1 (Windows)
+├── deploy/             k8s/ manifests (+ Azure), deploy.ps1, DEPLOY_GUIDE.md, aws-demo/ (public demo app)
+├── docs/               product blueprint 00–11, PROJECT_OBJECTIVE.md
+├── research/           the explanation-drift paper: scripts, data, results, notebooks, drafts (see research/README.md)
+├── docker-compose.yml  full stack in containers (API, workers, Postgres, Redis, MinIO, frontend)
+├── Makefile            make check / make openapi / make migrate
+├── CLAUDE.md, AGENTS.md  rules for contributors and AI agents
+└── .github/workflows/  CI
+```
 
 ## Quick start
 
@@ -84,7 +91,7 @@ python -m venv venv
 venv\Scripts\pip install -r requirements.txt
 $env:DATABASE_URL = "postgresql://<user>:<password>@localhost:5432/trustai_db"
 cd ..
-.\run.ps1          # starts backend (8000) and frontend (3000); creates .env with a SECRET_KEY if missing
+.\dev\run.ps1      # starts backend (8000) and frontend (3000); creates .env with a SECRET_KEY if missing
 ```
 
 ### Tests and checks
@@ -94,7 +101,7 @@ cd frontend && npm run typecheck && npm run lint   # frontend checks
 ```
 
 ## Research
-The repository also contains the reproducible experiments behind the explanation-drift study. See [`REPRODUCE.md`](REPRODUCE.md) and [`README_PUBLISH.md`](README_PUBLISH.md). Our own benchmark currently shows that the Kendall-τ explanation-drift signal **does not outperform a PSI baseline**, so the product treats it as experimental.
+The repository also contains the reproducible experiments behind the explanation-drift study. They live in [`research/`](research/README.md); see [`research/REPRODUCE.md`](research/REPRODUCE.md). Our own benchmark currently shows that the Kendall-τ explanation-drift signal **does not outperform a PSI baseline**, so the product treats it as experimental.
 
 ## Contributing
 Read [`CLAUDE.md`](CLAUDE.md) (rules for humans and AI agents alike) and pick a task from [`docs/07-implementation-plan.md`](docs/07-implementation-plan.md).

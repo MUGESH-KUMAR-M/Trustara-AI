@@ -1,10 +1,11 @@
 # Trustara AI - start backend + frontend together.
-#   .\run.ps1          normal start
-#   .\run.ps1 -Build   rebuild the frontend first
+#   .\dev\run.ps1          normal start
+#   .\dev\run.ps1 -Build   rebuild the frontend first
 param([switch]$Build)
 
 $ErrorActionPreference = "Stop"
-$root = $PSScriptRoot
+# This script lives in dev/; $root is the repository root
+$root = Split-Path -Parent $PSScriptRoot
 
 # Generate a SECRET_KEY once; the backend refuses to start in production without one.
 $envFile = Join-Path $root ".env"

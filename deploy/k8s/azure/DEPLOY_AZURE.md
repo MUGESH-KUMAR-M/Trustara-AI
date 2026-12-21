@@ -62,31 +62,31 @@ az acr repository list --name $ACR_NAME
 cd d:\Trust-AI
 
 # Namespace
-kubectl apply -f k8s\00-namespace.yaml
+kubectl apply -f deploy\k8s\00-namespace.yaml
 
 # Azure PVCs (NOT the hostpath ones)
-kubectl apply -f k8s\azure\03-postgres-pvc-azure.yaml
-kubectl apply -f k8s\azure\05b-backend-data-pvc-azure.yaml
+kubectl apply -f deploy\k8s\azure\03-postgres-pvc-azure.yaml
+kubectl apply -f deploy\k8s\azure\05b-backend-data-pvc-azure.yaml
 
 # Secrets & Config
-# Real values are never committed; see k8s/02-secret.example.yaml
+# Real values are never committed; see deploy/k8s/02-secret.example.yaml
 kubectl -n trustai create secret generic trustai-secret `
   --from-literal=POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" `
   --from-literal=SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" `
   --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f k8s\azure\01-configmap-azure.yaml
+kubectl apply -f deploy\k8s\azure\01-configmap-azure.yaml
 
 # PostgreSQL
-kubectl apply -f k8s\04-postgres.yaml
+kubectl apply -f deploy\k8s\04-postgres.yaml
 
 # Backend (patch image name first)
-(Get-Content k8s\05-backend.yaml) `
+(Get-Content deploy\k8s\05-backend.yaml) `
   -replace 'image: trustai-backend:latest', "image: $ACR_URL/trustara-backend:latest" `
   -replace 'imagePullPolicy: Never', 'imagePullPolicy: Always' |
   kubectl apply -f -
 
 # LoadBalancers (creates Azure Public IPs)
-kubectl apply -f k8s\azure\07-loadbalancers-azure.yaml
+kubectl apply -f deploy\k8s\azure\07-loadbalancers-azure.yaml
 
 # Wait for backend public IP (takes 2-3 minutes)
 kubectl get svc -n trustai -w
@@ -103,7 +103,7 @@ $BACKEND_IP = kubectl get svc backend-lb -n trustai -o jsonpath='{.status.loadBa
 Write-Host "Backend IP: $BACKEND_IP"
 
 # Update configmap with real IP
-(Get-Content k8s\azure\01-configmap-azure.yaml) `
+(Get-Content deploy\k8s\azure\01-configmap-azure.yaml) `
   -replace 'BACKEND_PUBLIC_IP', $BACKEND_IP |
   kubectl apply -f -
 
@@ -119,7 +119,7 @@ docker push $ACR_URL/trustara-frontend:latest
 ## STEP 6 — Deploy Frontend
 
 ```powershell
-(Get-Content k8s\06-frontend.yaml) `
+(Get-Content deploy\k8s\06-frontend.yaml) `
   -replace 'image: trustai-frontend:latest', "image: $ACR_URL/trustara-frontend:latest" `
   -replace 'imagePullPolicy: Never', 'imagePullPolicy: Always' |
   kubectl apply -f -

@@ -83,8 +83,10 @@ Trust-AI/
 │   ├── app/[locale]/n/[token]/  # notice pages (public, no JS required)
 │   ├── messages/{locale}.json
 │   └── tests/ (Playwright)
+├── dev/                      # local stack without Docker (systemd user services), run.ps1
 ├── deploy/
-│   ├── compose/              # docker-compose for dev and single-VM prod
+│   ├── aws-demo/             # standalone public demo app
+│   ├── compose/              # (planned) single-VM prod compose; dev compose stays at the root
 │   ├── helm/trustara/        # Helm chart (replaces raw k8s/ in V1)
 │   └── k8s/                  # current manifests (kept until Helm lands)
 ├── research/                 # scripts/, results/, submission/, notebooks/, synthetic_benchmark_release/, data/ (moved unchanged)

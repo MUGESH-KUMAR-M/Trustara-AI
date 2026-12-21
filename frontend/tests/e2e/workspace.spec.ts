@@ -25,7 +25,7 @@ test('a signed-in user uploads a dataset and sees its health check', async ({ pa
   await expect(page).toHaveURL(/\/$/)
 
   await page.goto('/upload')
-  await page.setInputFiles('input[type="file"]', path.join(__dirname, '../../../demo/data/german_credit.csv'))
+  await page.setInputFiles('input[type="file"]', path.join(__dirname, '../../../backend/data/german_credit.csv'))
   await page.getByRole('button', { name: /upload and check health/i }).click()
   // /v1 flow: hash → presigned PUT → complete → profiling job → column summary + health
   await expect(page.getByRole('heading', { name: 'Columns' })).toBeVisible({ timeout: 90_000 })

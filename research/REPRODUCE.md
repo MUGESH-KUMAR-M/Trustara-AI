@@ -1,5 +1,7 @@
 # Reproducing the Trustara AI Results
 
+> Since 2026-12-21 everything in this guide lives under `research/`; run the commands from that folder. The scripts are unchanged: they resolve `ROOT` to `research/` and reach the backend through the `research/backend` link.
+
 To ensure transparency and rigorous evaluation, this guide explains how to reproduce the benchmark results across multiple datasets (Adult Income, German Credit, Framingham Heart Study) and verify the Continuous Trust Score (CTS) sensitivity tests.
 
 ## 1. Setup Environment
@@ -9,7 +11,7 @@ Clone the repository and install the strict dependencies:
 
 ```bash
 git clone <repository_url>
-cd Trust-AI
+cd Trust-AI/research          # all research code, data and results live here
 pip install -r requirements.txt
 ```
 
@@ -25,7 +27,7 @@ We run a full evaluation pipeline across multiple domains:
 To run the pipeline and generate the empirical findings:
 
 ```bash
-python scripts/run_world_class_benchmarks.py
+python scripts/run_world_class_benchmarks.py      # run from research/
 ```
 
 This script will output `results/world_class_benchmarks.csv` containing:
@@ -50,4 +52,4 @@ This will output `results/cts_sensitivity.csv` and log the variance across weigh
 
 ## 4. Model Training Callbacks (Optional)
 
-If integrating Trustara into your own training loops (PyTorch or Keras), utilize the callbacks provided in `src/core/callbacks.py`. These hooks track feature importance (SHAP) evolution epoch-by-epoch.
+If integrating Trustara into your own training loops (PyTorch or Keras), utilize the callbacks provided in `backend/src/core/callbacks.py` (reachable from research/ through the `research/backend` link). These hooks track feature importance (SHAP) evolution epoch-by-epoch.

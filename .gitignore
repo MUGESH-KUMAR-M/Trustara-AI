@@ -31,8 +31,8 @@ models/saved/
 *.sqlite3
 
 # ── Large data files (exceed GitHub 100MB limit) ─────────
-data/real_world/airlines/checkpoint_*.csv
-data/real_world/airlines/*.csv
+research/data/real_world/airlines/checkpoint_*.csv
+research/data/real_world/airlines/*.csv
 *.csv.gz
 
 # ── Scratch / temp ───────────────────────────────────────
@@ -43,4 +43,4 @@ benchmark_output.txt
 backend/models/temporal/
 backend/database/trustai.db
 backend/db_dump.txt
-test_data/*.db
+research/scratch/samples/test_data/*.db

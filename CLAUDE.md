@@ -32,7 +32,7 @@ Phases 0–4 are written. On 2026-11-20 the founder approved starting Phase 5 an
 7. **Pickles execute code.** Load `.joblib`/`.pkl` only inside the sandboxed heavy worker.
 8. **LLMs never see raw rows or identifiers.** Only reason codes, sanitised display names, and aggregates. All LLM text passes the faithfulness checker or falls back to templates.
 9. **Verdicts:** INSUFFICIENT_EVIDENCE and ERROR must never be shown or computed as PASS. Missing evidence must never default to a numeric score.
-10. **Do not modify `research/`** (or, before M1-01, `scripts/`, `results/`, `submission/`, `synthetic_benchmark_release/`, `data/`) except to move it. Paper reproducibility depends on it.
+10. **Do not modify `research/`** except to move it. Paper reproducibility depends on it. (M1-01 done 2026-12-21: scripts, results, data, notebooks, paper drafts and root scratch files live there; `research/backend` links to `../backend`.)
 11. **Licences:** only MIT, BSD, Apache-2.0, ISC, MPL-2.0, PSF, or Unlicense dependencies in shipped code. Check before adding. No copied code from other products.
 12. **Docs in sync:** if behaviour diverges from `docs/`, update the doc in the same commit.
 13. Use the Output Contract (`02`, §3) for any analytical result: value + verdict + confidence + evidence + reasoning.
@@ -57,7 +57,7 @@ make migrate                               # alembic upgrade head (the API also 
 pip install -e engine && pytest -q engine/tests
 
 # Backend (from backend/) — package is app/ (legacy /api routes in app/api/legacy/). backend/src/ only holds
-# research-only modules and aliases to the engine so scripts/ reproduce unchanged; product code never imports src.
+# research-only modules and aliases to the engine so research/scripts reproduce unchanged; product code never imports src.
 pip install -r requirements-dev.txt        # Linux: conda create -n trustai python=3.11 first
 pytest -q                                  # 132 pass, 24 skip without a DB (2026-12-20)
 DATABASE_URL=postgresql+asyncpg://trustai@localhost:5433/trustai_test pytest -q   # + live-DB e2e and identity suites (155 pass)
@@ -76,7 +76,7 @@ dev/use-system-services.sh        # switch from the private conda Postgres 5433/
 
 # Containers (api, worker-heavy, worker-light, beat, postgres, redis, minio, frontend)
 docker compose up --build        # needs SECRET_KEY, POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD in .env
-.\run.ps1                         # Windows: backend + frontend dev
+.\dev\run.ps1                     # Windows: backend + frontend dev
 ```
 
 ## 6. Known traps (verified)

@@ -81,7 +81,7 @@ Apply in order (namespace first, then dependencies):
 ### 3a. Create Namespace
 
 ```powershell
-kubectl apply -f k8s\00-namespace.yaml
+kubectl apply -f deploy\k8s\00-namespace.yaml
 ```
 ```
 namespace/trustai created
@@ -90,7 +90,7 @@ namespace/trustai created
 ### 3b. Create ConfigMap (environment variables)
 
 ```powershell
-kubectl apply -f k8s\01-configmap.yaml
+kubectl apply -f deploy\k8s\01-configmap.yaml
 ```
 ```
 configmap/trustai-config created
@@ -99,7 +99,7 @@ configmap/trustai-config created
 ### 3c. Create Secret (passwords & JWT key)
 
 ```powershell
-# Real values are never committed; see k8s/02-secret.example.yaml
+# Real values are never committed; see deploy/k8s/02-secret.example.yaml
 kubectl -n trustai create secret generic trustai-secret `
   --from-literal=POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" `
   --from-literal=SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" `
@@ -112,7 +112,7 @@ secret/trustai-secret created
 ### 3d. Create PostgreSQL Persistent Volume
 
 ```powershell
-kubectl apply -f k8s\03-postgres-pvc.yaml
+kubectl apply -f deploy\k8s\03-postgres-pvc.yaml
 ```
 ```
 persistentvolumeclaim/postgres-pvc created
@@ -121,7 +121,7 @@ persistentvolumeclaim/postgres-pvc created
 ### 3e. Deploy PostgreSQL
 
 ```powershell
-kubectl apply -f k8s\04-postgres.yaml
+kubectl apply -f deploy\k8s\04-postgres.yaml
 ```
 ```
 deployment.apps/postgres created
@@ -131,7 +131,7 @@ service/postgres-service created
 ### 3f. Deploy Backend (FastAPI)
 
 ```powershell
-kubectl apply -f k8s\05-backend.yaml
+kubectl apply -f deploy\k8s\05-backend.yaml
 ```
 ```
 deployment.apps/backend created
@@ -141,7 +141,7 @@ service/backend-service created
 ### 3g. Deploy Frontend (Next.js)
 
 ```powershell
-kubectl apply -f k8s\06-frontend.yaml
+kubectl apply -f deploy\k8s\06-frontend.yaml
 ```
 ```
 deployment.apps/frontend created
@@ -151,7 +151,7 @@ service/frontend-service created
 ### 3h. Expose Backend NodePort (for API access)
 
 ```powershell
-kubectl apply -f k8s\07-backend-nodeport.yaml
+kubectl apply -f deploy\k8s\07-backend-nodeport.yaml
 ```
 ```
 service/backend-nodeport created
@@ -160,7 +160,7 @@ service/backend-nodeport created
 ### ✅ Apply ALL at once (alternative to 3a–3h):
 
 ```powershell
-kubectl apply -f k8s\
+kubectl apply -f deploy\k8s\
 ```
 
 ---
@@ -323,7 +323,7 @@ kubectl delete namespace trustai
 
 Or use the script:
 ```powershell
-.\deploy.ps1 -Down
+.\deploy\deploy.ps1 -Down
 ```
 
 ---
@@ -336,13 +336,13 @@ Instead of steps 2–3, you can use the included PowerShell script:
 cd d:\Trust-AI
 
 # Full deploy (build + apply)
-.\deploy.ps1
+.\deploy\deploy.ps1
 
 # Restart pods
-.\deploy.ps1 -Restart
+.\deploy\deploy.ps1 -Restart
 
 # Tear down
-.\deploy.ps1 -Down
+.\deploy\deploy.ps1 -Down
 ```
 
 ---
@@ -407,7 +407,7 @@ kubectl get events -n trustai --sort-by='.lastTimestamp'
 cd d:\Trust-AI
 docker build -t trustai-backend:latest .\backend\
 docker build -t trustai-frontend:latest .\frontend\
-kubectl apply -f k8s\
+kubectl apply -f deploy\k8s\
 
 # ── Status ──────────────────────────────────────────────────────
 kubectl get pods        -n trustai

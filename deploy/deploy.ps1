@@ -1,12 +1,12 @@
 # TrustAI Platform - Kubernetes Deploy Script (Windows PowerShell)
 # Usage:
-#   .\deploy.ps1                          → build local images + apply all K8s manifests
-#   .\deploy.ps1 -Down                    → tear down entire deployment
-#   .\deploy.ps1 -Restart                 → rolling restart all pods (no rebuild)
-#   .\deploy.ps1 -CodeUpdate              → rebuild & push BOTH images, restart pods  ← USE THIS for code changes
-#   .\deploy.ps1 -CodeUpdate -BackendIP 1.2.3.4  → override backend IP
-#   .\deploy.ps1 -RedeployFrontend        → full redeploy: build + push + apply manifests + restart
-#   .\deploy.ps1 -AzureRedeploy           → same as -RedeployFrontend (alias)
+#   .\deploy\deploy.ps1                          → build local images + apply all K8s manifests
+#   .\deploy\deploy.ps1 -Down                    → tear down entire deployment
+#   .\deploy\deploy.ps1 -Restart                 → rolling restart all pods (no rebuild)
+#   .\deploy\deploy.ps1 -CodeUpdate              → rebuild & push BOTH images, restart pods  ← USE THIS for code changes
+#   .\deploy\deploy.ps1 -CodeUpdate -BackendIP 1.2.3.4  → override backend IP
+#   .\deploy\deploy.ps1 -RedeployFrontend        → full redeploy: build + push + apply manifests + restart
+#   .\deploy\deploy.ps1 -AzureRedeploy           → same as -RedeployFrontend (alias)
 
 param(
     [switch]$Down,
@@ -20,7 +20,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
+# This script lives in deploy/; $ROOT is the repository root
+$ROOT = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 
 function Write-Step($msg) {
     Write-Host ""
@@ -135,12 +136,12 @@ if ($RedeployFrontend -or $AzureRedeploy) {
     # ── Apply manifests ───────────────────────────────────────────
     Write-Step "Applying Azure K8s manifests"
     $azureManifests = @(
-        "k8s\azure\01-configmap-azure.yaml",
-        "k8s\azure\03-postgres-pvc-azure.yaml",
-        "k8s\azure\05-backend-azure.yaml",
-        "k8s\azure\05b-backend-data-pvc-azure.yaml",
-        "k8s\azure\06-frontend-azure.yaml",
-        "k8s\azure\07-loadbalancers-azure.yaml"
+        "deploy\k8s\azure\01-configmap-azure.yaml",
+        "deploy\k8s\azure\03-postgres-pvc-azure.yaml",
+        "deploy\k8s\azure\05-backend-azure.yaml",
+        "deploy\k8s\azure\05b-backend-data-pvc-azure.yaml",
+        "deploy\k8s\azure\06-frontend-azure.yaml",
+        "deploy\k8s\azure\07-loadbalancers-azure.yaml"
     )
     foreach ($m in $azureManifests) {
         Write-Host "  Applying $m ..." -NoNewline
@@ -205,19 +206,19 @@ Set-Location $ROOT
 Write-Step "Applying Kubernetes manifests"
 
 $manifests = @(
-    "k8s\00-namespace.yaml",
-    "k8s\01-configmap.yaml",
-    "k8s\03-postgres-pvc.yaml",
-    "k8s\04-postgres.yaml",
-    "k8s\05-backend.yaml",
-    "k8s\06-frontend.yaml",
-    "k8s\07-backend-nodeport.yaml"
+    "deploy\k8s\00-namespace.yaml",
+    "deploy\k8s\01-configmap.yaml",
+    "deploy\k8s\03-postgres-pvc.yaml",
+    "deploy\k8s\04-postgres.yaml",
+    "deploy\k8s\05-backend.yaml",
+    "deploy\k8s\06-frontend.yaml",
+    "deploy\k8s\07-backend-nodeport.yaml"
 )
 
 # The secret is created out-of-band (never from a committed file). Generate one
-# with fresh random values unless it already exists. See k8s/02-secret.example.yaml.
+# with fresh random values unless it already exists. See deploy/k8s/02-secret.example.yaml.
 kubectl get namespace trustai 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { kubectl apply -f "$ROOT\k8s\00-namespace.yaml" }
+if ($LASTEXITCODE -ne 0) { kubectl apply -f "$ROOT\deploy\k8s\00-namespace.yaml" }
 kubectl -n trustai get secret trustai-secret 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
     $pg  = python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -254,8 +255,8 @@ Write-Host "  kubectl get pods -n trustai"
 Write-Host "  kubectl logs -f deployment/backend  -n trustai"
 Write-Host "  kubectl logs -f deployment/frontend -n trustai"
 Write-Host "  kubectl logs -f deployment/postgres -n trustai"
-Write-Host "  .\deploy.ps1 -CodeUpdate                  # ← code changed? use this" -ForegroundColor Green
-Write-Host "  .\deploy.ps1 -Restart                     # restart pods (no rebuild)"
-Write-Host "  .\deploy.ps1 -RedeployFrontend            # rebuild + apply manifests + restart"
-Write-Host "  .\deploy.ps1 -Down                        # remove everything"
+Write-Host "  .\deploy\deploy.ps1 -CodeUpdate                  # ← code changed? use this" -ForegroundColor Green
+Write-Host "  .\deploy\deploy.ps1 -Restart                     # restart pods (no rebuild)"
+Write-Host "  .\deploy\deploy.ps1 -RedeployFrontend            # rebuild + apply manifests + restart"
+Write-Host "  .\deploy\deploy.ps1 -Down                        # remove everything"
 Write-Host ""

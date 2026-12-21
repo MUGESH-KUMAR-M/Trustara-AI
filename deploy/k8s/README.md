@@ -9,5 +9,5 @@ kubectl -n trustai create secret generic trustai-secret \
   --from-literal=SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
 ```
 
-`deploy.ps1` does this automatically when the secret does not exist yet.
+`deploy/deploy.ps1` does this automatically when the secret does not exist yet.
 In managed clusters prefer Sealed Secrets or External Secrets.

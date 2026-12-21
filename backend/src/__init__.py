@@ -1,6 +1,6 @@
 """
-Legacy package kept only so research scripts (scripts/, synthetic_benchmark_release/)
-reproduce unchanged until M1-01 moves them. Product code imports `trustara_engine`.
+Legacy package kept only so research scripts (research/scripts/, research/synthetic_benchmark_release/)
+reproduce unchanged (they reach it through the research/backend link). Product code imports `trustara_engine`.
 Modules that moved to the engine are aliased from their old paths.
 """
 try:
