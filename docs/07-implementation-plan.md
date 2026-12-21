@@ -62,6 +62,8 @@
 | M1-07 | Frontend tooling | — | Fix the 137 ESLint errors (`no-explicit-any` → real types); Vitest set up with one component test; Playwright set up with one smoke test (login page renders) | 2 |
 | M1-08 | CI pipeline | M1-06, M1-07 | `.github/workflows/ci.yml`: backend (Postgres 16 + Redis 7 service containers) lint/type/test; frontend lint/type/test/build; gitleaks; pip-audit; npm audit (high); licence check with the allowlist from `03`, §10; runs in under 15 min | 1 |
 | M1-09 | OpenAPI export | M1-02 | `make openapi` writes `backend/openapi/v1.yaml`; CI fails if it is out of date | 0.5 |
+> **M1 exit, compose part (2026-12-21): verified.** `docker compose up --build` brings up postgres, redis, minio (+ bucket init), backend, worker-heavy, worker-light, beat and frontend, all healthy; the 4 Playwright journeys pass against it; the heavy worker runs as uid 1000 on a read-only FS; `--scale worker-heavy=2` passes. Fixes found: MinIO images and binaries are no longer published (built from source in `deploy/minio/`), the backend bind mount was refused by Docker Desktop and hid the image code (moved to `docker-compose.dev.yml`), workers/beat inherited an HTTP health check (now Celery ping / none), host ports are configurable.
+
 > **M1-01 (2026-12-21): done.** Research moved to `research/` with pure git renames (uncommitted research edits kept in the working tree); scripts unchanged — they resolve `ROOT=research/` and reach the backend through the `research/backend` link. Root scratch files → `research/scratch/`; deployment → `deploy/`; `run.ps1` → `dev/`; `PROJECT_OBJECTIVE.md` → `docs/`.
 
 | **M1 exit** | | | CI green on `dev`; `docker compose up` works with the new layout | |

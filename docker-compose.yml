@@ -18,7 +18,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-trustai}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # The schema is created by the backend at startup (alembic upgrade head).
@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -52,7 +52,7 @@ services:
     container_name: trustai-backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${API_HOST_PORT:-8000}:8000"
     environment: &backend-env
       DATABASE_URL: postgresql://${POSTGRES_USER:-trustai}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-trustai_db}
       # No default on purpose: the app refuses to start in production without it,
@@ -75,8 +75,8 @@ services:
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-trustara}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
     volumes:
-      # Hot-reload source in dev; drop this bind mount for a production image
-      - ./backend:/app
+      # The image is self-contained. For hot reload of backend/ use:
+      #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
       - backend_data:/app/data
       - backend_models:/app/models
       - backend_outputs:/app/outputs
@@ -85,6 +85,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
@@ -112,6 +114,12 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME -t 10 | grep -q pong"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy
@@ -126,6 +134,12 @@ services:
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "light,llm", "-c", "4", "--loglevel", "INFO"]
     environment: *backend-env
     user: "1000:1000"
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME -t 10 | grep -q pong"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy
@@ -140,38 +154,56 @@ services:
     command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
     environment: *backend-env
     user: "1000:1000"
+    healthcheck:
+      disable: true
     depends_on:
       redis:
         condition: service_healthy
     restart: unless-stopped
 
   minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: server /data --console-address ":9001"
+    # Built from source: MinIO no longer publishes images (see deploy/minio/Dockerfile)
+    build:
+      context: ./deploy/minio
+    command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-trustara}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
     ports:
-      - "9000:9000"   # S3 API (presigned uploads from the browser)
-      - "9001:9001"   # web console
+      - "${MINIO_API_HOST_PORT:-9000}:9000"   # S3 API (presigned uploads from the browser)
+      - "${MINIO_CONSOLE_HOST_PORT:-9001}:9001"   # web console
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fs", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 10
 
   minio-init:
-    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    # Creates the bucket once MinIO is healthy (reuses the backend image's boto3).
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       minio:
         condition: service_healthy
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-trustara}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
-      BUCKET: ${S3_BUCKET_NAME:-trustara}
-    entrypoint: ["/bin/sh", "-c", "mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\" && mc mb --ignore-existing local/$$BUCKET && mc anonymous set none local/$$BUCKET"]
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-trustara}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-trustara}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    restart: "no"
+    command:
+      - python
+      - -c
+      - |
+        import os, boto3
+        s3 = boto3.client("s3", endpoint_url=os.environ["S3_ENDPOINT_URL"], region_name="us-east-1")
+        b = os.environ["S3_BUCKET_NAME"]
+        if b not in [x["Name"] for x in s3.list_buckets().get("Buckets", [])]:
+            s3.create_bucket(Bucket=b)
+        print("bucket ready:", b)
 
   frontend:
     build:
@@ -183,7 +215,7 @@ services:
     container_name: trustai-frontend
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
@@ -200,7 +232,7 @@ services:
     restart: unless-stopped
     profiles: ["llm"]
     ports:
-      - "11434:11434"
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
     volumes:
       - ollama_models:/root/.ollama
     healthcheck:

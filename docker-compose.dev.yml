@@ -1,0 +1,12 @@
+# Development override: hot-reload backend code from your checkout.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Docker Desktop must be allowed to share the repository folder
+# (Settings -> Resources -> File sharing), e.g. /mnt/d.
+services:
+  backend:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./backend:/app
+      - backend_data:/app/data
+      - backend_models:/app/models
+      - backend_outputs:/app/outputs

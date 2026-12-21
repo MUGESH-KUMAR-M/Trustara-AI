@@ -75,7 +75,9 @@ dev/local-stack.sh setup|start|stop|restart|status|logs [svc]|build   # MinIO 90
 dev/use-system-services.sh        # switch from the private conda Postgres 5433/Redis 6380 to the system 5432/6379
 
 # Containers (api, worker-heavy, worker-light, beat, postgres, redis, minio, frontend)
-docker compose up --build        # needs SECRET_KEY, POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD in .env
+docker compose up --build        # needs SECRET_KEY, POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD in .env (verified 2026-12-21)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up   # + hot reload of backend/ (share the repo folder in Docker Desktop)
+# Host ports are configurable (POSTGRES_HOST_PORT, API_HOST_PORT, FRONTEND_HOST_PORT, …; see .env.example)
 .\dev\run.ps1                     # Windows: backend + frontend dev
 ```
 
